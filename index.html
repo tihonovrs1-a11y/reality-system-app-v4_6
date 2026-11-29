@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon-192.png">
 <style>html{overscroll-behavior-y:contain}@media (display-mode:standalone){body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}.snd{bottom:calc(14px + env(safe-area-inset-bottom))}}</style>
 
-<title>REALITY SYSTEM 4.6 — Лавка Наград, Полка Трофеев и Задачи</title>
+<title>REALITY SYSTEM 5.0 — Лавка Наград, Полка Трофеев и Задачи</title>
 <style>
   :root {
     --bg-main: #07090e;
@@ -931,7 +931,7 @@
   <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand">
-      <span class="brand-badge" id="brandBadgeText">REALITY SYSTEM 4.6</span>
+      <span class="brand-badge" id="brandBadgeText">REALITY SYSTEM 5.0</span>
       <h1 id="brandTitleText">SOLO LEVELING: КАМПАНИЯ И СЕЗОНЫ</h1>
     </div>
     <div class="topbar-actions">
@@ -1769,7 +1769,7 @@
     ],
     claimedRewards: [],
     chronicle: [
-      { time: 'REALITY SYSTEM 4.6', text: 'Починены сворачивание блоков, отметка миссий, Лавка, Полка наград и Боссы; сохранение больше не ломает интерфейс.' }
+      { time: 'REALITY SYSTEM 5.0', text: 'Починены сворачивание блоков, отметка миссий, Лавка, Полка наград и Боссы; сохранение больше не ломает интерфейс.' }
     ]
   };
 
@@ -3288,7 +3288,7 @@
       titleEl.textContent = `ВОССТАНОВЛЕНИЕ • ${state.rechargeDaysSelected || 1} ДН.`;
       toggleBtn.textContent = '⚔️ Вернуться в режим миссий';
     } else {
-      badgeEl.textContent = 'REALITY SYSTEM 4.6';
+      badgeEl.textContent = 'REALITY SYSTEM 5.0';
       titleEl.textContent = 'SOLO LEVELING: КАМПАНИЯ И СЕЗОНЫ';
       toggleBtn.textContent = pts >= RECHARGE_COST_PER_DAY ? `🌿 Войти в Режим Наполнения (${pts} оч.)` : `🌿 Режим Наполнения (${pts}/${RECHARGE_COST_PER_DAY})`;
     }
@@ -3656,7 +3656,7 @@
 
   try { render(); } catch (e) { console.error(e); }
 </script>
-<!-- ===== REALITY SYSTEM 4.6 · СЛОЙ УЛУЧШЕНИЙ ===== -->
+<!-- ===== REALITY SYSTEM 5.0 · СЛОЙ УЛУЧШЕНИЙ ===== -->
 <style>
 #fxCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1200}
 #auroraCanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.55}
@@ -3812,7 +3812,7 @@ function countTo(id,val){ const el=$(id); if(!el)return; const from=counters[id]
   const t0=performance.now(); (function s(t){const k=Math.min(1,(t-t0)/700);el.textContent=Math.round(from+(val-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(s)})(t0); }
 function nextStep(){ const open=state.quests.filter(q=>!isQuestDone(q.id)); if(!open.length)return '🎉 Все миссии дня закрыты — можно <em>завершить день</em> или открыть сундук.';
   open.sort((a,b)=>(state.staleDays[b.id]||0)-(state.staleDays[a.id]||0)||a.xp-b.xp); const q=open[0], st=state.staleDays[q.id]||0;
-  return `Следующий шаг${st>1?` (буксует ${st} дн.)`:''}: <em>${esc(q.name)}</em> — зацепка: ${esc(q.hook||'начать на 3 минуты')} <button class="btn btn-gold" onclick="triggerHook('${q.id}')">⚡ 3 мин</button>`; }
+  return `Следующий шаг${st>1?` (буксует ${st} дн.)`:''}: <em>${esc(q.name)}</em> <span class="hk">— зацепка: ${esc(q.hook||'начать на 3 минуты')}</span> <button class="btn btn-gold" onclick="triggerHook('${q.id}')">⚡ 3 мин</button>`; }
 
 /* ---------- ДОСТИЖЕНИЯ ---------- */
 const ACH=[
@@ -3930,7 +3930,7 @@ const mins=h=>+h.slice(0,2)*60+ +h.slice(3,5);
 function notify(id,t,b,force){if(!force&&state.remLast[id]===iso())return;state.remLast[id]=iso();persist();showToast('🔔 '+t+(b?' — '+b:''),'#f59e0b');playSound('ach');
  try{if('Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b,tag:id})}catch(e){}}
 function check(){const n=new Date(),now=n.getHours()*60+n.getMinutes(),xp=getTodayXp(),s=getActiveSeason(),d=s&&s.days.find(x=>x.isoStr===iso()),rest=d&&d.status==='rest';
- state.reminders.forEach(r=>{if(r.on&&r.time){const df=now-mins(r.time);if(df>=0&&df<=10)notify(r.id,'Reality System',r.text)}});
+ state.reminders.forEach(r=>{if(r.on&&r.time&&(!r.date||r.date===iso())){const df=now-mins(r.time);if(df>=0&&df<=10)notify(r.id,'Reality System',r.text)}});
  if(state.remSmart&&!rest){const a=now-1080,b=now-1200;
   if(a>=0&&a<=10&&xp<30)notify('s18','День ещё можно спасти','Сегодня '+xp+' XP — хватит одной зацепки на 3 минуты');
   if(b>=0&&b<=10&&state.streak>=3&&xp<30)notify('s20','Серия '+state.streak+' дн. под угрозой','Закрой хотя бы одну миссию до конца дня')}}
@@ -4050,7 +4050,7 @@ CMDS.push(['📊 Показать итоги недели','',()=>showDigest()])
 </div></div>
 <script>
 (function(){
-const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast'];
+const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun'];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 let applying=false,busy=false,timer=0;
@@ -4059,7 +4059,7 @@ const sig=()=>JSON.stringify(pack(),(k,v)=>k==='updatedAt'?undefined:v);
 let lastSig=sig();
 function setSt(t){const e=$('syncSt');if(e)e.textContent=t;const s=$('syStat');if(s)s.innerHTML=cfg.token?`Статус: ${t}${cfg.last?' · '+new Date(cfg.last).toLocaleTimeString().slice(0,5):''}<br>Ваш Gist ID: <b style="user-select:all">${cfg.gist||'—'}</b> (нужен для подключения других устройств)`:'Синхронизация выключена.'}
 function applyState(o){applying=true;try{try{localStorage.setItem('rs_sync_backup',JSON.stringify(state))}catch(e){}
- const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
+ const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
 const _p=window.persist;window.persist=function(){if(!applying){const g=sig();if(g!==lastSig){lastSig=g;state.updatedAt=Date.now()}}_p();if(!applying&&cfg.token){clearTimeout(timer);timer=setTimeout(sync,5000)}};
 async function api(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 const body=()=>JSON.stringify({files:{[FN]:{content:JSON.stringify(pack())}}});
@@ -4115,5 +4115,525 @@ addEventListener('appinstalled',()=>{btn.style.display='none';showToast('📲 П
 CMDS.push(['📲 Установить приложение на устройство','',()=>installApp()]);
 })();
 </script>
+<style>
+#aiFab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:1050;display:flex;gap:10px;align-items:center}
+#aiFab button{border:0;border-radius:50%;color:#fff;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.5);width:56px;height:56px;font-size:24px;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple))}
+#aiFab .mic{width:48px;height:48px;font-size:20px;background:linear-gradient(135deg,#10b981,#06b6d4)}
+#aiFab .mic.rec,#aiMic.rec{background:#ef4444!important;animation:recp 1s infinite}
+@keyframes recp{50%{box-shadow:0 0 0 14px rgba(239,68,68,0),0 0 30px rgba(239,68,68,.85)}}
+#aiCap{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:1051;max-width:min(360px,86vw);background:#121726;border:1px solid var(--accent-cyan);border-radius:12px;padding:8px 12px;font-size:13px;display:none}
+#aiPanel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:1060;background:var(--bg-card,#0f1320);border-left:1px solid var(--border-glow);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);padding-top:env(safe-area-inset-top,0px);box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+#aiPanel.open{transform:none}body.ai-open #aiFab,body.ai-open #aiCap{display:none!important}
+.ai-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border-glow);font-size:15px}
+.ai-h button,.ai-in button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:4px 8px}
+#aiSet{padding:12px 14px;border-bottom:1px solid var(--border-glow);font-size:12px;display:none;gap:8px;flex-direction:column;max-height:46vh;overflow:auto}
+#aiSet label{display:flex;gap:8px;align-items:center}#aiSet .input,#aiSet select,#aiSet textarea{width:100%}
+.ai-chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0}
+.ai-chips button{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#e5e7eb;border-radius:99px;padding:5px 10px;font-size:12px;cursor:pointer}
+.ai-chips button:hover{border-color:var(--accent-cyan)}
+#aiMsgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.am{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.5;animation:viewIn .25s}
+.am.u{align-self:flex-end;background:linear-gradient(135deg,var(--a1,#2563eb),var(--a2,#7c3aed));border-bottom-right-radius:4px}
+.am.a{align-self:flex-start;background:rgba(255,255,255,.07);border-bottom-left-radius:4px}
+.am.sys{align-self:center;font-size:12px;color:#94a3b8;background:none}
+.typing i{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#94a3b8;animation:ty 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{50%{transform:translateY(-5px);opacity:.4}}
+.ai-card{align-self:stretch;background:rgba(6,182,212,.08);border:1px solid rgba(6,182,212,.4);border-radius:12px;padding:10px 12px;font-size:13px}
+.ai-card ul{margin:6px 0 0 18px;padding:0}.ai-card.done{opacity:.75;border-color:#10b981;background:rgba(16,185,129,.08)}
+.ai-btns{display:flex;gap:8px;margin-top:8px}.ai-btns button{border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px;font-weight:700;color:#fff;background:#059669}.ai-btns .no{background:#374151}
+.ai-in{display:flex;gap:6px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border-glow)}
+#aiIn{flex:1;resize:none;max-height:120px;background:rgba(255,255,255,.06);border:1px solid var(--border-glow);border-radius:12px;color:#fff;padding:9px 12px;font:inherit;font-size:14px}
+#aiMic{background:linear-gradient(135deg,#10b981,#06b6d4)!important;border-radius:50%!important;width:40px;height:40px}
+@media(max-width:600px){#aiFab{bottom:calc(64px + env(safe-area-inset-bottom,0px))}#aiCap{bottom:calc(132px + env(safe-area-inset-bottom,0px))}}
+</style>
+<style>.ck button{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:4px 9px;margin:4px 4px 0 0;cursor:pointer;font-size:14px}.ck button.sel{border-color:var(--accent-cyan);background:rgba(6,182,212,.28)}.ck .input{width:100%;margin-top:6px}.ai-chips{max-height:92px;overflow-y:auto}
+.goal{background:var(--bg-card);border:1px solid var(--border-glow);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;display:flex;flex-direction:column;gap:5px}.goal small{color:#94a3b8}.goal label{display:flex;gap:8px;align-items:center}.goal.gdone{border-color:#f59e0b}.gbar{height:6px;background:#1e2942;border-radius:4px;overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-purple));transition:width .6s}</style>
+<div id="aiFab"><button class="mic" id="aiFabMic" title="Голосовая команда (V)">🎤</button><button id="aiFabBtn" title="ИИ-компаньон">🤖</button></div><div id="aiCap"></div>
+<div id="aiPanel"><div class="ai-h"><b>🤖 Система-компаньон</b><span><button id="aiGear" title="Настройки">⚙️</button><button id="aiX">✕</button></span></div>
+<div id="aiSet">
+<label>Провайдер ИИ<select id="aiProv" class="attr-select"></select></label>
+<label>Ключ API<input id="aiKey" type="password" class="input" placeholder="Вставьте любой ключ — провайдер определится сам" autocomplete="off"></label>
+<label id="aiBaseRow" style="display:none">Адрес API (OpenAI-совместимый)<input id="aiBase" class="input" placeholder="https://…/v1"></label>
+<label>Модель<input id="aiModel" class="input" list="aiModels" placeholder="название модели"><datalist id="aiModels"></datalist></label>
+<button class="btn" id="aiList">🔄 Проверить ключ и загрузить список моделей</button>
+<label>Тон<select id="aiTone" class="attr-select"><option value="system">⚔️ Система (Solo Leveling)</option><option value="mentor">🧭 Строгий наставник</option><option value="friend">🤝 Тёплый друг</option></select></label>
+<label><input type="checkbox" id="aiTts"> Озвучивать ответы голосом</label>
+<label><input type="checkbox" id="aiAuto"> Применять предложения сразу, без подтверждения</label>
+<label>Что компаньон помнит обо мне<textarea id="aiMem" class="input" rows="3" placeholder="Имя, цели, ограничения, что помогает…"></textarea></label>
+<div style="display:flex;gap:8px"><button class="btn btn-primary" id="aiSave">Сохранить</button><button class="btn" id="aiClear">Очистить чат</button></div>
+<div style="color:#94a3b8">Ключ хранится только в этом браузере и не попадает в экспорт и синхронизацию. Создайте для него отдельный ключ с лимитом расходов. Голосовые команды работают и без ключа.</div></div>
+<div class="ai-chips" id="aiChips"></div><div id="aiMsgs"></div>
+<div class="ai-in"><textarea id="aiIn" rows="1" placeholder="Напишите задачу или нажмите 🎤…"></textarea><button id="aiMic" title="Голос">🎤</button><button id="aiSend" title="Отправить">➤</button></div></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id),KEY='rs_ai_v1',ATTRS=['STR','INT','CHA','PRO'];
+const PROV={anthropic:{name:'Anthropic Claude',fmt:'anthropic',base:'https://api.anthropic.com/v1',model:'claude-sonnet-5-5'},
+ google:{name:'Google Gemini',fmt:'gemini',base:'https://generativelanguage.googleapis.com/v1beta',model:'gemini-2.5-flash'},
+ openai:{name:'OpenAI',fmt:'openai',base:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+ openrouter:{name:'OpenRouter (много моделей)',fmt:'openai',base:'https://openrouter.ai/api/v1',model:'openai/gpt-4o-mini'},
+ groq:{name:'Groq',fmt:'openai',base:'https://api.groq.com/openai/v1',model:'llama-3.3-70b-versatile'},
+ deepseek:{name:'DeepSeek',fmt:'openai',base:'https://api.deepseek.com/v1',model:'deepseek-chat'},
+ custom:{name:'Другой (OpenAI-совместимый адрес)',fmt:'openai',base:'',model:''}};
+let cfg={provider:'anthropic',keys:{},models:{},base:{},tone:'system',tts:false,auto:false};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(o.key&&!o.keys){o.keys={anthropic:o.key};o.models={anthropic:o.model}}delete o.key;delete o.model;Object.assign(cfg,o)}catch(e){}
+cfg.keys=cfg.keys||{};cfg.models=cfg.models||{};cfg.base=cfg.base||{};if(!PROV[cfg.provider])cfg.provider='anthropic';
+const curKey=()=>(cfg.keys[cfg.provider]||'').trim(),curP=()=>PROV[cfg.provider],curModel=()=>cfg.models[cfg.provider]||curP().model,
+ baseUrl=p=>String((p||cfg.provider)==='custom'?(cfg.base.custom||''):PROV[p||cfg.provider].base).replace(/\/+$/,'');
+const detect=k=>/^sk-ant-/.test(k)?'anthropic':/^AIza/.test(k)?'google':/^sk-or-/.test(k)?'openrouter':/^gsk_/.test(k)?'groq':/^sk-/.test(k)?'openai':null;
+let hist=[];try{hist=JSON.parse(localStorage.getItem(KEY+'_h')||'[]')}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg));localStorage.setItem(KEY+'_h',JSON.stringify(hist.slice(-24)))}catch(e){}};
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^\s*[-•]\s+/gm,'• ').replace(/\n/g,'<br>');
+const norm=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const stems=s=>norm(s).split(' ').filter(w=>w.length>2).map(w=>w.slice(0,5));
+function fuzzyQ(t){const ts=stems(t);if(!ts.length)return null;let b=null,bs=0,tie=false;state.quests.forEach(q=>{const qs=stems(q.name),sc=ts.filter(w=>qs.includes(w)).length;if(sc>bs){bs=sc;b=q;tie=false}else if(sc===bs&&sc>0)tie=true});return bs>0&&!tie?b:null}
+const findQ=(id,name)=>state.quests.find(q=>q.id===id)||fuzzyQ(name||id);
+const today=()=>{const s=getActiveSeason();return s&&s.days.find(d=>d.isoStr===localIso())};
+
+/* ---------- действия, которые компаньон может предлагать ---------- */
+const ACT={
+ create_quest(a){if(!a.name)throw Error('нет названия');const attr=ATTRS.includes(a.attr)?a.attr:'PRO',list=SKILL_CATALOG[attr]||[],skill=list.includes(a.skill)?a.skill:list[0];
+  const subs=(Array.isArray(a.subtasks)?a.subtasks:[]).map(x=>String(x).trim()).filter(Boolean).slice(0,10);
+  state.quests.push({id:'q_'+Date.now()+Math.random().toString(36).slice(2,5),group:'Активные миссии кампании',name:String(a.name).slice(0,120),hook:String(a.hook||'Сделать первый шаг за 3 минуты').slice(0,160),xp:Math.min(40,Math.max(5,parseInt(a.xp,10)||15)),attr,skill,subtasks:makeSubtasks(subs),goalId:(findGoal(a.goal_id,a.goal_title)||{}).id});
+  state.focusMode=false;logChronicle('ИИ создал миссию «'+a.name+'»');saveState();return `Миссия «${a.name}» создана (${subs.length} подзадач)`},
+ add_subtasks(a){const q=findQ(a.quest_id,a.quest_name);if(!q)throw Error('миссия не найдена');const t=(a.subtasks||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,10);
+  q.subtasks=(q.subtasks||[]).concat(makeSubtasks(t));normalizeCompletion(q);syncQuestXp(q);saveState();return `В «${q.name}» добавлено подзадач: ${t.length}`},
+ set_day_status(a){const d=today();if(!d)throw Error('сегодняшний день не найден в сезоне');if(!['green','purple','glove','red','rest','empty'].includes(a.status))throw Error('неверный статус');
+  const old=d.status;d.status=a.status;if(a.note)d.note=((d.note?d.note+'\n':'')+a.note).slice(0,1500);
+  if(!d.bonusPaid&&old==='empty'&&['green','purple','glove'].includes(d.status)){d.bonusPaid=true;const o=getLevel();applyDelta('PRO','YouTube',d.status==='glove'?25:d.status==='purple'?15:10);checkLevelUp(o)}
+  saveState();return 'День отмечен: '+getStatusMeta(a.status).emoji+' '+getStatusMeta(a.status).label},
+ add_note(a){if(!a.text)throw Error('пустая заметка');logChronicle(String(a.text).slice(0,300));const d=today();if(d)d.note=((d.note?d.note+'\n':'')+String(a.text).slice(0,300)).slice(0,1500);saveState();return 'Заметка записана в хронику'},
+ start_timer(a){const m=Math.min(90,Math.max(1,parseInt(a.minutes,10)||25)),q=a.quest_id?findQ(a.quest_id):null;switchTimerMode(m<=5?'hook':'pomo');startTimer(m*60,q?q.name:null,q?q.id:null);return `Таймер на ${m} мин запущен`},
+ complete_quest(a){const q=findQ(a.quest_id,a.quest_name);if(!q)throw Error('миссия не найдена');if(isQuestDone(q.id))return `«${q.name}» уже выполнена`;toggleQuest(q.id);return `«${q.name}» выполнена`},
+ remember(a){if(!a.text)throw Error('пусто');state.aiMemory=((state.aiMemory||'')+' '+String(a.text)).trim().slice(-800);persist();return 'Запомнил'},
+ create_goal(a){if(!a.title)throw Error('нет названия');(state.goals=state.goals||[]).push({id:'g_'+Date.now()+Math.random().toString(36).slice(2,5),title:String(a.title).slice(0,140),why:String(a.why||'').slice(0,300),metric:String(a.metric||'').slice(0,200),deadline:/^\d{4}-\d{2}-\d{2}$/.test(a.deadline||'')?a.deadline:'',status:'active',created:localIso(),milestones:(a.milestones||[]).slice(0,8).map((t,i)=>({id:'m'+i,t:String(t).slice(0,140),done:false}))});logChronicle('Новая цель: '+a.title);saveState();return 'Цель создана: '+a.title},
+ update_goal(a){const g=findGoal(a.goal_id,a.goal_title);if(!g)throw Error('цель не найдена');if(['active','done','paused'].includes(a.status))g.status=a.status;(a.add_milestones||[]).slice(0,8).forEach(t=>g.milestones.push({id:'m'+Date.now()+Math.random().toString(36).slice(2,4),t:String(t).slice(0,140),done:false}));if(a.note)(g.notes=g.notes||[]).push({d:localIso(),t:String(a.note).slice(0,300)});saveState();return 'Цель обновлена: '+g.title},
+ create_ritual(a){return window.rsAddRitual(a)}};
+const DESC={create_quest:a=>`<b>➕ Новая миссия:</b> ${esc(a.name||'')}<br><small>+${a.xp||15} XP · ${esc(a.attr||'PRO')} · ${esc(a.skill||'')}${a.hook?' · зацепка: '+esc(a.hook):''}</small>${(a.subtasks||[]).length?'<ul>'+a.subtasks.map(s=>`<li>${esc(s)}</li>`).join('')+'</ul>':''}`,
+ add_subtasks:a=>{const q=findQ(a.quest_id,a.quest_name);return `<b>🧩 Подзадачи в «${esc(q?q.name:'?')}»:</b><ul>${(a.subtasks||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`},
+ set_day_status:a=>`<b>📅 Статус дня:</b> ${esc(getStatusMeta(a.status).emoji+' '+getStatusMeta(a.status).label)}${a.note?'<br><small>'+esc(a.note)+'</small>':''}`,
+ add_note:a=>`<b>📝 Заметка:</b> ${esc(a.text||'')}`,start_timer:a=>`<b>⏱ Таймер:</b> ${a.minutes||25} мин`,
+ complete_quest:a=>{const q=findQ(a.quest_id,a.quest_name);return `<b>✅ Выполнить:</b> ${esc(q?q.name:'?')}`},remember:a=>`<b>🧠 Запомнить:</b> ${esc(a.text||'')}`,
+ create_goal:a=>`<b>🎯 Новая цель:</b> ${esc(a.title||'')}<br><small>${esc(a.why||'')}${a.metric?' · метрика: '+esc(a.metric):''}${a.deadline?' · срок: '+esc(a.deadline):''}</small>${(a.milestones||[]).length?'<ul>'+a.milestones.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}`,
+ update_goal:a=>{const g=findGoal(a.goal_id,a.goal_title);return `<b>🎯 Цель «${esc(g?g.title:'?')}»:</b> ${a.status?esc(a.status)+' ':''}${a.note?esc(a.note):''}${(a.add_milestones||[]).length?'<ul>'+a.add_milestones.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}`}};
+DESC.create_ritual=a=>`<b>📋 Новый ритуал:</b> ${esc((a.icon||'✨')+' '+(a.name||''))}<br><small>${esc(a.kind||'custom')}</small>${(a.steps||[]).length?'<ul>'+a.steps.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}`;
+const sch=(p,req)=>({type:'object',properties:p,required:req});
+const TOOLS=[
+ {name:'create_quest',description:'Создать миссию (задачу) с подзадачами. Используй, когда пользователь называет задачу или цель.',input_schema:sch({name:{type:'string'},hook:{type:'string',description:'зацепка: действие не дольше 3 минут'},xp:{type:'integer',description:'5-40 по сложности'},attr:{type:'string',enum:ATTRS},skill:{type:'string',description:'из каталога навыков выбранной характеристики'},subtasks:{type:'array',items:{type:'string'},description:'3-7 конкретных шагов, каждый с глагола'},goal_title:{type:'string',description:'название цели, к которой относится миссия (если есть)'}},['name','subtasks'])},
+ {name:'add_subtasks',description:'Добавить подзадачи в существующую миссию.',input_schema:sch({quest_id:{type:'string'},subtasks:{type:'array',items:{type:'string'}}},['quest_id','subtasks'])},
+ {name:'set_day_status',description:'Отметить сегодняшний день в трекере 90 дней.',input_schema:sch({status:{type:'string',enum:['green','purple','glove','red','rest','empty']},note:{type:'string'}},['status'])},
+ {name:'add_note',description:'Записать короткую заметку в хронику и дневник дня.',input_schema:sch({text:{type:'string'}},['text'])},
+ {name:'start_timer',description:'Запустить таймер фокуса.',input_schema:sch({minutes:{type:'integer'},quest_id:{type:'string'}},['minutes'])},
+ {name:'complete_quest',description:'Отметить миссию выполненной.',input_schema:sch({quest_id:{type:'string'}},['quest_id'])},
+ {name:'remember',description:'Запомнить важный факт о пользователе (цель, предпочтение, ограничение).',input_schema:sch({text:{type:'string'}},['text'])},
+ {name:'create_goal',description:'Создать цель (SMART): название, зачем, метрика, срок, этапы.',input_schema:sch({title:{type:'string'},why:{type:'string'},metric:{type:'string',description:'как измерим результат'},deadline:{type:'string',description:'дата YYYY-MM-DD'},milestones:{type:'array',items:{type:'string'},description:'3-6 этапов'}},['title','milestones'])},
+ {name:'update_goal',description:'Изменить существующую цель: статус, добавить этапы, заметка.',input_schema:sch({goal_id:{type:'string'},goal_title:{type:'string'},status:{type:'string',enum:['active','done','paused']},add_milestones:{type:'array',items:{type:'string'}},note:{type:'string'}},[])},
+ {name:'create_ritual',description:'Создать персональный ритуал (вход в подход, возврат после срыва, утро, закрытие дня, список упражнений для перерыва).',input_schema:sch({name:{type:'string'},icon:{type:'string',description:'один эмодзи'},kind:{type:'string',enum:['start','return','move','morning','end','custom']},steps:{type:'array',items:{type:'string'},description:'3-8 коротких шагов'}},['name','steps'])}];
+const TONES={system:'Ты — «Система» из Solo Leveling: лаконичная, чёткая, слегка торжественная; обращайся к игроку «Охотник».',mentor:'Ты — строгий, но справедливый наставник: прямой, без воды, требуешь конкретики.',friend:'Ты — тёплый друг-напарник: поддерживающий, с лёгким юмором, без давления.'};
+function context(){const s=getActiveSeason(),d=today(),k=new Set([...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return localIso(x)}));
+ return JSON.stringify({date:localIso(),weekday:new Date().toLocaleDateString('ru-RU',{weekday:'long'}),level:getLevel(),xp_today:getTodayXp(),rank:getRankInfo(getTodayXp()).letter,xp_total:state.totalXp,gold:state.gold,streak:state.streak,recharge_points:state.resourcePoints,attributes:state.attrs,
+ quests:state.quests.map(q=>({id:q.id,name:q.name,xp:q.xp,attr:q.attr,skill:q.skill,hook:q.hook,done_today:isQuestDone(q.id),stale_days:state.staleDays[q.id]||0,subtasks:(q.subtasks||[]).map(x=>(x.done?'[x] ':'[ ] ')+x.title)})),
+ season:s?{day_number:d&&d.dayNum,today_status:d&&d.status,last14:s.days.filter(x=>k.has(x.isoStr)).map(x=>[x.isoStr.slice(5),x.status,(x.note||'').slice(0,60)])}:null,xp_last14:Object.entries(state.xpHistory||{}).filter(([x])=>k.has(x)),memory:state.aiMemory||'',analytics:analytics(),work:(window.rsWork?window.rsWork():null),checkins:Object.entries(state.checkins||{}).sort().slice(-14),diary:diary(),goals:(state.goals||[]).map(g=>({id:g.id,title:g.title,why:g.why,metric:g.metric,deadline:g.deadline,status:g.status,milestones:(g.milestones||[]).map(m=>(m.done?'[x] ':'[ ] ')+m.t)}))})}
+const sysPrompt=()=>`${TONES[cfg.tone]||TONES.system}
+Ты — персональный ИИ-компаньон внутри системы прокачки (миссии, XP, сезон 90 дней, дни наполнения 🌿, цели, чек-ины, дневник). Отвечай по-русски, коротко (до 130 слов, если не просят подробнее), живым языком, без воды.
+Твои задачи:
+1) АНАЛИЗ ПРОГРЕССА: опирайся на блок analytics и историю — называй конкретные цифры (средний XP за 7 и предыдущие 7 дней, лучшие дни недели, доля откатов, дни с последнего наполнения, буксующие миссии). Если данных мало — скажи об этом честно, не выдумывай закономерности.
+2) КОМПАНЬОН: поддерживай, замечай усилия, не дави и не морализируй. При признаках выгорания предложи наполнение 🌿. Ты не врач и не психотерапевт; при серьёзных проблемах мягко посоветуй обратиться к специалисту.
+3) ЦЕЛИ: помогай сформулировать цель по SMART. Задавай по ОДНОМУ вопросу за раз (что и зачем, как измерим, срок, препятствия). Когда достаточно — предложи create_goal (3–6 этапов), затем 1–2 миссии create_quest с goal_title.
+4) ДНЕВНИК И ОТВЕТЫ: анализируй заметки дней (diary) и чек-ины (checkins): повторяющиеся темы, связь настроения и энергии с XP, что мешает и что помогает. Давай 2–3 наблюдения и один вопрос для самоанализа.
+5) ПЕРСОНАЛЬНЫЕ МИССИИ: предлагай create_quest под конкретного человека: учитывай энергию и настроение последнего чек-ина, буксующие миссии, слабые навыки и цели. Подзадачи — с глагола, 5–90 минут, первый шаг до 3 минут (он же hook). attr и skill строго из каталога. XP: 10–15 лёгкая, 20–30 средняя, 35–40 тяжёлая. Объясни одной фразой, почему именно эта миссия.
+6) РЕКОМЕНДАЦИИ: только на основании данных пользователя; формат — что делать больше, что меньше, один эксперимент на неделю.
+7) ПОДХОДЫ И РИТУАЛЫ (блок work): день делится на короткие подходы (10–25 мин) с запланированными перерывами на движение. Если база слабая (сон, еда, движение, свет) или много срывов — предложи уменьшить подход до 10 минут или число подходов; хвали возвраты после срыва; предлагай create_ritual под привычки пользователя. Срыв — не провал: «ок, возвращаюсь на 5 минут».
+Правила: id миссий и целей бери только из данных, не выдумывай. Изменения вносятся только через инструменты — пользователь подтверждает кнопкой; не пиши, что уже применил. Если пользователь рассказал важное о себе — вызови remember. Максимум один уточняющий вопрос за ответ.
+Каталог навыков: ${JSON.stringify(SKILL_CATALOG)}
+ТЕКУЩИЕ ДАННЫЕ ИГРОКА:
+${context()}`;
+/* ---------- чат ---------- */
+const box=()=>$('aiMsgs');
+function addMsg(r,html){const e=document.createElement('div');e.className='am '+r;e.innerHTML=html;box().appendChild(e);box().scrollTop=box().scrollHeight;return e}
+function speak(t){if(!cfg.tts||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(String(t).replace(/[*_#`]/g,'').slice(0,600));u.lang='ru-RU';speechSynthesis.cancel();speechSynthesis.speak(u)}
+function run(p,el){let r;try{r=ACT[p.name](p.input||{})}catch(e){r='⚠ '+e.message}el.classList.add('done');el.innerHTML='✅ '+esc(r);playSound('ach');fxBurst(innerWidth*.6,innerHeight*.55,28);return r}
+function card(p){const el=document.createElement('div');el.className='ai-card';let d;try{d=DESC[p.name]?DESC[p.name](p.input||{}):esc(p.name)}catch(e){d=esc(p.name)}
+ el.innerHTML=`<div>${d}</div><div class="ai-btns"><button class="ok">✅ Применить</button><button class="no">Пропустить</button></div>`;
+ el.querySelector('.ok').onclick=()=>run(p,el);el.querySelector('.no').onclick=()=>{el.classList.add('done');el.innerHTML='<i>Пропущено</i>'};box().appendChild(el);return el}
+const gs=x=>{if(Array.isArray(x))return x.map(gs);if(x&&typeof x==='object'){const o={};for(const k in x)o[k]=(k==='type'&&typeof x[k]==='string')?x[k].toUpperCase():gs(x[k]);return o}return x};
+async function httpErr(r){let t='';try{const j=await r.json();t=(j.error&&(j.error.message||j.error))||j.message||''}catch(e){}return Error((r.status===401||r.status===403?'ключ не принят или нет доступа':r.status===429?'лимит запросов или квота исчерпана':r.status===404?'модель или адрес не найдены — проверьте название модели':'ошибка '+r.status)+(t?': '+String(t).slice(0,200):''))}
+async function callAI(noTools){const m=[];hist.slice(-14).forEach(h=>{if(m.length&&m[m.length-1].role===h.role)m[m.length-1].content+='\n'+h.content;else m.push({role:h.role,content:h.content})});while(m.length&&m[0].role!=='user')m.shift();
+ const P=curP(),key=curKey(),model=curModel(),base=baseUrl(),sys=sysPrompt();let r,j;
+ if(P.fmt==='anthropic'){r=await fetch(base+'/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:2000,system:sys,tools:noTools?undefined:TOOLS,messages:m})});
+  if(!r.ok)throw await httpErr(r);j=await r.json();return{text:(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim(),calls:(j.content||[]).filter(b=>b.type==='tool_use').map(b=>({name:b.name,input:b.input||{}}))}}
+ if(P.fmt==='gemini'){r=await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:m.map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.content}]})),...(noTools?{}:{tools:[{functionDeclarations:TOOLS.map(t=>({name:t.name,description:t.description,parameters:gs(t.input_schema)}))}]}),generationConfig:{maxOutputTokens:2000}})});
+  if(!r.ok)throw await httpErr(r);j=await r.json();const parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+  if(!parts.length)throw Error('пустой ответ'+(j.promptFeedback&&j.promptFeedback.blockReason?' (заблокирован: '+j.promptFeedback.blockReason+')':''));
+  return{text:parts.filter(p=>p.text).map(p=>p.text).join('\n').trim(),calls:parts.filter(p=>p.functionCall).map(p=>({name:p.functionCall.name,input:p.functionCall.args||{}}))}}
+ r=await fetch(base+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:sys},...m],...(noTools?{}:{tools:TOOLS.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.input_schema}}))})})});
+ if(!r.ok){const e=await httpErr(r);if(!noTools&&r.status===400&&/tool|function/i.test(e.message)){const x=await callAI(true);x.text+='\n\n(Эта модель не поддерживает действия — предложения даны текстом.)';return x}throw e}
+ j=await r.json();const msg=(j.choices&&j.choices[0]&&j.choices[0].message)||{};
+ return{text:(typeof msg.content==='string'?msg.content:'').trim(),calls:(msg.tool_calls||[]).map(c=>{let a={};try{a=JSON.parse(c.function.arguments||'{}')}catch(e){}return{name:c.function.name,input:a}})}}
+let busy=false;
+async function send(text){text=text.trim();if(!text||busy)return;openPanel();addMsg('u',md(text));hist.push({role:'user',content:text});store();
+ if(!curKey()){const l=offlineAdd(text);addMsg('a',l||'Для диалога и разбивки задач нужен ключ API — откройте ⚙️. Голосовые команды (открой магазин, запусти таймер 25 минут, отметь …) работают и без него.');return}
+ busy=true;const ty=addMsg('a','<span class="typing"><i></i><i></i><i></i></span>');
+ try{const j=await callAI(),txt=j.text,pr=j.calls.filter(c=>ACT[c.name]);ty.remove();
+  if(txt){addMsg('a',md(txt));speak(txt)}
+  const cards=pr.map(p=>({p,el:card(p)}));
+  if(cfg.auto)cards.forEach(c=>run(c.p,c.el));else if(cards.length>1){const all=document.createElement('div');all.className='ai-btns';all.innerHTML='<button>✅ Применить всё</button>';all.firstChild.onclick=()=>{cards.forEach(c=>{if(!c.el.classList.contains('done'))run(c.p,c.el)});all.remove()};box().appendChild(all)}
+  box().scrollTop=box().scrollHeight;
+  hist.push({role:'assistant',content:(txt||'')+(pr.length?'\n[предложено: '+pr.map(p=>p.name+(p.input&&(p.input.name||p.input.title)?' «'+(p.input.name||p.input.title)+'»':'')).join(', ')+']':'')||'…'});store()}
+ catch(e){ty.remove();addMsg('a','⚠ '+esc(e.message))}finally{busy=false}}
+function offlineAdd(t){const m=norm(t).match(/^(создай|добавь|новая|новую)\s+(миссию|задачу|задача)\s+(.+)/);if(!m)return null;ACT.create_quest({name:t.replace(/^\S+\s+\S+\s+/,'')});return 'Миссия создана без подзадач. Добавьте ключ API в ⚙️ — и я смогу разбивать задачи на шаги.'}
+/* ---------- локальные голосовые команды (работают без ключа) ---------- */
+function local(t){const n=norm(t);let m;
+ if(/^(открой|перейди|покажи|вкладка)(?=\s|$)/.test(n)){const T=[[/миссии|задачи|журнал/,'missions','Миссии'],[/магазин|лавк|награды/,'shop','Лавка наград'],[/сезон|90|трекер/,'season90','Сезон 90 дней'],[/навык|дерево/,'skills','Навыки'],[/хроник/,'chronicle','Хроника'],[/аналитик|достижен|статистик/,'insights','Аналитика']];
+  const x=T.find(a=>a[0].test(n));if(x){switchTab(x[1]);return 'Открываю: '+x[2]}}
+ if(/(останови|выключи|стоп|отмени)\s+(таймер|помодоро)/.test(n)){stopTimer();return 'Таймер остановлен'}
+ if(m=n.match(/(?:запусти|включи|поставь|начни|стартуй)\s+(таймер|помодоро|фокус)(?:\s+на)?\s*(\d+)?/)){const mm=+m[2]||25;return ACT.start_timer({minutes:mm})}
+ if(/(запусти|включи|начни)\s+зацепк/.test(n)){const q=fuzzyQ(n.replace(/.*зацепк\w*/,''))||state.quests.filter(q=>!isQuestDone(q.id)).sort((a,b)=>(state.staleDays[b.id]||0)-(state.staleDays[a.id]||0))[0];if(!q)return 'Все миссии уже выполнены';triggerHook(q.id);return 'Зацепка на 3 минуты: '+q.name}
+ if(/(заверши|закончи|закрой)\s+день/.test(n)){askConfirm('Завершить день и подвести итоги?',()=>finishDay(),'Завершить');return 'Подтвердите завершение дня'}
+ if(/(выключи|отключи)\s+звук|без звука|тишина/.test(n)){if(state.sfx.on)$('sndBtn').click();return 'Звук выключен'}
+ if(/включи\s+звук/.test(n)){if(!state.sfx.on)$('sndBtn').click();return 'Звук включён'}
+ if(m=n.match(/тем[аыуе]\s+(.+)/)){const w=m[1].split(' ')[0].slice(0,4),c=CMDS.find(c=>c[0].includes('Тема:')&&norm(c[0]).includes(w));if(c){c[2]();return c[0].replace('🎨 ','')}}
+ if(/синхрониз/.test(n)){window.syncNow&&window.syncNow();return 'Синхронизирую…'}
+ if(/итог\w*\s+недели/.test(n)){showDigest();return 'Итоги недели'}
+ if(/^(отметь|поставь)\s+(сегодня|день)|^сегодня\s+(день|был)/.test(n)){const S=[[/наполнени|отдых/,'rest'],[/откат|прокрастинац|слив/,'red'],[/выложил|выпуск|прорыв/,'glove'],[/блог|стрим/,'purple'],[/движени|зарядк|трениров/,'green']].find(a=>a[0].test(n));if(S)return ACT.set_day_status({status:S[1]})}
+ if(m=n.match(/^(?:отметь|выполни|выполнил|выполнила|сделал|сделала|закрой|готово)\s+(.+)/)){const q=fuzzyQ(m[1].replace(/(^|\s)(миссию|задачу|как выполненную|выполненной)(?=\s|$)/g,''));if(q)return ACT.complete_quest({quest_id:q.id})}
+ if(window.rsSets){if(/(начни|запусти|старт\w*|давай)\s+подход/.test(n)){window.rsSets.startSet();return 'Начинаем подход'}
+  if(/(перерыв|размин\w*)(\s+на\s+движение)?$|^перерыв/.test(n)){window.rsSets.startBreak();return 'Перерыв на движение'}
+  if(/растекс\w*|вернуться\s+на\s+5|возврат/.test(n)){window.rsSets.startReturn();return 'Возвращаемся на 5 минут'}
+  if(/ритуал\w*\s+(входа|начала)/.test(n)){if(window.rsSets.runKind('start'))return 'Ритуал входа'}
+  if(/ритуал\w*\s+(закрыти|конца|вечер)/.test(n)){if(window.rsSets.runKind('end'))return 'Ритуал закрытия дня'}
+  if(/утренн\w*\s+(запуск|ритуал)/.test(n)){if(window.rsSets.runKind('morning'))return 'Утренний запуск'}
+  if(/(редактор|настро\w*)\s+ритуал/.test(n)){window.rsSets.edit();return 'Редактор ритуалов'}}
+ return null}
+function route(text){text=text.trim();if(!text)return;const r=local(text);
+ if(r){if($('aiPanel').classList.contains('open')){addMsg('u',md(text));addMsg('a','⚙️ '+esc(r))}else cap('✅ '+r,2500);speak(r);return}
+ send(text)}
+/* ---------- голос ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,on=false;
+function cap(t,ms){const c=$('aiCap');c.textContent=t;c.style.display=t?'block':'none';if(ms)setTimeout(()=>{if(c.textContent===t)c.style.display='none'},ms)}
+function setRec(v){on=v;$('aiFabMic').classList.toggle('rec',v);$('aiMic').classList.toggle('rec',v)}
+function listen(){if(!SR){showToast('Голосовой ввод не поддерживается этим браузером (нужен Chrome, Edge или Safari)','var(--accent-red)');return}
+ if(on){rec&&rec.stop();return}
+ rec=new SR();rec.lang='ru-RU';rec.interimResults=true;rec.maxAlternatives=1;let fin='',cur='';
+ rec.onstart=()=>{setRec(true);cap('🎤 Слушаю…');playSound('tick')};
+ rec.onresult=e=>{cur='';for(let i=e.resultIndex;i<e.results.length;i++){const s=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=s;else cur+=s}cap('🎤 '+(fin+cur||'слушаю…'));if($('aiPanel').classList.contains('open'))$('aiIn').value=fin+cur};
+ rec.onerror=e=>{cap('');showToast(e.error==='not-allowed'?'Разрешите доступ к микрофону в настройках браузера':e.error==='no-speech'?'Речь не распознана':'Ошибка микрофона: '+e.error,'var(--accent-red)')};
+ rec.onend=()=>{setRec(false);const t=(fin||cur).trim();cap('');$('aiIn').value='';if(t){playSound('click');route(t)}};
+ try{rec.start()}catch(e){setRec(false)}}
+/* ---------- интерфейс ---------- */
+function openPanel(){$('aiPanel').classList.add('open');document.body.classList.add('ai-open');if(!box().children.length)init();setTimeout(()=>$('aiIn').focus(),250)}
+const closePanel=()=>{$('aiPanel').classList.remove('open');document.body.classList.remove('ai-open')};
+function init(){hist.forEach(h=>addMsg(h.role==='user'?'u':'a',md(h.content)));if(!hist.length)addMsg('a',md(curKey()?'Я на связи. Назовите задачу — разобью на шаги и создам миссию. Можно голосом 🎤.':'Привет! 🎤 Голосовые команды уже работают: «открой магазин», «запусти таймер на 25 минут», «отметь утренний ритуал», «сегодня день наполнения».\nДля диалога с ИИ добавьте любой ключ API в ⚙️ (Google Gemini, OpenAI, Claude и др.).'))}
+$('aiChips').innerHTML=[['📊 Анализ прогресса','Проанализируй мой прогресс за последние 2–4 недели: тренд XP, сильные и слабые дни недели, доля откатов и наполнения, буксующие миссии. Дай 3 вывода с цифрами и один эксперимент на неделю.'],['🎯 Сформулировать цель','__goal'],['🪞 Чек-ин дня','__checkin'],['📖 Анализ дневника','Проанализируй мой дневник: заметки дней и чек-ины за последние две недели. Найди повторяющиеся темы, связь настроения и энергии с XP, что мешает и что помогает. Дай 2–3 наблюдения и один вопрос для самоанализа.'],['🎲 Персональные миссии','Предложи 2–3 персональные миссии на сегодня с учётом моей энергии и настроения, буксующих миссий, целей и слабых навыков. Для каждой — почему именно она.'],['💡 Рекомендации','Дай рекомендации на основе моей истории: что делать больше, что меньше, как выстроить неделю. Опирайся на цифры.'],['🧩 Разбить задачу','__ask'],['🆘 Я застрял','Я застрял и не могу начать. Выбери самую буксующую миссию и разбей на микрошаги, начиная с шага на 3 минуты.'],['☀️ Брифинг','Сделай утренний брифинг: с чего начать сегодня, что отложить, где нужна зацепка на 3 минуты.'],['🌙 Вечерний разбор','Подведи итоги дня, предложи статус дня для трекера и короткую заметку в хронику.']].map(c=>`<button data-p="${esc(c[1])}">${c[0]}</button>`).join('');
+$('aiChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;if(p==='__ask'){$('aiIn').value='Разбей задачу на шаги: ';$('aiIn').focus()}else if(p==='__checkin')checkinCard();else if(p==='__goal')goalWizard();else send(p)};
+$('aiFabBtn').onclick=()=>$('aiPanel').classList.contains('open')?closePanel():openPanel();$('aiX').onclick=closePanel;$('aiFabMic').onclick=listen;$('aiMic').onclick=listen;
+$('aiSend').onclick=()=>{const v=$('aiIn').value;$('aiIn').value='';route(v)};
+$('aiIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('aiSend').click()}});
+function loadProv(){const p=$('aiProv').value;$('aiKey').value=cfg.keys[p]||'';$('aiModel').value=cfg.models[p]||PROV[p].model;$('aiBase').value=cfg.base[p]||PROV[p].base;$('aiBaseRow').style.display=p==='custom'?'flex':'none';$('aiModels').innerHTML=''}
+$('aiProv').innerHTML=Object.entries(PROV).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');$('aiProv').onchange=loadProv;
+$('aiKey').oninput=()=>{const k=$('aiKey').value.trim(),d=detect(k);if(d&&d!==$('aiProv').value){$('aiProv').value=d;const m=$('aiModel').value;loadProv();$('aiKey').value=k;showToast('Определён провайдер: '+PROV[d].name,'#06b6d4')}};
+$('aiGear').onclick=()=>{const st=$('aiSet');st.style.display=st.style.display==='flex'?'none':'flex';$('aiProv').value=cfg.provider;loadProv();$('aiTone').value=cfg.tone;$('aiTts').checked=cfg.tts;$('aiAuto').checked=cfg.auto;$('aiMem').value=state.aiMemory||''};
+$('aiList').onclick=async()=>{const p=$('aiProv').value,k=$('aiKey').value.trim(),P=PROV[p];if(!k)return showToast('Сначала вставьте ключ','var(--accent-red)');const base=String(p==='custom'?$('aiBase').value:P.base).replace(/\/+$/,'');
+ try{let r;if(P.fmt==='gemini')r=await fetch(base+'/models?pageSize=200&key='+encodeURIComponent(k));else if(P.fmt==='anthropic')r=await fetch(base+'/models?limit=100',{headers:{'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});else r=await fetch(base+'/models',{headers:{authorization:'Bearer '+k}});
+  if(!r.ok)throw await httpErr(r);const j=await r.json(),ids=P.fmt==='gemini'?(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')):(j.data||[]).map(m=>m.id);
+  $('aiModels').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');showToast('✅ Ключ работает. Моделей доступно: '+ids.length+'. Выберите в поле «Модель» (нажмите на поле)','#10b981');playSound('ach')}catch(e){showToast('Проверка не удалась: '+e.message,'var(--accent-red)')}};
+$('aiSave').onclick=()=>{const p=$('aiProv').value;cfg.provider=p;cfg.keys[p]=$('aiKey').value.trim();cfg.models[p]=$('aiModel').value.trim()||PROV[p].model;if(p==='custom')cfg.base.custom=$('aiBase').value.trim();cfg.tone=$('aiTone').value;cfg.tts=$('aiTts').checked;cfg.auto=$('aiAuto').checked;state.aiMemory=$('aiMem').value.slice(0,800);store();persist();$('aiSet').style.display='none';showToast('Сохранено: '+PROV[p].name+' · '+cfg.models[p],'#10b981');playSound('ach')};
+$('aiClear').onclick=()=>{hist=[];store();box().innerHTML='';init()};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='v'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('cmdk').classList.contains('open'))listen()});
+CMDS.push(['🤖 Открыть ИИ-компаньона','',()=>openPanel()],['🎤 Голосовая команда','V',()=>listen()]);
+const G=()=>state.goals||(state.goals=[]);
+function findGoal(id,title){const g=G().find(x=>x.id===id);if(g)return g;const ts=stems(title||id||'');if(!ts.length)return null;let b=null,bs=0;G().forEach(x=>{const xs=stems(x.title),sc=ts.filter(w=>xs.includes(w)).length;if(sc>bs){bs=sc;b=x}});return b}
+function analytics(){const H=state.xpHistory||{},days=[...Array(30)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return localIso(d)}),xp=days.map(k=>H[k]||0),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;
+ const wd={};days.forEach((k,i)=>{const w=new Date(k+'T12:00:00').toLocaleDateString('ru-RU',{weekday:'short'});(wd[w]=wd[w]||[]).push(xp[i])});const byWd={};Object.keys(wd).forEach(w=>byWd[w]=avg(wd[w]));
+ const sn=getActiveSeason(),st={};let since=null;if(sn){const m={};sn.days.forEach(d=>m[d.isoStr]=d.status);days.forEach((k,i)=>{const v=m[k];if(v&&v!=='empty')st[v]=(st[v]||0)+1;if(since===null&&v==='rest')since=i})}
+ const cis=Object.entries(state.checkins||{}).filter(([k])=>days.includes(k)),mean=f=>cis.length?+(cis.reduce((a,[,v])=>a+(v[f]||0),0)/cis.length).toFixed(1):null,hi=cis.filter(([,v])=>v.mood>=4).map(([k])=>H[k]||0),lo=cis.filter(([,v])=>v.mood<=2).map(([k])=>H[k]||0);
+ return{avg_xp_7d:avg(xp.slice(0,7)),avg_xp_prev_7d:avg(xp.slice(7,14)),avg_xp_30d:avg(xp),best_xp_30d:Math.max(...xp),active_days_30d:xp.filter(x=>x>0).length,avg_xp_by_weekday:byWd,status_counts_30d:st,days_since_rest:since,stalest_quests:state.quests.map(q=>[q.name,state.staleDays[q.id]||0]).sort((a,b)=>b[1]-a[1]).slice(0,3),checkins_count:cis.length,mood_avg:mean('mood'),energy_avg:mean('energy'),xp_when_mood_high:hi.length?avg(hi):null,xp_when_mood_low:lo.length?avg(lo):null}}
+function diary(){const sn=getActiveSeason(),k=new Set([...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-i);return localIso(d)}));return sn?sn.days.filter(d=>d.note&&d.note.trim()&&k.has(d.isoStr)).slice(-8).map(d=>[d.isoStr.slice(5),d.status,d.note.slice(0,220)]):[]}
+function checkinCard(){openPanel();const ex=(state.checkins||{})[localIso()]||{};let mood=ex.mood||0,en=ex.energy||0;const el=document.createElement('div');el.className='ai-card ck';
+ el.innerHTML=`<b>🪞 Чек-ин дня</b><div>Настроение: ${['😞','😕','😐','🙂','😄'].map((e,i)=>`<button data-m="${i+1}" class="${mood===i+1?'sel':''}">${e}</button>`).join('')}</div><div>Энергия: ${[1,2,3,4,5].map(i=>`<button data-e="${i}" class="${en===i?'sel':''}">⚡${i}</button>`).join('')}</div><input class="input" id="ckW" placeholder="Что получилось сегодня?" value="${esc(ex.win||'')}"><input class="input" id="ckB" placeholder="Что мешало?" value="${esc(ex.block||'')}"><textarea class="input" id="ckT" rows="2" placeholder="Мысли дня (по желанию)">${esc(ex.text||'')}</textarea><div class="ai-btns"><button class="ok">💾 Сохранить</button></div>`;
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m){mood=+b.dataset.m;el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('sel',x===b))}else if(b.dataset.e){en=+b.dataset.e;el.querySelectorAll('[data-e]').forEach(x=>x.classList.toggle('sel',x===b))}else if(b.classList.contains('ok')){if(!mood||!en)return showToast('Отметьте настроение и энергию','var(--accent-red)');
+  const w=el.querySelector('#ckW').value.trim(),bl=el.querySelector('#ckB').value.trim(),t=el.querySelector('#ckT').value.trim();(state.checkins=state.checkins||{})[localIso()]={mood,energy:en,win:w,block:bl,text:t};persist();playSound('ach');el.className='ai-card done';el.innerHTML='✅ Чек-ин сохранён';
+  if(curKey())send(`Чек-ин: настроение ${mood}/5, энергия ${en}/5. Получилось: ${w||'—'}. Мешало: ${bl||'—'}. ${t}\nПроанализируй, свяжи с моей историей и подскажи 1–2 шага на завтра.`);else showToast('Чек-ин сохранён. Подключите ключ ИИ — и я смогу анализировать ответы','#10b981')}};
+ box().appendChild(el);box().scrollTop=box().scrollHeight}
+function goalWizard(){send('Помоги сформулировать цель. Проведи короткое интервью: задавай по ОДНОМУ вопросу за раз (что именно хочу и зачем, как измерим результат, срок, главные препятствия). Начни с первого вопроса.')}
+window.aiGoalWizard=()=>{switchTab('missions');openPanel();goalWizard()};
+window.aiToggleMs=(id,i,v)=>{const g=G().find(x=>x.id===id);if(!g||!g.milestones[i])return;g.milestones[i].done=v;if(v)playSound('xp');if(g.milestones.every(m=>m.done)&&g.status!=='done'){g.status='done';fxRain();playSound('levelup');showToast('🎯 Цель достигнута: '+g.title,'#f59e0b');logChronicle('Цель достигнута: '+g.title)}saveState()};
+window.aiDelGoal=id=>askConfirm('Удалить цель?',()=>{state.goals=G().filter(x=>x.id!==id);saveState()},'Удалить');
+document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card" style="margin-top:16px"><div class="card-title"><span>🎯 Цели</span></div><div id="goalsBox"></div><button class="btn btn-primary" onclick="aiGoalWizard()">🎯 Сформулировать цель с компаньоном</button></div>');
+function renderGoals(){const b=$('goalsBox');if(!b)return;b.innerHTML=G().length?G().map(g=>{const ms=g.milestones||[],dn=ms.filter(m=>m.done).length,pc=ms.length?Math.round(dn/ms.length*100):0,lq=state.quests.filter(q=>q.goalId===g.id).length;
+ return `<div class="goal ${g.status==='done'?'gdone':''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${g.status==='done'?'🏆 ':g.status==='paused'?'⏸ ':'🎯 '}${esc(g.title)}</b><button class="btn-mini" onclick="aiDelGoal('${g.id}')">🗑️</button></div><small>${esc(g.why||'')}${g.metric?' · метрика: '+esc(g.metric):''}${g.deadline?' · срок: '+esc(g.deadline):''}${lq?' · миссий: '+lq:''}</small><div class="gbar"><i style="width:${pc}%"></i></div>${ms.map((m,i)=>`<label><input type="checkbox" ${m.done?'checked':''} onchange="aiToggleMs('${g.id}',${i},this.checked)"> ${esc(m.t)}</label>`).join('')}</div>`}).join(''):'<div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Пока нет целей. Компаньон задаст несколько вопросов и поможет сформулировать цель с метрикой, сроком и этапами.</div>'}
+const _rg=window.render;window.render=function(){_rg();renderGoals()};const _sg=window.switchTab;window.switchTab=function(t){_sg(t);if(t==='insights')renderGoals()};renderGoals();
+window.aiRoute=route;
+})();
+</script>
+
+<style>
+#wsCard .ws-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.ws-ring{position:relative;width:118px;height:118px;flex:0 0 auto}.ws-ring svg{transform:rotate(-90deg)}
+.ws-ring .t{stroke:#1e2942}.ws-ring .f{stroke:url(#wsg);stroke-linecap:round;transition:stroke-dashoffset .4s linear}
+.ws-ring.brk .f{stroke:#10b981}.ws-ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.15}
+.ws-ring .c b{font-size:24px;font-variant-numeric:tabular-nums}.ws-ring .c small{font-size:10px;color:var(--text-muted)}
+.ws-info{flex:1;min-width:200px;font-size:13px}.ws-dots{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.ws-dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent-cyan);display:inline-block;transition:.3s}.ws-dots i.on{background:linear-gradient(135deg,var(--accent-cyan),var(--accent-purple));box-shadow:0 0 10px var(--accent-cyan);animation:pop .4s}
+@keyframes pop{from{transform:scale(0)}}
+.ws-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.ws-cfg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;margin:8px 0}
+.ws-cfg button,.ws-base button,.ws-post button{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#e5e7eb;border-radius:99px;padding:4px 10px;cursor:pointer;font-size:12px}
+.ws-cfg button.on,.ws-base button.on{border-color:var(--accent-cyan);background:rgba(6,182,212,.25)}
+.ws-base{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;margin-top:8px}
+.ws-move{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.45);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;display:none}
+.ws-post{display:none;gap:8px;flex-wrap:wrap;margin-top:8px}.ws-log{font-size:11px;color:#94a3b8;margin-top:8px;line-height:1.7}
+.rmodal{position:fixed;inset:0;z-index:1280;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px}.rmodal.open{display:flex}
+.rbox{background:var(--bg-card);border:1px solid var(--accent-cyan);border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px;animation:popIn .2s}
+.rbox label.st{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;transition:.2s}.rbox label.st:hover{background:rgba(255,255,255,.05)}
+.rbox label.st.ok{opacity:.55;text-decoration:line-through}.rbox input[type=text],.rbox select{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px}
+.rrow{display:flex;gap:6px;margin:5px 0}.rrow input[type=text]{flex:1}.rrow button,.rtabs button,.rbox .rb{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px}
+.rtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.rtabs button.on{border-color:var(--accent-cyan);background:rgba(6,182,212,.25)}
+</style>
+<div class="rmodal" id="ritRun"><div class="rbox" id="ritRunBox"></div></div>
+<div class="rmodal" id="ritEdit"><div class="rbox"><div style="display:flex;justify-content:space-between;align-items:center"><b>📋 Мои ритуалы</b><button class="rb" onclick="document.getElementById('ritEdit').classList.remove('open')">✕</button></div><div style="font-size:12px;color:#94a3b8;margin-top:4px">Меняйте названия, шаги и порядок как нужно. Ритуал «Движение на перерыве» — это список упражнений: на каждом перерыве система предлагает случайное из него.</div><div class="rtabs" id="reList"></div><div id="reBody"></div></div></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id),iso=()=>localIso(),C=276.46;
+const DEF=()=>[
+{id:'r_enter',name:'Вход в работу',icon:'🚪',kind:'start',steps:['💧 Налить воды и поставить рядом','📵 Телефон — в другую комнату или «Не беспокоить»','🗂 Закрыть лишние вкладки, открыть нужный файл','🎧 Надеть наушники или включить фоновый звук','🫁 Три медленных вдоха','🎯 Выбрать смехотворно маленький шаг (поле ниже)']},
+{id:'r_fast',name:'Быстрый вход · 30 секунд',icon:'⚡',kind:'start',steps:['🗂 Открыть нужный файл','✍️ Написать заголовок или первую строку','⏱ Запустить подход']},
+{id:'r_return',name:'Возврат после срыва',icon:'↩️',kind:'return',steps:['🫁 Выдохнуть: «Ок, я отвлёкся. Бывает»','🚫 Закрыть то, что отвлекло','📂 Вернуться к файлу','⏱ Только 5 минут — потом можно остановиться']},
+{id:'r_move',name:'Движение на перерыве',icon:'🏃',kind:'move',steps:['10 приседаний','Размять шею и плечи — 1 минута','Пройтись по комнате 2 минуты','20 шагов или прыжков на месте','Планка 30 секунд','Подняться и спуститься по лестнице','Подойти к окну, смотреть вдаль 20 секунд и выпить воды','Дыхание 4-7-8, четыре цикла']},
+{id:'r_morning',name:'Утренний запуск',icon:'☀️',kind:'morning',steps:['💧 Стакан воды','🌞 Свет или свежий воздух 2 минуты','🚶 Лёгкая зарядка 3 минуты','📋 Посмотреть «Следующий шаг» в системе','🎯 Выбрать одну главную миссию дня']},
+{id:'r_end',name:'Закрытие дня',icon:'🌙',kind:'end',steps:['✍️ Записать итог дня одной строкой','🎯 Выбрать первый микрошаг на завтра','🗂 Подготовить среду: открыть нужный файл, убрать лишнее со стола','🔌 Поставить телефон на зарядку подальше от кровати','💧 Выпить воды, приглушить свет']}];
+const KINDS={start:'Вход в подход',return:'Возврат после срыва',move:'Движение на перерыве (список)',morning:'Утро',end:'Закрытие дня',custom:'Другое'};
+const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=w.brk||3;w.target=w.target||4;w.mode=w.mode||'full';if(w.ritualOn===undefined)w.ritualOn=true;if(w.autoBreak===undefined)w.autoBreak=true;
+ ['log','moves','returns','rits','base','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';return w};
+const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const todayLog=()=>W().log[iso()]||[];
+let post=false,lastMove='';
+const SK=()=>'Стратегия и фокус';
+function reward(attr,skill,xp){const o=getLevel();applyDelta(attr,skill,xp);checkLevelUp(o)}
+/* ---------- карточка ---------- */
+const card=document.createElement('div');card.className='card';card.id='wsCard';
+card.innerHTML=`<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="wsg"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs></svg>
+<div class="card-title"><span>🧱 Подходы дня</span><span style="display:flex;gap:6px"><button class="btn-mini" id="wsAnchor" title="Внешний якорь">⚓ Якорь</button><button class="btn-mini" id="wsRit">📋 Ритуалы</button></span></div>
+<div class="ws-top"><div class="ws-ring" id="wsRing"><svg width="118" height="118" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="f" id="wsF" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div class="c"><div><b id="wsT">15:00</b><br><small id="wsP">готов</small></div></div></div>
+<div class="ws-info"><div class="ws-dots" id="wsDots"></div><div id="wsLine" style="color:#cbd5e1"></div><div id="wsHint" style="color:#94a3b8;margin-top:6px"></div></div></div>
+<div class="ws-move" id="wsMove"></div>
+<div class="ws-btns"><button class="btn btn-primary" id="wsStart">▶ Начать подход</button><button class="btn" id="wsPause" style="display:none">⏸ Пауза</button><button class="btn" id="wsStop" style="display:none">⏹ Остановить без штрафа</button><button class="btn" id="wsRet">↩ Растёкся? Вернуться на 5 минут</button><button class="btn" id="wsBrk">🏃 Перерыв на движение</button></div>
+<div class="ws-post" id="wsPost"><button data-a="more">▶ Ещё подход</button><button data-a="brk">🏃 Перерыв</button><button data-a="done">✓ На сегодня хватит</button></div>
+<div class="ws-cfg" id="wsCfg"></div><div class="ws-base" id="wsBase"></div><div class="ws-log" id="wsLog"></div>`;
+const tb=document.querySelector('[data-block-id="block_timer"]');tb.parentElement.insertBefore(card,tb);
+document.querySelector('.hud-stats').insertAdjacentHTML('beforeend','<span>🧱 <span id="hudSets">0/4</span></span>');
+/* ---------- движок подходов ---------- */
+function paint(){const w=W(),r=state.workRun,done=todayLog().length,now=Date.now();
+ let rem=0,frac=0;if(r){rem=r.paused?r.paused/1000:(r.end-now)/1000;frac=1-rem/r.total}
+ $('wsF').style.strokeDashoffset=C*(1-Math.max(0,Math.min(1,frac)));$('wsRing').classList.toggle('brk',!!r&&r.phase==='break');
+ $('wsT').textContent=r?mmss(rem):mmss((w.mode==='box'?10:w.len)*60);
+ $('wsP').textContent=r?(r.paused?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':'подход '+(done+1)):'готов';
+ $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';$('wsPause').textContent=r&&r.paused?'▶ Продолжить':'⏸ Пауза';
+ $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';
+ $('wsStart').textContent='▶ Начать подход '+(done+1)+(w.mode==='box'?' (10 мин)':'');
+ const mv=$('wsMove');if(r&&r.phase==='break'){mv.style.display='block';mv.innerHTML=`<b>🏃 Сейчас:</b> ${esc(r.move)} <div class="ws-btns"><button class="btn btn-gold" data-a="did" ${r.did?'disabled':''}>${r.did?'✓ Отлично!':'✓ Сделал(а)'}</button><button class="btn" data-a="other">🔀 Другое</button></div>`}
+ else if(r&&r.phase==='set'&&(r.micro||r.quest)){mv.style.display='block';mv.innerHTML=`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}else mv.style.display='none';
+ $('hudSets').textContent=done+'/'+w.target;$('wsPost').style.display=post&&!r?'flex':'none'}
+function render(){const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0),b=w.base[iso()]||{},bc=['sleep','food','move','light'].filter(k=>b[k]).length;
+ $('wsDots').innerHTML=Array.from({length:Math.max(w.target,done.length)},(_,i)=>`<i class="${i<done.length?'on':''}"></i>`).join('')+` <b style="margin-left:6px">${done.length}/${w.target}</b><button class="btn-mini" data-t="-1">−</button><button class="btn-mini" data-t="1">＋</button>`;
+ $('wsLine').textContent=`Фокус: ${mins} мин · перерывов на движение: ${m} · возвратов после срыва: ${rt}`;
+ const rec=bc>=4?5:bc===3?4:bc===2?3:2,hasB=Object.keys(b).length>0;
+ $('wsHint').innerHTML=w.mode==='box'?'Режим «10 минут»: после таймера можно остановиться — это тоже победа.':'Подход — это короткий отрезок. Выход всегда есть, перерыв только по таймеру.';
+ $('wsCfg').innerHTML=`Подход: ${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x}</button>`).join('')} мин · Перерыв: ${[2,3,5].map(x=>`<button data-b="${x}" class="${w.brk===x?'on':''}">${x}</button>`).join('')} мин <button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 мин и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button>`;
+ $('wsBase').innerHTML=`Проверка базы: ${[['sleep','😴 Сон'],['food','🍽 Еда и вода'],['move','🚶 Движение'],['light','☀️ Свет и воздух']].map(([k,t])=>`<button data-k="${k}" class="${b[k]?'on':''}">${t}</button>`).join('')}${hasB?` <span style="color:#94a3b8">→ рекомендую сегодня ${rec} подх.${rec!==w.target?' <button data-rec="'+rec+'">применить</button>':''}</span>`:''}`;
+ $('wsLog').innerHTML=done.length?'Лента: '+done.map(x=>`${new Date(x.t).toTimeString().slice(0,5)} · ${x.min} мин${x.ret?' ↩':''}${x.micro?' · '+esc(x.micro):''}`).join('<br>'):'';
+ paint()}
+function begin(o){const w=W();o=o||{};const len=o.ret?5:(w.mode==='box'?10:w.len);state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
+function startSet(o){if(state.workRun)return;const w=W();if(w.ritualOn&&!(o&&o.ret)){const r=w.rituals.find(x=>x.id===w.startId&&x.kind==='start')||w.rituals.find(x=>x.kind==='start');if(r)return runRit(r,res=>begin(res));}begin(o)}
+function startBreak(){if(state.workRun)return;const w=W(),mv=(w.rituals.find(x=>x.kind==='move')||{steps:['Пройтись по комнате']}).steps;let t;for(let i=0;i<6;i++){t=mv[Math.floor(Math.random()*mv.length)];if(t!==lastMove||mv.length<2)break}lastMove=t;
+ state.workRun={phase:'break',end:Date.now()+w.brk*60000,total:w.brk*60,move:t,did:false};post=false;persist();playSound('rest');render()}
+function startReturn(){if(state.workRun)return;const r=W().rituals.find(x=>x.kind==='return');showToast('Ок, отвлёкся — бывает. 5 минут — и ты снова в игре 💪','#06b6d4');if(r)runRit(r,()=>begin({ret:true}));else begin({ret:true})}
+function notifyEnd(t,b){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b,tag:'rs-set'})}catch(e){}}
+function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;const k=iso();
+ if(r.phase==='set'){const min=Math.round(r.total/60);(w.log[k]=w.log[k]||[]).push({t:Date.now(),min,micro:r.micro,q:r.quest,ret:!!r.ret});
+  const n=(w.xpSets[k]=(w.xpSets[k]||0)+1);let xp=0;if(n<=10){xp=r.ret?5:Math.min(15,Math.max(4,Math.round(min*.6)));reward('INT',SK(),xp);addResourcePoints(2)}
+  if(r.ret){w.returns[k]=(w.returns[k]||0)+1}
+  logChronicle(`Подход ${min} мин завершён${r.ret?' (возврат после срыва)':''}${r.micro?': '+r.micro:''}`);playSound('timer');fxBurst(innerWidth/2,innerHeight/3,60);notifyEnd('Подход завершён','Отличная работа! Время перерыва.');
+  const cnt=w.log[k].length;showToast(`🧱 Подход ${cnt}/${w.target} · +${xp} XP`,'#10b981');
+  if(cnt===w.target){reward('INT',SK(),10);fxRain();playSound('levelup');openModal('🏆','Цель дня по подходам выполнена!',`${cnt} подходов за день.\n+10 XP бонус.\nДальше — только по желанию. Можно сделать перерыв и закончить.`)}
+  saveState();if(r.box||r.ret){post=true}else if(w.autoBreak){startBreak();return}else post=true}
+ else{if(r.did){const c=(w.xpSets['m'+k]=(w.xpSets['m'+k]||0)+1);w.moves[k]=(w.moves[k]||0)+1;if(c<=6){reward('STR',(SKILL_CATALOG.STR||['Тело'])[0],3)}playSound('xp');showToast('🏃 Перерыв на движение засчитан · +3 XP','#10b981');saveState()}
+  else{showToast('Перерыв закончился. Ничего страшного — следующий раз подвигайся 🙂');persist()}
+  playSound('tick');notifyEnd('Перерыв закончился','Готов к следующему подходу?')}
+ render()}
+function tick(){const r=state.workRun;if(!r){return}if(r.paused)return paint();if(Date.now()>=r.end){if(Date.now()-r.end>600000){state.workRun=null;persist();render();return}complete()}else paint()}
+setInterval(tick,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+/* ---------- ритуалы ---------- */
+function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start',open=state.quests.filter(q=>!isQuestDone(q.id));
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${r.icon} ${esc(r.name)}</b><button class="rb" id="rrX">✕</button></div><div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">${isStart?'Один и тот же набор действий снижает сопротивление: мозг привыкает связывать ритуал с работой.':'Отмечайте шаги по ходу — не обязательно все.'}</div>`+
+ r.steps.map((t,i)=>`<label class="st"><input type="checkbox" data-i="${i}"> <span>${esc(t)}</span></label>`).join('')+
+ (isStart?`<div style="margin-top:10px;font-size:13px">🎯 Над чем подход?<div class="rrow"><select id="rrQ" style="flex:1"><option value="">— без миссии —</option>${open.map(q=>`<option>${esc(q.name)}</option>`).join('')}</select></div><div class="rrow"><input type="text" id="rrM" placeholder="Смехотворно маленький шаг: например, открыть файл и написать заголовок"></div></div>`:'')+
+ `<div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="rrOk" style="flex:1">✅ Готово${isStart?' — начать подход':''}</button><button class="btn" id="rrSkip">${isStart?'Пропустить ритуал':'Закрыть'}</button></div>`;
+ const close=()=>$('ritRun').classList.remove('open');$('ritRun').classList.add('open');
+ box.onchange=e=>{const l=e.target.closest('label.st');if(l)l.classList.toggle('ok',e.target.checked);if(e.target.checked)playSound('click')};
+ $('rrX').onclick=close;
+ $('rrSkip').onclick=()=>{close();if(isStart&&after)after({micro:'',quest:''})};
+ $('rrOk').onclick=()=>{const m=isStart?$('rrM').value.trim():'',q=isStart?$('rrQ').value:'',k=iso(),w=W();close();const c=(w.rits[k]=(w.rits[k]||0)+1);if(c<=4)reward('INT',SK(),3);playSound('ach');persist();if(after)after({micro:m,quest:q})}}
+let eI=0;
+function rEdit(){const w=W(),r=w.rituals[eI];$('reList').innerHTML=w.rituals.map((x,i)=>`<button data-i="${i}" class="${i===eI?'on':''}">${x.icon} ${esc(x.name)}</button>`).join('')+'<button data-add="1">＋ Новый</button>';
+ $('reBody').innerHTML=r?`<div class="rrow"><input type="text" id="reIc" value="${esc(r.icon)}" style="flex:0 0 56px;text-align:center"><input type="text" id="reNm" value="${esc(r.name)}"><select id="reKd">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${r.kind===k?'selected':''}>${v}</option>`).join('')}</select></div>${r.kind==='start'?`<label style="font-size:12px;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="reS" id="reDef" ${w.startId===r.id?'checked':''}> Использовать как ритуал входа перед подходом</label>`:''}
+ ${r.steps.map((t,i)=>`<div class="rrow"><input type="text" data-s="${i}" value="${esc(t)}"><button data-up="${i}">↑</button><button data-dn="${i}">↓</button><button data-del="${i}">🗑</button></div>`).join('')}
+ <div class="rrow"><button data-adds="1">＋ Шаг</button><button data-run="1">▶ Запустить</button><button data-delr="1">Удалить ритуал</button><button data-reset="1">Сбросить к стандартным</button></div>`:'<div style="color:#94a3b8">Ритуалов нет. Нажмите «＋ Новый».</div>'}
+$('reList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W();if(b.dataset.add){w.rituals.push({id:'r_'+Date.now(),name:'Мой ритуал',icon:'✨',kind:'custom',steps:['Первый шаг']});eI=w.rituals.length-1;persist()}else eI=+b.dataset.i;rEdit()};
+$('reBody').onchange=e=>{const w=W(),r=w.rituals[eI];if(!r)return;const t=e.target;if(t.id==='reIc')r.icon=t.value.trim()||'✨';else if(t.id==='reNm')r.name=t.value.trim()||'Ритуал';else if(t.id==='reKd'){r.kind=t.value;persist();return rEdit()}else if(t.id==='reDef')w.startId=r.id;else if(t.dataset.s!==undefined)r.steps[+t.dataset.s]=t.value.trim();persist();rEdit()};
+$('reBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),r=w.rituals[eI],d=b.dataset;
+ if(d.up!==undefined&&+d.up>0){const i=+d.up;[r.steps[i-1],r.steps[i]]=[r.steps[i],r.steps[i-1]]}else if(d.dn!==undefined&&+d.dn<r.steps.length-1){const i=+d.dn;[r.steps[i+1],r.steps[i]]=[r.steps[i],r.steps[i+1]]}
+ else if(d.del!==undefined)r.steps.splice(+d.del,1);else if(d.adds)r.steps.push('Новый шаг');else if(d.run){$('ritEdit').classList.remove('open');return runRit(r,r.kind==='start'?o=>begin(o):null)}
+ else if(d.delr)return askConfirm('Удалить ритуал «'+r.name+'»?',()=>{w.rituals.splice(eI,1);eI=0;persist();rEdit()},'Удалить');else if(d.reset)return askConfirm('Вернуть стандартные ритуалы? Ваши изменения будут потеряны.',()=>{w.rituals=DEF();w.startId='r_enter';eI=0;persist();rEdit()},'Сбросить');
+ persist();rEdit()};
+$('wsRit').onclick=()=>{eI=0;rEdit();$('ritEdit').classList.add('open')};
+window.rsAddRitual=a=>{if(!a||!a.name||!Array.isArray(a.steps)||!a.steps.length)throw Error('нужны название и шаги');const w=W();w.rituals.push({id:'r_'+Date.now(),name:String(a.name).slice(0,60),icon:a.icon||'✨',kind:KINDS[a.kind]?a.kind:'custom',steps:a.steps.slice(0,12).map(x=>String(x).slice(0,120))});saveState();return 'Ритуал «'+a.name+'» добавлен (редактировать: 📋 Ритуалы)'};
+/* ---------- события карточки ---------- */
+$('wsStart').onclick=()=>startSet({});$('wsRet').onclick=startReturn;$('wsBrk').onclick=startBreak;
+$('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){r.end=Date.now()+r.paused;r.paused=null}else r.paused=Math.max(0,r.end-Date.now());persist();paint()};
+$('wsStop').onclick=()=>{const r=state.workRun;if(!r)return;askConfirm('Остановить без штрафа? Подход не засчитается, но и ничего страшного — можно вернуться на 5 минут.',()=>{state.workRun=null;persist();render()},'Остановить')};
+$('wsMove').onclick=e=>{const b=e.target.closest('button'),r=state.workRun;if(!b||!r)return;if(b.dataset.a==='did'){r.did=true;playSound('xp');fxBurst(innerWidth/2,innerHeight/2,25,['#10b981','#34d399']);persist();paint()}else if(b.dataset.a==='other'){const mv=(W().rituals.find(x=>x.kind==='move')||{steps:[r.move]}).steps;r.move=mv[Math.floor(Math.random()*mv.length)];persist();paint()}};
+$('wsPost').onclick=e=>{const b=e.target.closest('button');if(!b)return;post=false;if(b.dataset.a==='more')startSet({});else if(b.dataset.a==='brk')startBreak();else{showToast('Отличная работа! Закончить на сегодня — тоже победа 🌿','#10b981');playSound('rest');paint()}};
+$('wsDots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W();w.target=Math.min(12,Math.max(1,w.target+ +b.dataset.t));persist();render()};
+$('wsCfg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),d=b.dataset;if(d.l)w.len=+d.l;else if(d.b)w.brk=+d.b;else if(d.m==='box')w.mode=w.mode==='box'?'full':'box';else if(d.m==='ritual')w.ritualOn=!w.ritualOn;else if(d.m==='auto')w.autoBreak=!w.autoBreak;persist();render()};
+$('wsBase').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),k=iso();if(b.dataset.rec){w.target=+b.dataset.rec;showToast('Цель на сегодня: '+w.target+' подх.','#06b6d4')}else{const x=w.base[k]=w.base[k]||{};x[b.dataset.k]=!x[b.dataset.k];playSound('click')}persist();render()};
+$('wsAnchor').onclick=()=>{const t=prompt('⚓ Внешний якорь: во сколько вас ждут / дедлайн? (ЧЧ:ММ, лучше раньше реального)','');if(!t||!/^\d{1,2}:\d{2}$/.test(t.trim()))return t&&showToast('Формат времени: 14:30','var(--accent-red)');const x=prompt('Кто или что ждёт результата? (например: «показать сценарий Ане»)','');if(!x)return;
+ const hm=t.trim().padStart(5,'0');(state.reminders=state.reminders||[]).push({id:'a_'+Date.now(),time:hm,text:'⚓ '+x.trim(),on:true,date:iso()});persist();showToast('⚓ Якорь поставлен на '+hm+' сегодня','#10b981');playSound('ach')};
+/* ---------- аналитика подходов ---------- */
+document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div>');
+function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length;
+ el.innerHTML=`<svg viewBox="0 0 420 150" width="100%" style="max-height:200px"><line x1="0" x2="420" y1="${120-110*w.target/mx}" y2="${120-110*w.target/mx}" stroke="#10b981" stroke-dasharray="4" opacity=".6"/>${d.map((x,i)=>{const h=Math.max(x.s?4:1,x.s/mx*110);return`<rect class="bar" style="animation-delay:${i*40}ms" x="${i*30+4}" y="${120-h}" width="22" height="${h}" rx="4" fill="${x.s>=w.target?'#f59e0b':'#06b6d4'}"><title>${x.k}: ${x.s} подх., ${x.m} перерывов на движение</title></rect><text x="${i*30+15}" y="136" font-size="9" fill="#94a3b8" text-anchor="middle">${x.l}</text>${x.m?`<text x="${i*30+15}" y="${112-h}" font-size="9" text-anchor="middle">🏃</text>`:''}`}).join('')}</svg><div style="font-size:12px;color:#94a3b8">Всего подходов: ${tot} · активных дней: ${ad} · в среднем ${ad?(tot/ad).toFixed(1):0} в активный день. Зелёная линия — цель дня.</div>`}
+window.rsWork=()=>{const w=W(),k=iso(),last7=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return(w.log[localIso(x)]||[]).length});return{sets_today:(w.log[k]||[]).length,target_sets:w.target,set_minutes:w.len,break_minutes:w.brk,mode:w.mode==='box'?'10 минут, можно остановиться':'обычный',focus_minutes_today:(w.log[k]||[]).reduce((a,x)=>a+x.min,0),movement_breaks_today:w.moves[k]||0,returns_after_lapse_today:w.returns[k]||0,base_today:w.base[k]||{},avg_sets_7d:+(last7.reduce((a,b)=>a+b,0)/7).toFixed(1),rituals:w.rituals.map(r=>r.name+' ('+r.kind+')')}};
+window.rsSets={startSet:()=>startSet({}),startBreak,startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};
+CMDS.push(['🧱 Начать подход','',()=>startSet({})],['🏃 Перерыв на движение','',startBreak],['↩ Вернуться на 5 минут после срыва','',startReturn],['📋 Редактор ритуалов','',()=>$('wsRit').click()],['🌙 Ритуал закрытия дня','',()=>window.rsSets.runKind('end')],['☀️ Утренний запуск','',()=>window.rsSets.runKind('morning')]);
+const _r=window.render;window.render=function(){_r();render();chart()};const _s=window.switchTab;window.switchTab=function(t){_s(t);if(t==='insights')chart()};
+const pr=(W().rituals||[]);(state.reminders||[]).forEach((r,i,a)=>{if(r.date&&r.date<iso())a[i]=null});state.reminders=(state.reminders||[]).filter(Boolean);
+render();tick();
+})();
+</script>
+
+<style>
+/* ===== МОБИЛЬНЫЙ СЛОЙ ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+button,.btn,.btn-mini,.nav-tab,.q-left,.q-check,.card-header,select,label,.day-tile{touch-action:manipulation}
+.card,.grid>*,.sanctuary-card,.branch-panel{min-width:0;max-width:100%}
+img,svg,canvas,video{max-width:100%}
+.chronicle-item,.chronicle-time,.q-name,.card-title>span,.brand h1{overflow-wrap:anywhere}
+.chronicle-item{min-width:0}.chronicle-time{white-space:normal}
+.modal{max-height:92vh;max-height:92dvh;overflow-y:auto}
+.nav-tab .ts,#sndMore,#undoBar{display:none}
+#undoBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:1120;background:#1b2234;border:1px solid var(--accent-cyan);border-radius:99px;padding:6px 8px 6px 16px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6);align-items:center;gap:10px;max-width:92vw;animation:popIn .2s}
+#undoBar.show{display:flex}#undoBar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undoBar button{border:0;border-radius:99px;background:linear-gradient(135deg,var(--accent-blue),var(--accent-purple));color:#fff;font-weight:700;font-size:13px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+@media (max-width:820px),(orientation:landscape) and (max-height:520px){
+ body{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left))!important}
+ .topbar{padding:10px 12px;gap:8px;margin-bottom:10px;border-radius:12px}
+ .brand{gap:8px;min-width:0;flex:1 1 100%;align-items:center}
+ .brand-badge{font-size:10px;padding:4px 8px;letter-spacing:.4px;white-space:nowrap}
+ .brand h1{font-size:14px;line-height:1.2;margin:0;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .topbar-actions,.hud-right{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;width:100%;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+ .topbar-actions::-webkit-scrollbar,.hud-right::-webkit-scrollbar,.nav-tabs::-webkit-scrollbar{display:none}
+ .topbar-actions>*,.hud-right>*{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
+ .btn{min-height:40px;padding:8px 12px;font-size:13px}
+ .hud{grid-template-columns:auto 1fr;gap:10px;padding:10px 12px;margin-bottom:10px;justify-items:stretch;text-align:left}
+ .hud .ring{width:64px;height:64px}.hud .ring svg{width:64px;height:64px}.ring .rc b{font-size:17px}.ring .rc small{font-size:9px}
+ .hud-right{grid-column:1/-1;justify-content:flex-start}
+ .hud-stats{gap:6px 12px;font-size:13px}
+ .next-step{font-size:12.5px;padding:6px 10px;margin-top:6px;gap:8px;flex-wrap:nowrap}.next-step .hk{display:none}.next-step em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.next-step .btn{min-height:34px;padding:5px 10px;margin-left:auto}.hud{align-items:center}
+ .nav-tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -8px 10px;padding:8px;background:linear-gradient(var(--bg-main) 72%,rgba(0,0,0,0));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);scrollbar-width:none;scroll-snap-type:x proximity}
+ .nav-tab{flex:0 0 auto;padding:10px 14px;font-size:13px;white-space:nowrap;scroll-snap-align:center;min-height:42px}
+ .nav-tab .tl{display:none}.nav-tab .ts{display:inline}
+ .grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+ .card{padding:14px;margin-bottom:12px;border-radius:14px}
+ .card-title{flex-wrap:wrap;gap:6px}
+ select,.attr-select{max-width:100%}
+ #seasonSelector{width:100%}
+ .season-grid-90{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:5px}
+ .day-tile{min-height:56px;padding:3px}
+ .q-check{width:34px;height:34px;font-size:17px;border-radius:10px;margin-top:0}
+ .q-left{gap:12px;align-items:center;flex:1 1 0;min-width:0}.quest-item{padding:12px}.drag-handle{display:none}
+ .quest-main-row{flex-wrap:wrap;gap:8px;align-items:center}
+ .q-right{flex:0 0 auto;flex-wrap:nowrap;gap:6px}
+ .q-right .btn-mini:not(.q-more){display:none}
+ .quest-item.show-actions .q-right{flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;gap:8px;padding-top:6px;border-top:1px dashed #2d3852}
+ .quest-item.show-actions .q-right .btn-mini{display:inline-flex}
+ .q-more{display:inline-flex!important}.collapse-btn{min-width:34px;min-height:34px}
+ .q-name{font-size:15px;line-height:1.3}
+ .card-header{flex-wrap:wrap;row-gap:8px}.card-header>.card-title{flex:1 1 60%;min-width:0;margin:0}
+ .card-header>div[style*="display:flex"]{flex-wrap:wrap!important;max-width:100%}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .rank-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.r-step{font-size:12px;padding:8px 4px}
+ .btn-mini{min-height:36px;min-width:36px;padding:6px 10px;font-size:12px;justify-content:center}
+ input[type=checkbox]{width:22px;height:22px}
+ .snd{left:max(8px,env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:4px 6px;gap:2px}
+ .snd:not(.open) input,.snd:not(.open) #ambBtn,.snd:not(.open) button[onclick*=openCmd]{display:none}
+ #sndMore{display:inline-block}
+ #aiFab{right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+ #aiFab button{width:50px;height:50px;font-size:22px}#aiFab .mic{width:44px;height:44px}
+ #aiCap{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+ .toast-container{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;left:8px;right:8px;align-items:center}.toast{max-width:100%;font-size:13px}
+ #aiPanel{width:100vw;height:100vh;height:100dvh}
+ .modal-backdrop{padding:10px}
+ .rbox,.rmodal{padding:10px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ body{padding-bottom:76px!important}
+ .topbar{flex-wrap:nowrap;align-items:center;padding:6px 10px;margin-bottom:6px}
+ .brand{flex:0 0 auto}.brand-badge{display:none}.brand h1{font-size:13px;max-width:26vw}
+ .topbar-actions{flex:1;width:auto;padding-bottom:0}
+ .btn{min-height:36px;padding:6px 10px}
+ .hud{grid-template-columns:auto 1fr auto;padding:6px 10px;margin-bottom:6px}
+ .hud .ring{width:46px;height:46px}.hud .ring svg{width:46px;height:46px}.hud .ring .rc b{font-size:14px}.hud .ring .rc small{display:none}
+ .hud-right{grid-column:auto;width:auto;max-width:42vw;padding-bottom:0}.next-step{display:none}
+ .nav-tabs{padding:4px 8px;margin-bottom:6px}.nav-tab{min-height:36px;padding:6px 12px}
+ #aiFab button{width:42px;height:42px;font-size:19px}#aiFab .mic{width:38px;height:38px}
+ #aiPanel{width:min(480px,64vw)}.ai-chips{max-height:46px}.ai-h{padding:6px 12px}
+ #cmdk{padding-top:3vh}#undoBar{bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+ .ws-ring{width:90px;height:90px}.ws-ring svg{width:90px;height:90px}
+}
+@media (min-width:700px) and (max-width:1120px) and (orientation:landscape) and (max-height:520px){
+ .grid{grid-template-columns:minmax(250px,320px) minmax(0,1fr)!important}
+ .grid[style*="380px"]{grid-template-columns:minmax(0,1fr) 300px!important}
+ .season-grid-90{grid-template-columns:repeat(10,minmax(0,1fr))!important}
+}
+</style>
+<div id="undoBar"><span id="undoTxt"></span><button id="undoBtn">↩ Отменить</button></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id),mob=()=>matchMedia('(max-width:820px),(orientation:landscape) and (max-height:520px)').matches,coarse=matchMedia('(pointer:coarse)').matches;
+let tapSafe=localStorage.getItem('rs_tapsafe')!=='0';
+/* короткие названия вкладок */
+const SHORT={missions:'Миссии',shop:'Лавка',season90:'Сезон 90',skills:'Навыки',chronicle:'Хроника',insights:'Аналитика'};
+document.querySelectorAll('.nav-tab').forEach(b=>{const t=b.textContent.trim(),em=t.split(' ')[0],k=b.dataset.tab;b.innerHTML=`<span class="tl">${t}</span><span class="ts">${em} ${SHORT[k]||t.split(' ').slice(1,2).join('')}</span>`});
+/* панель звука: компактная на телефоне */
+const snd=document.querySelector('.snd');if(snd){snd.insertAdjacentHTML('beforeend','<button id="sndMore" title="Ещё">⋯</button>');$('sndMore').onclick=()=>snd.classList.toggle('open')}
+/* увеличение мелкого шрифта */
+let bt=0;function bump(){if(!mob())return;cancelAnimationFrame(bt);bt=requestAnimationFrame(()=>{document.querySelectorAll('.view-section.active *,.topbar *,.hud *').forEach(e=>{if(e.closest('.day-tile,svg,.ach,#aiPanel')||e.tagName==='svg')return;if([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())){if(parseFloat(getComputedStyle(e).fontSize)<12)e.style.fontSize='12px'}})})}
+/* защита от случайных нажатий */
+let tx=0,ty=0,moved=false,lastScroll=0,hintT=0;
+addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;moved=false},{passive:true,capture:true});
+addEventListener('touchmove',e=>{const t=e.touches[0];if(Math.abs(t.clientX-tx)>10||Math.abs(t.clientY-ty)>10)moved=true},{passive:true,capture:true});
+addEventListener('scroll',()=>{lastScroll=Date.now()},{passive:true,capture:true});
+const kill=e=>{e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()};
+document.addEventListener('click',e=>{if(!coarse||!tapSafe)return;const t=e.target;
+ if((moved||Date.now()-lastScroll<100)&&t.closest('button,.nav-tab,.q-left,.card-header,label,input,select,.day-tile,[onclick]')){moved=false;return kill(e)}
+ if(t.closest('.q-left')&&!t.closest('.q-check')){kill(e);if(Date.now()-hintT>4000){hintT=Date.now();showToast('Чтобы отметить миссию, нажмите на квадрат слева','#94a3b8')}}},true);
+CMDS.push(['🛡 Защита от случайных нажатий: вкл/выкл','',()=>{tapSafe=!tapSafe;localStorage.setItem('rs_tapsafe',tapSafe?'1':'0');showToast('Защита от случайных нажатий: '+(tapSafe?'включена':'выключена'),'#06b6d4')}]);
+/* отмена последнего действия */
+const sg=()=>[state.totalXp,state.gold,(state.completedToday||[]).join(','),Object.keys(state.hookDoneToday||{}).length,(state.claimedRewards||[]).length,JSON.stringify(state.partialCompletions||{})].join('|');
+let U=null,ut=0;
+function arm(snap,label){clearTimeout(ut);U={snap,label};$('undoTxt').textContent=label;$('undoBar').classList.add('show');ut=setTimeout(()=>{$('undoBar').classList.remove('show');U=null},7000)}
+$('undoBtn').onclick=()=>{if(!U)return;const keep={sfx:state.sfx,remLast:state.remLast,workRun:state.workRun,theme:state.theme};try{state=normalizeState(JSON.parse(U.snap));Object.assign(state,keep);saveState();showToast('Действие отменено','#94a3b8');playSound('click')}catch(e){showToast('Не удалось отменить','var(--accent-red)')}clearTimeout(ut);$('undoBar').classList.remove('show');U=null};
+[['toggleQuest','Миссия'],['toggleSubtask','Подзадача'],['toggleQuickTask','Быстрая задача'],['toggleSubhook','Зацепка'],['buyReward','Покупка'],['strikeBoss','Удар по боссу'],['openChest','Сундук']].forEach(([fn,lb])=>{const o=window[fn];if(typeof o!=='function')return;
+ window[fn]=function(){const s0=sg(),snap=JSON.stringify(state),r=o.apply(this,arguments);if(sg()!==s0)arm(snap,lb+': изменено');return r}});
+/* навигация */
+const _sw=window.switchTab;window.switchTab=function(t){_sw(t);const b=document.querySelector(`.nav-tab[data-tab="${t}"]`);if(b&&mob())b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});bump()};
+function decorate(){document.querySelectorAll('.quest-item .q-right').forEach(r=>{if(!r.querySelector('.q-more')){const b=document.createElement('button');b.type='button';b.className='btn-mini q-more';b.title='Действия';b.textContent='⋯';r.appendChild(b)}})}
+document.addEventListener('click',e=>{const m=e.target.closest('.q-more');if(!m)return;e.stopPropagation();const q=m.closest('.quest-item');q.classList.toggle('show-actions');m.textContent=q.classList.contains('show-actions')?'✕':'⋯'},true);
+const _r=window.render;window.render=function(){_r();decorate();bump()};decorate();
+addEventListener('orientationchange',()=>setTimeout(bump,300));addEventListener('resize',()=>bump());
+bump();
+})();
+</script>
+
 </body>
 </html>
