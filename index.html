@@ -419,6 +419,27 @@
   #zenMark i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); cursor: pointer; display: inline-block; }
   #zenMark i:hover { transform: scale(1.15); }
   #zenMark button { background: none; border: 0; color: #94a3b8; cursor: pointer; font-size: 13px; padding: 0 4px; }
+
+  .zs.zs-collapsed { min-height: 0 !important; height: auto !important; }
+  .zs-sets #wsCard { margin: 0; border: 0; box-shadow: none; background: transparent; padding: 0 0 6px; }
+  .zs-sets #wsCard > .card-title > span:first-child { display: none; }
+  .zs-sets #wsCard > .card-title { justify-content: flex-end; }
+  #zenBtnSets.active { background: rgba(6,182,212,.2); border-color: rgba(6,182,212,.6); color: #67e8f9; }
+  .zs-flow { background-size: 300% 300% !important; animation: zsFlow 9s ease infinite; }
+  @keyframes zsFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  .zs-shine::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.6) 50%, transparent 65%); background-size: 250% 100%; animation: zsShine 4.5s linear infinite; }
+  @keyframes zsShine { 0% { background-position: 200% 0; } 100% { background-position: -100% 0; } }
+  .zs-sticker.zs-light { border-color: rgba(255,255,255,.25); }
+  .zs-sticker.zs-light .zs-head, .zs-sticker.zs-light .zs-head button { color: rgba(255,255,255,.8); }
+  .zs-sticker.zs-light .zs-ed { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  #zenPal { display: none; position: fixed; z-index: 1700; width: 296px; max-height: 70vh; overflow: auto; background: #0f1320; border: 1px solid var(--accent-cyan, #06b6d4); border-radius: 14px; padding: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.65); }
+  #zenPal.on { display: block; }
+  #zenPal h6 { margin: 8px 0 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+  #zenPal h6:first-child { margin-top: 0; }
+  #zenPal .pg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  #zenPal .pg i { aspect-ratio: 1; border-radius: 8px; border: 2px solid rgba(255,255,255,.18); cursor: pointer; display: block; position: relative; overflow: hidden; }
+  #zenPal .pg i:hover { transform: scale(1.12); }
+  #zenPal .pg i.sel { border-color: #fff; }
   .zs-add { display: block; resize: none; overflow: hidden; width: 100%; background: transparent; border: 0; border-bottom: 1px dashed #334155; color: #e2e8f0; font: inherit; font-size: 13px; padding: 7px 2px; outline: none; }
   .zs-add:focus { border-bottom-color: var(--accent-cyan, #06b6d4); }
   body.zen-mode .snd, body.zen-mode #aiFab, body.zen-mode #aiCap, body.zen-mode #auroraCanvas, body.zen-mode #rlQuick, body.zen-mode #rlDock, body.zen-mode .rl-fw { display: none !important; }
@@ -1958,6 +1979,7 @@ html.rl-pcforce body{min-width:1280px}
     zenMode: false,
     zenPos: {},
     zenNotes: [],
+    zenSets: false,
     partialCompletions: {},
     earned: {},
     hookDoneToday: {},
@@ -3485,6 +3507,77 @@ html.rl-pcforce body{min-width:1280px}
   }
 
 
+
+  /* ---------- STICKER COLOR SCHEMES ---------- */
+  const ZG = (a, ...c) => `linear-gradient(${a}deg, ${c.join(', ')})`;
+  const ZEN_SCHEMES = [
+    ['Однотонные', [
+      ['#fde68a'], ['#fbcfe8'], ['#bbf7d0'], ['#bfdbfe'], ['#fed7aa'], ['#ddd6fe'], ['#fecaca'], ['#e5e7eb'], ['#99f6e4'], ['#fef08a'], ['#c7d2fe'], ['#fda4af']].map(a => ({ id: a[0], css: a[0], solid: true }))],
+    ['Мягкие градиенты', [
+      ['g_peach', ZG(135, '#ffecd2', '#fcb69f')], ['g_lemon', ZG(135, '#fff6b7', '#ffd1a6')], ['g_mint', ZG(135, '#d4fc79', '#96e6a1')], ['g_sky', ZG(135, '#a1c4fd', '#c2e9fb')],
+      ['g_lav', ZG(135, '#e0c3fc', '#8ec5fc')], ['g_sakura', ZG(135, '#ffdde1', '#ee9ca7')], ['g_dusk', ZG(135, '#fad0c4', '#ffd1ff')], ['g_cloud', ZG(135, '#e6e9f0', '#eef1f5')],
+      ['g_melon', ZG(135, '#fddb92', '#d1fdff')], ['g_berry', ZG(135, '#fbc2eb', '#a6c1ee')], ['g_breeze', ZG(135, '#c1dfc4', '#deecdd')], ['g_apricot', ZG(135, '#f6d365', '#fda085')],
+      ['g_citrus', ZG(135, '#fbd786', '#f7797d')], ['g_aqua', ZG(135, '#84fab0', '#8fd3f4')], ['g_candy', ZG(135, '#ff9a9e', '#fecfef')], ['g_sorbet', ZG(135, '#fccb90', '#d57eeb')],
+      ['g_fog', ZG(135, '#cfd9df', '#e2ebf0')], ['g_dawn', ZG(135, '#ffeaa7', '#fab1a0', '#a29bfe')], ['g_rainbow', ZG(135, '#ffd6e8', '#fff3c4', '#c8f7dc', '#c9e4ff')], ['g_pist', ZG(135, '#e3ffe7', '#d9e7ff')],
+      ['g_vert', ZG(180, '#fdfbfb', '#ebedee')], ['g_tea', ZG(135, '#f5f7fa', '#c3cfe2')], ['g_cream', ZG(135, '#fff1eb', '#ace0f9')], ['g_orchid', ZG(135, '#f3e7e9', '#e3eeff')]
+    ].map(a => ({ id: a[0], css: a[1] }))],
+    ['Насыщенные (светлый текст)', [
+      ['d_night', ZG(135, '#232526', '#414345')], ['d_ocean', ZG(135, '#2193b0', '#3a9fc4')], ['d_violet', ZG(135, '#8e2de2', '#4a00e0')], ['d_fire', ZG(135, '#f12711', '#f5af19')],
+      ['d_emerald', ZG(135, '#11998e', '#2bb673')], ['d_neon', ZG(135, '#ff00cc', '#333399')], ['d_midnight', ZG(135, '#0f2027', '#203a43', '#2c5364')], ['d_cherry', ZG(135, '#eb3349', '#f45c43')],
+      ['d_space', ZG(135, '#141e30', '#243b55')], ['d_aurora', ZG(135, '#00c6ff', '#0072ff')], ['d_rose', ZG(135, '#cc2b5e', '#753a88')], ['d_jungle', ZG(135, '#134e5e', '#4f9a6a')],
+      ['d_sunset', ZG(135, '#ff512f', '#dd2476')], ['d_indigo', ZG(135, '#3a1c71', '#d76d77', '#ffaf7b')], ['d_coffee', ZG(135, '#603813', '#b29f94')], ['d_plum', ZG(135, '#41295a', '#2f0743')],
+      ['d_teal', ZG(135, '#0f766e', '#134e4a')], ['d_royal', ZG(135, '#1e3c72', '#2a5298')], ['d_lava', ZG(135, '#b91d73', '#f953c6')], ['d_forest', ZG(135, '#0b3d2e', '#1f7a4d')]
+    ].map(a => ({ id: a[0], css: a[1], light: true }))],
+    ['✨ Переливающиеся', [
+      ['a_pastel', ZG(120, '#ff9a9e', '#fad0c4', '#a1c4fd', '#c2e9fb', '#ff9a9e'), 'flow'],
+      ['a_rainbow', ZG(120, '#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#ff6b6b'), 'flow'],
+      ['a_north', ZG(120, '#0f2027', '#00b09b', '#96c93d', '#2c5364', '#0f2027'), 'flow', true],
+      ['a_opal', ZG(120, '#fdfbfb', '#e0c3fc', '#8ec5fc', '#ebedee', '#fdfbfb'), 'flow'],
+      ['a_fire', ZG(120, '#f12711', '#f5af19', '#f12711'), 'flow', true],
+      ['a_tide', ZG(120, '#2193b0', '#6dd5ed', '#a1c4fd', '#2193b0'), 'flow', true],
+      ['a_neon', ZG(120, '#12c2e9', '#c471ed', '#f64f59', '#12c2e9'), 'flow', true],
+      ['a_cotton', ZG(120, '#ffafbd', '#ffc3a0', '#c9ffbf', '#a8edea', '#ffafbd'), 'flow'],
+      ['a_galaxy', ZG(120, '#0f0c29', '#302b63', '#6a11cb', '#24243e', '#0f0c29'), 'flow', true],
+      ['a_gold', ZG(120, '#f6d365', '#fda085', '#fff1a8', '#f6d365'), 'flow'],
+      ['a_ice', ZG(120, '#e0f7fa', '#b2ebf2', '#c8e6c9', '#e0f7fa'), 'flow'],
+      ['a_fog', ZG(120, '#667eea', '#764ba2', '#f093fb', '#667eea'), 'flow', true],
+      ['a_mojito', ZG(120, '#d4fc79', '#96e6a1', '#84fab0', '#8fd3f4', '#d4fc79'), 'flow'],
+      ['a_sunrise', ZG(120, '#ff9a9e', '#fecfef', '#ffecd2', '#fcb69f', '#ff9a9e'), 'flow'],
+      ['a_lagoon', ZG(120, '#00c6ff', '#0072ff', '#11998e', '#38ef7d', '#00c6ff'), 'flow', true],
+      ['a_wine', ZG(120, '#41295a', '#cc2b5e', '#ff512f', '#41295a'), 'flow', true],
+      ['a_silver', ZG(135, '#bdc3c7', '#f1f3f5', '#bdc3c7'), 'shine'],
+      ['a_foil', ZG(135, '#f6d365', '#fff1a8', '#fda085'), 'shine'],
+      ['a_rosegold', ZG(135, '#f4c4f3', '#fc67fa', '#ffd1dc'), 'shine'],
+      ['a_pearl', ZG(135, '#fdfbfb', '#e2d1f9', '#cfe9ff'), 'flow+shine'],
+      ['a_holo', ZG(120, '#a8edea', '#fed6e3', '#d4c5ff', '#ffe29f', '#a8edea'), 'flow+shine'],
+      ['a_cosmic', ZG(120, '#1a1a2e', '#16213e', '#7b2ff7', '#f107a3', '#1a1a2e'), 'flow+shine', true]
+    ].map(a => ({ id: a[0], css: a[1], fx: a[2], light: !!a[3] }))]
+  ];
+  const ZEN_SCHEME_MAP = {};
+  ZEN_SCHEMES.forEach(g => g[1].forEach(x => { ZEN_SCHEME_MAP[x.id] = x; }));
+  function zenScheme(c) { return ZEN_SCHEME_MAP[c] || (/^#[0-9a-f]{3,8}$/i.test(c || '') ? { id: c, css: c, solid: true } : ZEN_SCHEME_MAP['#fde68a']); }
+  function zenSwatchStyle(x) { return x.solid ? `background:${x.css}` : `background-image:${x.css}`; }
+  function zenPalEl() {
+    let el = document.getElementById('zenPal'); if (el) return el;
+    el = document.createElement('div'); el.id = 'zenPal';
+    el.innerHTML = ZEN_SCHEMES.map(g => `<h6>${g[0]}</h6><div class="pg">${g[1].map(x => `<i data-c="${x.id}" title="${x.id}" style="${zenSwatchStyle(x)}${x.fx ? ';background-size:300% 300%' : ''}" ${x.fx ? 'class="zs-flow"' : ''}></i>`).join('')}</div>`).join('');
+    el.addEventListener('click', e => { const i = e.target.closest('i[data-c]'); if (!i || !el.dataset.id) return; zenStickerColor(el.dataset.id, i.dataset.c); });
+    document.body.appendChild(el);
+    document.addEventListener('mousedown', e => { if (!e.target.closest('#zenPal') && !e.target.closest('.zs-palbtn')) el.classList.remove('on'); });
+    return el;
+  }
+  function zenOpenPal(id, btn) {
+    const el = zenPalEl();
+    if (el.classList.contains('on') && el.dataset.id === id) { el.classList.remove('on'); return; }
+    el.dataset.id = id;
+    const n = zenNoteById(id), cur = n ? zenScheme(n.color).id : '';
+    el.querySelectorAll('i').forEach(i => i.classList.toggle('sel', i.dataset.c === cur));
+    const r = btn.getBoundingClientRect();
+    el.classList.add('on');
+    el.style.left = Math.max(8, Math.min(window.innerWidth - 304, r.left)) + 'px';
+    el.style.top = Math.max(8, Math.min(window.innerHeight - Math.min(el.offsetHeight, window.innerHeight * .7) - 8, r.bottom + 6)) + 'px';
+  }
+
   /* ---------- NOTES & STICKERS ---------- */
   const ZEN_STICKER_COLORS = ['#fde68a', '#fbcfe8', '#bbf7d0', '#bfdbfe', '#fed7aa', '#ddd6fe'];
   const ZEN_MARK_COLORS = ['#fde047', '#86efac', '#f9a8d4', '#93c5fd'];
@@ -3516,7 +3609,7 @@ html.rl-pcforce body{min-width:1280px}
     const el = zenEnsure();
     const id = 'n' + Date.now() + Math.random().toString(36).slice(2, 4);
     const sticker = type === 'sticker';
-    state.zenNotes.push({ id, type: sticker ? 'sticker' : 'note', title: '', html: '', color: ZEN_STICKER_COLORS[Math.floor(Math.random() * ZEN_STICKER_COLORS.length)] });
+    state.zenNotes.push({ id, type: sticker ? 'sticker' : 'note', title: '', html: '', color: (() => { const all = ZEN_SCHEMES.flatMap(g => g[1]); return all[Math.floor(Math.random() * all.length)].id; })() });
     const k = 'n:' + id, c = state.zenNotes.length % 6;
     zenFreeze();
     state.zenPos[k] = { x: Math.round(el.scrollLeft + 60 + c * 26), y: Math.round(el.scrollTop + 90 + c * 26), w: sticker ? 210 : 340, h: sticker ? 190 : 220 };
@@ -3528,17 +3621,20 @@ html.rl-pcforce body{min-width:1280px}
     const n = zenNoteById(id);
     if (n && (n.html || '').replace(/<[^>]*>/g, '').trim()) askConfirm('Удалить этот лист с текстом?', go, 'Удалить'); else go();
   }
-  function zenStickerColor(id, c) { const n = zenNoteById(id); if (!n) return; n.color = c; saveState(); }
+  function zenStickerColor(id, c) { const n = zenNoteById(id); if (!n) return; n.color = c; saveState(); const el = document.getElementById('zenPal'); if (el) el.querySelectorAll('i').forEach(i => i.classList.toggle('sel', i.dataset.c === c)); }
   function zenNoteSheet(n) {
     const k = 'n:' + n.id, pos = state.zenPos[k], col = !!state.catCollapsed[k];
-    const st = (pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;${pos.h ? `height:${pos.h}px;` : ''}` : '') + (n.type === 'sticker' ? `background:${n.color};` : '');
+    const sc = n.type === 'sticker' ? zenScheme(n.color) : null;
+    const fx = sc && sc.fx ? sc.fx : '';
+    const st = (pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;${pos.h && !col ? `height:${pos.h}px;` : ''}` : '') + (sc ? zenSwatchStyle(sc) + ';' : '');
     const ed = `<div class="zs-ed" contenteditable="true" spellcheck="false" data-id="${n.id}" data-ph="${n.type === 'sticker' ? 'Пишите…' : 'Просто пишите…'}" oninput="zenNoteInput(this)" onpaste="zenPaste(event)">${zenClean(n.html)}</div>`;
     if (n.type === 'sticker') {
-      return `<div class="zs zs-sticker" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
-        <span class="zs-sw">${ZEN_STICKER_COLORS.map(c => `<i style="background:${c}" onclick="zenStickerColor('${n.id}','${c}')"></i>`).join('')}</span>
+      const cls = 'zs zs-sticker' + (sc.light ? ' zs-light' : '') + (fx.includes('flow') ? ' zs-flow' : '') + (fx.includes('shine') ? ' zs-shine' : '');
+      return `<div class="${cls}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
+        <button type="button" class="zs-palbtn" style="margin-right:auto" onclick="zenOpenPal('${n.id}', this)" title="Цветовая схема">🎨</button>
         <button type="button" onclick="zenDeleteNote('${n.id}')" title="Удалить стикер">✕</button></div>${ed}</div>`;
     }
-    return `<div class="zs zs-note" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
+    return `<div class="zs zs-note${col ? ' zs-collapsed' : ''}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
       <input class="zs-title" data-id="${n.id}" value="${esc(n.title || '')}" placeholder="📝 Заметка" oninput="zenNoteTitle(this)">
       <button type="button" onclick="zenToggleSheet('${k}')" title="Свернуть / развернуть">${col ? '▸' : '▾'}</button>
       <button type="button" onclick="zenDeleteNote('${n.id}')" title="Удалить лист">🗑</button></div>${col ? '' : ed}</div>`;
@@ -3568,6 +3664,43 @@ html.rl-pcforce body{min-width:1280px}
     m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + 'px';
   }
   document.addEventListener('selectionchange', () => { try { zenMarkUpdate(); } catch (e) {} });
+
+
+  /* ---------- «Подходы дня» inside the zen board ---------- */
+  let zenSetsEl = null, zenSetsPh = null, zenSetsPark = null;
+  function zenSetsCard() { if (!zenSetsEl) zenSetsEl = document.getElementById('wsCard'); return zenSetsEl; }
+  function zenParkSets(board) {
+    const c = zenSetsCard(); if (!c || !board.contains(c)) return;
+    if (!zenSetsPark) { zenSetsPark = document.createElement('div'); zenSetsPark.style.display = 'none'; document.body.appendChild(zenSetsPark); }
+    zenSetsPark.appendChild(c);
+  }
+  function zenAttachSets() {
+    const c = zenSetsCard(), hold = document.getElementById('zenSetsHold'); if (!c) return;
+    if (!hold) { zenRestoreSets(); return; }
+    if (hold.contains(c)) return;
+    const board = document.getElementById('zenBoard');
+    if (!(zenSetsPark && zenSetsPark.contains(c)) && !board.contains(c)) {
+      if (zenSetsPh && zenSetsPh.parentNode) zenSetsPh.remove();
+      zenSetsPh = document.createComment('wsCard'); c.before(zenSetsPh);
+    }
+    hold.appendChild(c);
+  }
+  function zenRestoreSets() {
+    const c = zenSetsCard(); if (!c) return;
+    const board = document.getElementById('zenBoard');
+    const away = (board && board.contains(c)) || (zenSetsPark && zenSetsPark.contains(c));
+    if (away && zenSetsPh && zenSetsPh.parentNode) { zenSetsPh.replaceWith(c); zenSetsPh = null; }
+  }
+  function zenToggleSets() {
+    state.zenSets = !state.zenSets;
+    if (state.zenSets && !state.zenPos['__sets']) {
+      const el = zenEnsure(); zenFreeze();
+      state.zenPos['__sets'] = { x: Math.round(el.scrollLeft + 40), y: Math.round(el.scrollTop + 70), w: 460 };
+    }
+    saveState();
+  }
+  window.addEventListener('resize', () => { if (state.zenMode) setTimeout(() => { try { zenAttachSets(); } catch (e) {} }, 80); });
+  window.addEventListener('load', () => { if (state.zenMode) { try { renderZen(); } catch (e) {} } });
 
   /* ---------- ZEN BOARD: free-floating sheets ---------- */
   let zenZ = 10;
@@ -3650,27 +3783,28 @@ html.rl-pcforce body{min-width:1280px}
   function zenShowSheet(k) { delete state.catHidden[k]; saveState(); }
   function renderZen() {
     const el = zenEnsure();
-    if (!state.zenMode) return;
-    const ae = document.activeElement;
-    if (ae && ae.closest && ae.closest('#zenBoard') && (ae.classList.contains('zs-ed') || ae.classList.contains('zs-title'))) return;
+    if (!state.zenMode) { zenRestoreSets(); return; }
+    const drafts = {}; let focusKey = null;
+    el.querySelectorAll('.zs-add').forEach(t => { const k = t.closest('.zs').dataset.key; if (t.value) drafts[k] = t.value; if (document.activeElement === t) focusKey = k; });
     const keep = el.scrollTop;
     const sheet = (key, title, count, bodyHtml, canHide) => {
       const pos = state.zenPos[key], col = !!state.catCollapsed[key];
-      const st = pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;${pos.h ? `height:${pos.h}px;` : ''}` : '';
-      return `<div class="zs" data-key="${esc(key)}" style="${st}">
+      const st = pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;${pos.h && !col ? `height:${pos.h}px;` : ''}` : '';
+      return `<div class="zs${col ? ' zs-collapsed' : ''}" data-key="${esc(key)}" style="${st}">
         <div class="zs-head"><span class="zs-grip">⋮⋮</span><span class="zs-name" title="${esc(title)}">${esc(title)} <small>${count}</small></span>
           <button type="button" onclick="zenToggleSheet(this.closest('.zs').dataset.key)" title="Свернуть / развернуть">${col ? '▸' : '▾'}</button>
-          ${canHide ? `<button type="button" onclick="zenHideSheet(this.closest('.zs').dataset.key)" title="Убрать лист">🙈</button>` : ''}${canHide && count.startsWith('0/0') ? `<button type="button" onclick="zenDeleteSheet(this.closest('.zs').dataset.key)" title="Удалить пустой лист">🗑</button>` : ''}</div>
+          ${canHide ? `<button type="button" onclick="zenHideSheet(this.closest('.zs').dataset.key)" title="Убрать лист">🙈</button>` : ''}${canHide && key !== '__quick' && count.startsWith('0/0') ? `<button type="button" onclick="zenDeleteSheet(this.closest('.zs').dataset.key)" title="Удалить пустой лист">🗑</button>` : ''}</div>
         ${col ? '' : bodyHtml}</div>`;
     };
     const qd = state.quickTasks.filter(t => t.done).length;
     const quickBody = `<textarea id="zenQuickInput" class="zs-add" rows="1" placeholder="＋ быстрая задача (можно списком через ;)" oninput="zenGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();zenAddQuick(this)}"></textarea>
       <div class="sl-list">${state.quickTasks.map(qt => `<div class="sl-row ${qt.done ? 'sl-done' : ''}" onclick="toggleQuickTask('${qt.id}')"><span class="sl-box">${qt.done ? '✓' : ''}</span><span class="sl-text">${esc(qt.title)}</span><button class="sl-x" type="button" title="Удалить" onclick="event.stopPropagation(); deleteQuickTask('${qt.id}')">✕</button></div>`).join('')}</div>`;
-    let sheets = sheet('__quick', '⚡ Быстрые задачи', `${qd}/${state.quickTasks.length}`, quickBody, false);
+    let sheets = state.catHidden['__quick'] ? '' : sheet('__quick', '⚡ Быстрые задачи', `${qd}/${state.quickTasks.length}`, quickBody, true);
     const ord = orderedCats();
     const hidden = [];
+    if (state.catHidden['__quick']) hidden.push(['__quick', '⚡ Быстрые задачи']);
     ord.forEach(g => {
-      if (state.catHidden[g]) { hidden.push(g); return; }
+      if (state.catHidden[g]) { hidden.push([g, g]); return; }
       const list = state.quests.filter(q => q.group === g);
       const dn = list.filter(q => isQuestDone(q.id)).length;
       const body = `<textarea class="zs-add" rows="1" placeholder="＋ цель или список через ;" oninput="zenGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();zenAddGoal(this)}"></textarea>` + '<div class="sl-list">' + list.map(q => {
@@ -3680,16 +3814,28 @@ html.rl-pcforce body{min-width:1280px}
       }).join('') + '</div>';
       sheets += sheet(g, g, `${dn}/${list.length}`, body, true);
     });
+    if (state.zenSets) {
+      const k = '__sets', pos = state.zenPos[k], col = !!state.catCollapsed[k];
+      const st = pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 460}px;${pos.h && !col ? `height:${pos.h}px;` : ''}` : '';
+      sheets += `<div class="zs zs-sets${col ? ' zs-collapsed' : ''}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span><span class="zs-name">🧱 Подходы дня</span>
+        <button type="button" onclick="zenToggleSheet('${k}')" title="Свернуть / развернуть">${col ? '▸' : '▾'}</button>
+        <button type="button" onclick="zenToggleSets()" title="Убрать виджет с этого экрана">✕</button></div>
+        <div id="zenSetsHold" style="${col ? 'display:none' : ''}"></div></div>`;
+    }
     sheets += state.zenNotes.map(zenNoteSheet).join('');
-    const hidHtml = hidden.length ? `<span class="zs-hid">Убрано: ${hidden.map(g => `<button type="button" data-g="${esc(g)}" onclick="zenShowSheet(this.dataset.g)">${esc(g)} 👁</button>`).join('')}</span>` : '';
+    const hidHtml = hidden.length ? `<span class="zs-hid">Убрано: ${hidden.map(h => `<button type="button" data-g="${esc(h[0])}" onclick="zenShowSheet(this.dataset.g)">${esc(h[1])} 👁</button>`).join('')}</span>` : '';
     const focused = null;
+    zenParkSets(el);
     el.innerHTML = `<div class="zs-bar">
         <button class="btn" type="button" onclick="openNewMissionModal()">＋ Миссия</button>
         <button class="btn" type="button" onclick="addCat()">＋ Лист</button>
+        <button class="btn${state.zenSets ? ' active' : ''}" id="zenBtnSets" type="button" onclick="zenToggleSets()" title="Показать / убрать виджет «Подходы дня»">🧱 Подходы</button>
         <button class="btn" type="button" onclick="zenAddNote('note')">📝 Заметка</button>
         <button class="btn" type="button" onclick="zenAddNote('sticker')">🟨 Стикер</button>
         <button class="btn" type="button" onclick="zenResetLayout()" title="Расставить листы автоматически">⟲ Расставить</button>${hidHtml}</div>
       <div id="zenCanvas">${sheets}</div>`;
+    zenAttachSets();
+    Object.keys(drafts).forEach(k => { const sh = [...el.querySelectorAll('.zs')].find(x => x.dataset.key === k); const t = sh && sh.querySelector('.zs-add'); if (t) { t.value = drafts[k]; zenGrow(t); if (k === focusKey) t.focus(); } });
     // auto-place sheets without a saved position (masonry)
     const canvas = document.getElementById('zenCanvas');
     const sheetsEl = [...canvas.querySelectorAll('.zs')];
