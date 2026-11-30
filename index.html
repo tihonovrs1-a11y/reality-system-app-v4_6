@@ -1085,6 +1085,14 @@ html.rl-pcforce body{min-width:1280px}
 .rl-pal-c{position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
 .rl-pal-c input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 .rl-fw-b>.rl-notes,.rl-dock-b .rl-notes{margin-bottom:0!important}
+
+/* компактная строка быстрых кнопок */
+.rl-qrow{display:flex;gap:6px;align-items:center}
+.rl-qrow .rl-chips{flex:1 1 auto;min-width:0}
+.rl-qrow .rl-more{flex:0 0 auto;width:38px;height:36px;padding:0;font-size:18px;line-height:1;border-radius:999px}
+.rl-chip.rl-done{border-color:var(--accent-cyan);background:rgba(6,182,212,.25);flex:0 0 auto}
+#rlViewMenu button{white-space:nowrap}
+.rl-note-t{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif!important;font-size:15px;line-height:1.5;letter-spacing:.1px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 </style>
 </head>
 <body>
@@ -1161,11 +1169,11 @@ html.rl-pcforce body{min-width:1280px}
 
   <!-- NAVIGATION TABS -->
   <div class="nav-tabs">
-    <button class="nav-tab active" data-tab="missions" onclick="switchTab('missions')">⚔️ Миссии и Быстрые задачи</button>
-    <button class="nav-tab" data-tab="shop" onclick="switchTab('shop')">🎁 Лавка Наград</button>
-    <button class="nav-tab" data-tab="season90" onclick="switchTab('season90')">📅 Сезон 90 дней (Рейд + Дневник)</button>
-    <button class="nav-tab" data-tab="skills" onclick="switchTab('skills')">🌳 Дерево Навыков и Смыслов</button>
-    <button class="nav-tab" data-tab="chronicle" onclick="switchTab('chronicle')">📜 Хроника и Еженедельный Разбор</button>
+    <button class="nav-tab active" data-tab="missions" onclick="switchTab('missions')">⚔️ Миссии</button>
+    <button class="nav-tab" data-tab="shop" onclick="switchTab('shop')">🎁 Лавка</button>
+    <button class="nav-tab" data-tab="season90" onclick="switchTab('season90')">📅 Сезон 90</button>
+    <button class="nav-tab" data-tab="skills" onclick="switchTab('skills')">🌳 Навыки</button>
+    <button class="nav-tab" data-tab="chronicle" onclick="switchTab('chronicle')">📜 Хроника</button>
   </div>
 
   <!-- VIEW 1: MISSIONS & QUICK TASKS -->
@@ -4095,7 +4103,7 @@ function checkAch(){ ACH.forEach(([k,ic,nm,ds,fn])=>{ if(state.ach[k])return; le
   if(state.achInit){playSound('ach');showToast(`🏅 Достижение: ${nm}!`,'#f59e0b');burst(innerWidth/2,innerHeight/3,50);logChronicle('Достижение: '+nm);} }); state.achInit=true;achInit=true; }
 
 /* ---------- АНАЛИТИКА ---------- */
-document.querySelector('.nav-tabs').insertAdjacentHTML('beforeend','<button class="nav-tab" data-tab="insights" onclick="switchTab(\'insights\')">📈 Аналитика и Достижения</button>');
+document.querySelector('.nav-tabs').insertAdjacentHTML('beforeend','<button class="nav-tab" data-tab="insights" onclick="switchTab(\'insights\')">📈 Аналитика</button>');
 document.getElementById('view-chronicle').insertAdjacentHTML('afterend','<div class="view-section" id="view-insights"><div class="kpis" id="kpis"></div><div class="ins-grid"><div class="card"><div class="card-title">XP за 14 дней</div><div id="chartDays"></div></div><div class="card"><div class="card-title">Профиль охотника</div><div id="chartRadar"></div></div></div><div class="card"><div class="card-title"><span>🏅 Достижения (<span id="achCnt">0</span>/${ACH.length})</span></div><div class="ach-grid" id="achGrid" style="margin-top:12px"></div></div></div>'.replace('${ACH.length}',ACH.length));
 function renderIns(){ if(!$('view-insights').classList.contains('active'))return;
   const days=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);const k=localIso(d);return{k,l:d.getDate(),v:state.xpHistory[k]||0}});
@@ -5232,6 +5240,8 @@ const REG={},KEYS=[];
 const TITLES={block_campaign:'👑 Активный босс кампании',block_rank:'🏅 Ранг сегодняшнего дня',block_timer:'⏱ Таймер Фокуса / Pomodoro',block_quick:'⚡ Быстрые задачи',card_quests:'⚔️ Активные миссии и подзадачи',card_buffs:'✨ Баффы и пассивки',wsCard:'🧱 Подходы (рабочая сессия)',dayEditorCard:'📝 Редактор дня сезона',block_shop_add:'✨ Создать награду',block_claimed_rewards:'🏆 Полка полученных наград',block_bosses_section:'👑 Боссы разломов',block_trophy_shelf:'🏆 Полка трофеев',block_skill_tree:'🌳 Дерево навыков и смыслов',shopList:'🎁 Награды лавки (витрина)',kpis:'📊 Показатели (KPI)'};
 const HINTS=[['seasonGrid90','🗓 Календарь 90 дней'],['weeklyAuditBox','🔍 Еженедельный разбор'],['chronicleList','📜 Хроника событий'],['chartDays','📈 XP за 14 дней'],['chartRadar','🕸 Профиль охотника']];
 const CLS_TITLES={'shop-hero-banner':'🛍 Лавка: шапка и золото','season-header-card':'📅 Сезон: шапка и итоги','legend-bar':'🔖 Легенда сезона','rewards-grid':'🎁 Награды лавки (витрина)'};
+const SHORT={block_campaign:'Босс',block_rank:'Ранг дня',block_timer:'Таймер',block_quick:'Быстрые',card_quests:'Миссии',card_buffs:'Баффы',wsCard:'Подходы',mini_stats:'Статус',mini_timer:'Таймер',mini_daily:'Ежедневные',mini_quick:'Быстрые',mini_active:'Активные',notes_board:'Заметки',hunter_profile:'Профиль',hunter_xp:'Уровень',hunter_attrs:'Статы',hunter_perks:'Бонусы',hunter_currency:'Золото',hunter_recharge:'Заряд'};
+const shortTitle=(k,t)=>SHORT[k]||(t.replace(/^[^\wА-Яа-яЁё]+/,'').length>14?t.replace(/^[^\wА-Яа-яЁё]+/,'').slice(0,13)+'…':t.replace(/^[^\wА-Яа-яЁё]+/,''));
 const VIEW_NAME={missions:'⚔️ Миссии',shop:'🎁 Лавка',season90:'📅 Сезон',skills:'🌳 Навыки',chronicle:'📜 Хроника',insights:'📈 Аналитика'};
 const SECT=[['virtual','⭐ Мини-виджеты (компактные)'],['notes','🗒 Заметки-стикеры'],['hunter','🧙 Карточка охотника'],['missions','⚔️ Миссии и быстрые задачи'],['shop','🎁 Лавка наград'],['season90','📅 Сезон 90 дней'],['skills','🌳 Навыки и боссы'],['chronicle','📜 Хроника и разбор'],['insights','📈 Аналитика и достижения']];
 
@@ -5702,13 +5712,13 @@ function renderQuick(){
   const P=prof(curProfile);
   let h='<div class="rl-chips">'+P.quick.map(q=>{
     const [t,id]=q.split(':');
-    if(t==='tab'){const n=document.querySelector('.nav-tab[data-tab="'+id+'"]');if(!n)return '';return `<span class="rl-chip"><button type="button" data-q="${esc(q)}">${esc(VIEW_NAME[id]||n.textContent.trim().slice(0,18))}</button></span>`}
+    if(t==='tab'){const n=document.querySelector('.nav-tab[data-tab="'+id+'"]');if(!n)return '';return `<span class="rl-chip"><button type="button" data-q="${esc(q)}">${esc(VIEW_NAME[id]||n.textContent.trim().slice(0,12))}</button></span>`}
     const r=REG[id];if(!r)return '';
     const pinned=P.pin.includes(id);
-    return `<span class="rl-chip"><button type="button" data-q="${esc(q)}">${esc(r.title.length>26?r.title.slice(0,24)+'…':r.title)}</button><button type="button" class="pin ${pinned?'on':''}" data-pinq="${esc(id)}" title="${pinned?'Открепить':'Закрепить сверху'}">📌</button></span>`;
+    return `<span class="rl-chip"><button type="button" data-q="${esc(q)}" title="${esc(r.title)}">${esc(shortTitle(id,r.title))}</button><button type="button" class="pin ${pinned?'on':''}" data-pinq="${esc(id)}" title="${pinned?'Открепить':'Закрепить сверху'}">📌</button></span>`;
   }).join('')+'</div>';
-  const vm={auto:'🔁 Авто',phone:'📱 Телефон',pc:'🖥 ПК'}[viewMode];
-  h=`<div class="rl-qs"><button class="rl-qb ${editing?'on':''}" type="button" id="rlEditBtn">✏️ Править</button><button class="rl-qb" type="button" id="rlPanelBtn">🧩 Экран</button><button class="rl-qb" type="button" id="rlViewBtn">${vm}</button></div>`+h;
+  const done=editing?'<span class="rl-chip rl-done"><button type="button" id="rlEditBtn">✓ Готово</button></span>':'';
+  h=`<div class="rl-qrow">`+done+h+`<button class="rl-qb rl-more ${editing?'on':''}" type="button" id="rlMoreBtn" title="Настройка экрана, вид телефон/ПК">⋯</button></div>`;
   quickEl.innerHTML=h;
 }
 function flash(el){if(!el)return;el.classList.remove('rl-flash');void el.offsetWidth;el.classList.add('rl-flash');setTimeout(()=>el.classList.remove('rl-flash'),1500)}
@@ -5747,8 +5757,7 @@ document.addEventListener('click',e=>{
     const [t,id]=b.dataset.q.split(':');
     if(t==='tab'){switchTab(id);window.scrollTo({top:0,behavior:'smooth'})}else goBlock(id);return}
   if(e.target.closest('#rlEditBtn')){toggleEdit();return}
-  if(e.target.closest('#rlPanelBtn')){openPanel();return}
-  if((b=e.target.closest('#rlViewBtn'))){openViewMenu(b);return}
+  if((b=e.target.closest('#rlMoreBtn'))){openViewMenu(b);return}
   const vm=$('rlViewMenu');if(vm&&vm.classList.contains('open')&&!e.target.closest('#rlViewMenu'))vm.classList.remove('open');
 },true);
 
@@ -5768,12 +5777,17 @@ function setMode(m){
 function openViewMenu(btn){
   let m=$('rlViewMenu');
   if(!m){m=document.createElement('div');m.id='rlViewMenu';document.body.appendChild(m);
-    m.addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b)setMode(b.dataset.m)})}
-  const cur=viewMode;
-  m.innerHTML=`<small>Какой интерфейс показывать</small><button type="button" data-m="auto" class="${cur==='auto'?'on':''}">🔁 Авто — по размеру экрана</button><button type="button" data-m="phone" class="${cur==='phone'?'on':''}">📱 Интерфейс телефона</button><button type="button" data-m="pc" class="${cur==='pc'?'on':''}">🖥 Интерфейс ПК</button><small>Сейчас показан: ${curProfile==='phone'?'телефон':'ПК'}. Настройки каждого интерфейса хранятся отдельно и синхронизируются.</small>`;
-  const r=btn.getBoundingClientRect();
-  m.style.top=Math.min(innerHeight-250,r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-236,r.right-220))+'px';
+    m.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.m)return setMode(b.dataset.m);
+      m.classList.remove('open');
+      if(b.dataset.act==='edit')toggleEdit();else if(b.dataset.act==='panel')openPanel();
+    })}
+  const cur=viewMode,cb=k=>cur===k?'on':'';
+  m.innerHTML=`<button type="button" data-act="edit">${editing?'✓ Закончить правку экрана':'✏️ Править экран'}</button><button type="button" data-act="panel">🧩 Конструктор экрана</button><small>Вид интерфейса (сейчас: ${curProfile==='phone'?'телефон':'ПК'})</small><button type="button" data-m="auto" class="${cb('auto')}">🔁 Авто</button><button type="button" data-m="phone" class="${cb('phone')}">📱 Телефон</button><button type="button" data-m="pc" class="${cb('pc')}">🖥 ПК</button>`;
   m.classList.add('open');
+  const r=btn.getBoundingClientRect();
+  m.style.top=Math.max(8,Math.min(innerHeight-m.offsetHeight-8,r.bottom+6))+'px';m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.right-m.offsetWidth))+'px';
 }
 
 /* ---------- панель «Конструктор» ---------- */
