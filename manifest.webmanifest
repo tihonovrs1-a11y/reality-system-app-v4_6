@@ -37,6 +37,10 @@
   {
    "name": "Сезон 90 дней",
    "url": "./index.html#season"
+  },
+  {
+   "name": "Конструктор экрана",
+   "url": "./index.html#layout"
   }
  ]
 }
