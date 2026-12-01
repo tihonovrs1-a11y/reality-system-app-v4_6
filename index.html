@@ -375,6 +375,22 @@
   body.zen-mode .container { visibility: hidden; }
   #zenBoard { display: none; position: fixed; inset: 0; z-index: 900; overflow: auto; background: var(--bg-main, #0a0d16); }
   body.zen-mode #zenBoard { display: block; }
+  /* zoom / pan: pinch & Ctrl+wheel handled in JS; native page-zoom is off inside the board */
+  #zenBoard { touch-action: pan-x pan-y; overscroll-behavior: contain; }
+  #zenCanvas { transform-origin: 0 0; }
+  body.zen-mode .zs { touch-action: pan-x pan-y; }
+  .zs-bar.zs-bar-off { display: none; }
+  .zs-bar.zs-bar-min { padding-right: 14px; }
+  .zs-bar.zs-bar-min > *:not(.zs-ink) { display: none; }
+  body.zen-bar-off #zenExit { display: none; }
+  #zenZoom { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 1000; gap: 2px; align-items: center; padding: 3px; background: rgba(15,19,31,.92); border: 1px solid #2b364f; border-radius: 99px; box-shadow: 0 6px 22px rgba(0,0,0,.55); touch-action: manipulation; user-select: none; -webkit-user-select: none; max-width: calc(100vw - 12px); }
+  body.zen-mode #zenZoom { display: flex; }
+  #zenZoom button { background: none; border: 0; color: #cbd5e1; cursor: pointer; font-size: 15px; line-height: 1; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 99px; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  #zenZoom button:hover, #zenZoom button:active { background: rgba(255,255,255,.1); color: #fff; }
+  #zenZoom button[data-a="bar"] { font-size: 12px; font-weight: 700; }
+  #zenZoom button[data-a="pct"] { font-size: 12px; font-weight: 800; min-width: 48px; font-variant-numeric: tabular-nums; }
+  #zenZoom button[data-a="exit"] { display: none; font-size: 13px; }
+  body.zen-bar-off #zenZoom button[data-a="exit"] { display: block; }
   #zenCanvas { position: relative; min-height: 100%; }
   .zs-bar { position: sticky; top: 0; left: 0; z-index: 5000; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 100px 8px 14px; pointer-events: none; }
   .zs-bar > * { pointer-events: auto; }
@@ -424,6 +440,25 @@
   .zs-sets #wsCard { margin: 0; border: 0; box-shadow: none; background: transparent; padding: 0 0 6px; }
   .zs-sets #wsCard > .card-title > span:first-child { display: none; }
   .zs-sets #wsCard > .card-title { justify-content: flex-end; }
+
+  /* dashboard timer widget = mirror of the one shared timer */
+  .zs.zs-timer { --fc-ac: #a78bfa; background: radial-gradient(120% 90% at 50% 0%, #1a2138 0%, #0f1424 70%); border-color: #2a3452; }
+  body[data-fcs="neon"] .zs.zs-timer { --fc-ac: #22d3ee; } body[data-fcs="retro"] .zs.zs-timer { --fc-ac: #f59e0b; } body[data-fcs="glass"] .zs.zs-timer { --fc-ac: #67e8f9; }
+  body[data-fcs="gold"] .zs.zs-timer { --fc-ac: #fbbf24; } body[data-fcs="minimal"] .zs.zs-timer { --fc-ac: #94a3b8; }
+  .fc-lab { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fc-ac, #a78bfa); min-height: 15px; padding-top: 2px; }
+  .fc-ctl { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
+  .fc-ctl button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #334155; background: rgba(255,255,255,.04); color: #cbd5e1; font-size: 16px; cursor: pointer; }
+  .fc-ctl button:hover { color: #fff; border-color: #64748b; }
+  .fc-ctl .fc-go { width: 56px; height: 56px; font-size: 20px; color: #0b0f1a; background: var(--fc-ac, #a78bfa); border-color: var(--fc-ac, #a78bfa); }
+  .fc-ctl .fc-skip { display: none; } body[data-fcmode="seq"] .fc-ctl .fc-skip { display: inline-block; }
+  .fc-modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .fc-extra { margin-top: 8px; } .fc-sets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .fc-chip small { opacity: .7; margin-left: 4px; }
+  .fc-ed { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,.18); display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: left; }
+  .fc-ed label { font-size: 10px; color: #64748b; display: flex; flex-direction: column; gap: 3px; letter-spacing: .03em; } .fc-ed label.w { grid-column: 1 / -1; }
+  .fc-ed .zs-edit { flex: none; width: 100%; box-sizing: border-box; font-size: 13px; padding: 5px 6px; text-align: center; } .fc-ed label.w .zs-edit { text-align: left; }
+  .fc-edb { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .fc-edb button { background: none; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: 11px; padding: 3px 8px; } .fc-edb button.sel { border-color: #a78bfa; color: #e2e8f0; } .fc-edb button:hover { color: #fff; }
+  .fc-host.fc-ws { --fc-w: 17px; --fc-h: 27px; --fc-fs: 18px; --fc-r: 4px; margin: 0 0 3px; } .fc-ws .fc-bar { display: none; } .fc-ws .fc-row { gap: 2px; }
   #zenBtnSets.active { background: rgba(6,182,212,.2); border-color: rgba(6,182,212,.6); color: #67e8f9; }
   .zs-flow { background-size: 300% 300% !important; animation: zsFlow 9s ease infinite; }
   @keyframes zsFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
@@ -662,6 +697,41 @@
     letter-spacing: 2px; color: #c4b5fd; margin: 4px 0;
     text-shadow: 0 0 20px rgba(139, 92, 246, 0.4);
   }
+
+  /* FLIP CLOCK for main-screen timers (styles switchable) */
+  .fc-host { --fc-w: 46px; --fc-h: 70px; --fc-fs: 50px; --fc-r: 9px; --fc-tb: linear-gradient(#2b3453, #1e253d); --fc-bb: linear-gradient(#182036, #222b46); --fc-c: #f1f5f9; --fc-glow: none; --fc-bd: 0 solid transparent; --fc-seam: #0a0e1a; --fc-ac: #a78bfa; --fc-fw: 800; --fc-sh: 0 6px 14px rgba(0,0,0,.35); margin: 8px 0 10px; }
+  .fc-host.fc-mini { --fc-w: 27px; --fc-h: 42px; --fc-fs: 30px; --fc-r: 6px; margin: 4px 0 8px; }
+  body[data-fcs="neon"] .fc-host { --fc-tb: #05080f; --fc-bb: #070c16; --fc-c: #22d3ee; --fc-glow: 0 0 14px rgba(34,211,238,.85); --fc-bd: 1px solid rgba(34,211,238,.5); --fc-seam: #02050a; --fc-ac: #22d3ee; --fc-sh: 0 0 16px rgba(34,211,238,.25); }
+  body[data-fcs="retro"] .fc-host { --fc-tb: linear-gradient(#f6eed9, #e8dec3); --fc-bb: linear-gradient(#e0d5b8, #efe5cc); --fc-c: #2b2118; --fc-seam: #a99a76; --fc-ac: #f59e0b; --fc-fw: 900; --fc-sh: 0 6px 12px rgba(0,0,0,.4); }
+  body[data-fcs="glass"] .fc-host { --fc-tb: rgba(255,255,255,.16); --fc-bb: rgba(255,255,255,.08); --fc-c: #fff; --fc-bd: 1px solid rgba(255,255,255,.28); --fc-seam: rgba(255,255,255,.35); --fc-ac: #67e8f9; --fc-fw: 700; --fc-sh: 0 8px 20px rgba(0,0,0,.25); }
+  body[data-fcs="gold"] .fc-host { --fc-tb: linear-gradient(#241a09, #171006); --fc-bb: linear-gradient(#120d04, #1d1507); --fc-c: #fcd34d; --fc-glow: 0 0 10px rgba(251,191,36,.55); --fc-bd: 1px solid rgba(251,191,36,.45); --fc-seam: #060401; --fc-ac: #fbbf24; --fc-sh: 0 0 14px rgba(251,191,36,.18); }
+  body[data-fcs="minimal"] .fc-host { --fc-tb: transparent; --fc-bb: transparent; --fc-c: #e2e8f0; --fc-seam: rgba(255,255,255,.16); --fc-ac: #94a3b8; --fc-fw: 300; --fc-sh: none; }
+  .fc-row { display: flex; justify-content: center; align-items: center; gap: 4px; }
+  .fc-colon { display: flex; flex-direction: column; gap: calc(var(--fc-h) * .2); padding: 0 calc(var(--fc-w) * .08); }
+  .fc-colon i { width: calc(var(--fc-w) * .12); height: calc(var(--fc-w) * .12); min-width: 4px; min-height: 4px; border-radius: 50%; background: var(--fc-ac); box-shadow: 0 0 8px var(--fc-ac); }
+  .fc-d { position: relative; width: var(--fc-w); height: var(--fc-h); perspective: 360px; font: var(--fc-fw) var(--fc-fs)/var(--fc-h) ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--fc-c); text-shadow: var(--fc-glow); }
+  .fc-d > div { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; border: var(--fc-bd); box-sizing: border-box; }
+  .fc-d span { position: absolute; left: 0; right: 0; height: var(--fc-h); line-height: var(--fc-h); text-align: center; }
+  .fc-t, .fc-ft { top: 0; border-bottom-width: 0 !important; border-radius: var(--fc-r) var(--fc-r) 0 0; background: var(--fc-tb); }
+  .fc-b, .fc-fb { bottom: 0; border-top-width: 0 !important; border-radius: 0 0 var(--fc-r) var(--fc-r); background: var(--fc-bb); box-shadow: var(--fc-sh); }
+  .fc-t span, .fc-ft span { top: 0; margin-top: -1px; } .fc-b span, .fc-fb span { bottom: 0; margin-bottom: -1px; }
+  .fc-ft { transform-origin: 50% 100%; z-index: 2; } .fc-fb { transform-origin: 50% 0; transform: rotateX(90deg); z-index: 2; }
+  .fc-d::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--fc-seam); z-index: 3; }
+  .fc-d.go .fc-ft { animation: fcT .26s ease-in forwards; } .fc-d.go .fc-fb { animation: fcB .26s .26s ease-out forwards; }
+  @keyframes fcT { to { transform: rotateX(-90deg); } } @keyframes fcB { to { transform: rotateX(0); } }
+  .fc-bar { height: 3px; border-radius: 3px; background: rgba(148,163,184,.16); overflow: hidden; margin: 10px auto 0; max-width: calc(var(--fc-w) * 4.6); }
+  .fc-bar i { display: block; height: 100%; width: 0; background: var(--fc-ac); box-shadow: 0 0 8px var(--fc-ac); transition: width .3s linear; }
+  .fc-host.fc-last .fc-colon i { animation: fcBlink 1s steps(2) infinite; } @keyframes fcBlink { 50% { opacity: .15; } }
+  .fc-host.fc-done .fc-d { animation: fcFlash .7s ease 3; } @keyframes fcFlash { 50% { transform: scale(1.08); filter: brightness(1.5); } }
+  .fc-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin-top: 10px; }
+  .fc-chip { background: rgba(255,255,255,.04); border: 1px solid #334155; border-radius: 99px; color: #94a3b8; cursor: pointer; font-size: 11px; font-weight: 700; padding: 4px 10px; }
+  .fc-chip:hover { color: #fff; border-color: #64748b; } .fc-chip.sel { border-color: #a78bfa; color: #e2e8f0; background: rgba(167,139,250,.15); }
+  .fc-custom { display: inline-flex; gap: 4px; align-items: center; } .fc-custom input { width: 58px; text-align: center; padding: 4px 6px; font-size: 12px; }
+  .fc-custom .btn { padding: 4px 10px; font-size: 11px; }
+  .fc-styles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .fc-styles[hidden] { display: none; }
+  .fc-st { display: inline-flex; align-items: center; gap: 6px; }
+  .fc-st i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,.3); display: inline-block; }
   .timer-sub { font-size: 12px; color: #a78bfa; margin-bottom: 10px; }
   .timer-controls { display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
   .timer-box.collapsed > .timer-body { display: none; }
@@ -1510,14 +1580,22 @@ html.rl-pcforce body{min-width:1280px}
               <button class="pomo-mode-btn" id="modeBtnPomo" onclick="switchTimerMode('pomo')">🍅 25 мин Pomodoro</button>
               <button class="pomo-mode-btn" id="modeBtnBreak" onclick="switchTimerMode('break')">☕ 5 мин Отдых</button>
             </div>
-            <div class="timer-display" id="timerDisplay">03:00</div>
+            <div class="timer-display" id="timerDisplay" style="display:none">03:00</div>
+            <div class="fc-host fc-main"></div>
             <div class="timer-sub" id="timerTaskLabel">Нажмите «▶ Старт» у любой миссии или запустите Помодоро-спринт</div>
             <div class="timer-controls">
               <button class="btn btn-primary" id="timerMainBtn" onclick="toggleTimer()">▶ Старт</button>
               <button class="btn" onclick="addTimerSeconds(300)">+5 мин</button>
               <button class="btn" onclick="addTimerSeconds(900)">+15 мин</button>
-              <button class="btn" onclick="stopTimer()">⏹ Стоп</button>
+              <button class="btn" onclick="fcStop()">⏹ Стоп</button>
             </div>
+            <div class="fc-tools">
+              <span class="fc-quick"></span>
+              <span class="fc-custom"><input type="number" id="fcCustom" class="input" min="1" max="999" inputmode="numeric" placeholder="мин" onkeydown="if(event.key==='Enter')fcApplyCustom(this)"><button class="btn" type="button" onclick="fcApplyCustom(this)" title="Поставить своё время (минуты)">Задать</button></span>
+              <button class="fc-chip" type="button" onclick="fcTogglePal(this)" title="Выбрать стиль часов">🎨 Стиль</button>
+            </div>
+            <div class="fc-styles" id="fcStyles" hidden></div>
+            <div class="fc-extra" data-k="main"></div>
           </div>
         </div>
 
@@ -2911,7 +2989,138 @@ html.rl-pcforce body{min-width:1280px}
   }
 
   /* ---------- TIMER ---------- */
+  /* ---------- FLIP CLOCK: ONE shared timer for main block, mini widget, dashboard widget and «Подходы» ---------- */
+  const FC_STYLES = [['classic', 'Классика', '#2b3453'], ['neon', 'Неон', '#22d3ee'], ['retro', 'Ретро', '#f0e6cc'], ['glass', 'Стекло', 'rgba(255,255,255,.35)'], ['gold', 'Золото', '#fbbf24'], ['minimal', 'Минимал', 'transparent']];
+  const FC_QUICK = [5, 10, 15, 25, 45, 60];
+  const FC_DEF = [{ name: 'Классика', work: 25, rest: 5, long: 15, rounds: 4 }, { name: 'Глубокий', work: 50, rest: 10, long: 20, rounds: 3 }, { name: 'Спринт', work: 15, rest: 3, long: 10, rounds: 4 }];
+  var fcStyle = 'classic', fcTotal = 180, fcSets = null, fcSetI = 0, fcAuto = true, fcSeq = null, fcOpen = new Set();
+  try {
+    const v = localStorage.getItem('rs-fc-style'); if (FC_STYLES.some(x => x[0] === v)) fcStyle = v;
+    const o = JSON.parse(localStorage.getItem('rs-fc-sets') || 'null');
+    if (o && Array.isArray(o.sets) && o.sets.length) { fcSets = o.sets; fcSetI = Math.min(o.i | 0, o.sets.length - 1); fcAuto = o.auto !== false; }
+  } catch (_) {}
+  if (!fcSets) fcSets = JSON.parse(JSON.stringify(FC_DEF));
+  function fcSaveSets() { try { localStorage.setItem('rs-fc-sets', JSON.stringify({ sets: fcSets, i: fcSetI, auto: fcAuto })); } catch (_) {} }
+  function fcPad(n) { return String(n).padStart(2, '0'); }
+  function fcDigit(v) { return `<div class="fc-d" data-v="${v}"><div class="fc-t"><span>${v}</span></div><div class="fc-b"><span>${v}</span></div><div class="fc-ft"><span>${v}</span></div><div class="fc-fb"><span>${v}</span></div></div>`; }
+  function fcFlip(d, nv) {
+    const old = d.dataset.v; if (old === nv) return;
+    const q = c => d.querySelector(c + ' span');
+    q('.fc-t').textContent = nv; q('.fc-ft').textContent = old; q('.fc-fb').textContent = nv;
+    d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); d.dataset.v = nv;
+    clearTimeout(d._fc); d._fc = setTimeout(() => { q('.fc-b').textContent = nv; q('.fc-ft').textContent = nv; d.classList.remove('go'); }, 580);
+  }
+  /* what the shared display shows: an active «Подход» has priority, otherwise the Pomodoro/custom/set timer */
+  function fcSrc() {
+    const r = state.workRun;
+    if (r) { const rem = r.paused ? r.paused / 1000 : (r.end - Date.now()) / 1000, wp = document.getElementById('wsP'); return { rem: Math.max(0, Math.ceil(rem)), total: r.total || 1, run: !r.paused, ws: true, label: '🧱 Подход · ' + ((wp && wp.textContent) || '') }; }
+    const l = document.getElementById('timerTaskLabel');
+    return { rem: Math.max(0, timerRemaining), total: fcTotal, run: !!timerRunning, ws: false, label: l ? l.textContent : '' };
+  }
+  function fcSync() {
+    const lab = document.getElementById('timerTaskLabel');
+    if (!state.workRun && lab && lab.dataset.bk !== undefined) { lab.textContent = lab.dataset.bk; delete lab.dataset.bk; }
+    const S = fcSrc();
+    if (S.ws && lab) { if (lab.dataset.bk === undefined) lab.dataset.bk = lab.textContent; if (lab.textContent !== S.label) lab.textContent = S.label; }
+    const gTxt = fcPad(Math.floor(S.rem / 60)) + fcPad(S.rem % 60), gPct = S.total > 0 ? Math.min(100, Math.max(0, (1 - S.rem / S.total) * 100)) : 0;
+    document.querySelectorAll('.fc-host').forEach(h => {
+      const isWs = h.dataset.src === 'ws';
+      const txt = isWs ? ((document.getElementById('wsT') || {}).textContent || '00:00').replace(':', '') : gTxt, n = txt.length;
+      if (h.dataset.n !== String(n)) {
+        h.dataset.n = String(n);
+        h.innerHTML = `<div class="fc-row">${[...txt.slice(0, n - 2)].map(fcDigit).join('')}<div class="fc-colon"><i></i><i></i></div>${[...txt.slice(n - 2)].map(fcDigit).join('')}</div><div class="fc-bar"><i></i></div>`;
+      } else h.querySelectorAll('.fc-d').forEach((d, i) => fcFlip(d, txt[i]));
+      if (isWs) return;
+      const b = h.querySelector('.fc-bar i'); if (b) b.style.width = gPct.toFixed(1) + '%';
+      h.classList.toggle('fc-last', S.run && S.rem > 0 && S.rem <= 10);
+      h.classList.toggle('fc-done', S.rem <= 0 && !S.run && h.dataset.fin === '1');
+      if (S.rem > 0) h.dataset.fin = '1';
+    });
+    const gb = S.run ? '⏸' : '▶';
+    document.querySelectorAll('.fc-go').forEach(b => { if (b.textContent !== gb) b.textContent = gb; });
+    document.querySelectorAll('.fc-lab').forEach(e => { if (e.textContent !== S.label) e.textContent = S.label; });
+    const mb = document.getElementById('timerMainBtn'); if (mb) { const t = S.run ? '⏸ Пауза' : '▶ Старт'; if (mb.textContent !== t) mb.textContent = t; }
+    const m = state.timerMode || ''; document.body.dataset.fcmode = m;
+    document.querySelectorAll('.fc-mode').forEach(b => b.classList.toggle('sel', !S.ws && b.dataset.m === m));
+    document.querySelectorAll('.fc-setchip').forEach(b => b.classList.toggle('sel', !S.ws && m === 'seq' && +b.dataset.i === fcSetI));
+  }
+  function fcEditorHtml() {
+    const S = fcSets[fcSetI];
+    const num = (k, l, a, b) => `<label>${l}<input class="zs-edit" type="number" inputmode="numeric" min="${a}" max="${b}" value="${S[k]}" onchange="fcField('${k}',this.value)"></label>`;
+    return `<div class="fc-ed"><label class="w">Название сета<input class="zs-edit" value="${esc(S.name)}" onchange="fcField('name',this.value)"></label>${num('work', 'Фокус, мин', 1, 99)}${num('rest', 'Перерыв', 0, 99)}${num('long', 'Длинный', 0, 99)}${num('rounds', 'Раундов', 1, 12)}
+      <div class="fc-edb"><button type="button" onclick="fcAddSet()">＋ Новый сет</button><button type="button" onclick="fcAddSet(1)">⧉ Копия</button><button type="button" onclick="fcDelSet()">🗑 Удалить сет</button><button type="button" class="${fcAuto ? 'sel' : ''}" onclick="fcToggleAuto()">↻ Авто-старт фаз</button></div></div>`;
+  }
+  function fcMarkStyles() {
+    document.body.dataset.fcs = fcStyle;
+    const sty = FC_STYLES.map(x => `<button type="button" class="fc-chip fc-st${x[0] === fcStyle ? ' sel' : ''}" onclick="fcSetStyle('${x[0]}')"><i style="background:${x[2]}"></i>${x[1]}</button>`).join('');
+    document.querySelectorAll('.fc-styles').forEach(b => { b.innerHTML = sty; });
+    const qk = FC_QUICK.map(m => `<button type="button" class="fc-chip" onclick="setCustomTimer(${m})">${m}</button>`).join('');
+    document.querySelectorAll('.fc-quick').forEach(q => { q.innerHTML = qk; });
+    document.querySelectorAll('.fc-extra').forEach(x => {
+      const k = x.dataset.k;
+      x.innerHTML = `<div class="fc-sets">${fcSets.map((t, i) => `<button type="button" class="fc-chip fc-setchip" data-i="${i}" onclick="fcSeqStart(${i})">${esc(t.name)}<small>${t.work}/${t.rest}</small></button>`).join('')}<button type="button" class="fc-chip${fcOpen.has(k) ? ' sel' : ''}" onclick="fcToggleOpen('${k}')" title="Настроить сеты">⚙ Сеты</button></div>${fcOpen.has(k) ? fcEditorHtml() : ''}`;
+    });
+    fcSync();
+  }
+  function fcSetStyle(id) { fcStyle = id; try { localStorage.setItem('rs-fc-style', id); } catch (_) {} fcMarkStyles(); }
+  function fcCycle() { const i = (FC_STYLES.findIndex(x => x[0] === fcStyle) + 1) % FC_STYLES.length; fcSetStyle(FC_STYLES[i][0]); showToast('Стиль часов: ' + FC_STYLES[i][1], '#94a3b8'); }
+  function fcTogglePal(el) { const r = el && el.closest ? el.closest('.timer-body,.zs-timer') : null, b = r && r.querySelector('.fc-styles'); if (b) b.hidden = !b.hidden; }
+  function fcToggleOpen(k) { if (fcOpen.has(k)) fcOpen.delete(k); else fcOpen.add(k); fcMarkStyles(); }
+  function fcBusyWs() { if (state.workRun) { showToast('Идёт подход — остановите его, чтобы запустить другой таймер', '#94a3b8'); return true; } return false; }
+  function setCustomTimer(min) {
+    min = Math.min(999, Math.max(1, Math.round(min) || 0)); if (!min || fcBusyWs()) return;
+    stopTimer(); fcSeq = null; state.timerMode = 'custom';
+    document.querySelectorAll('.pomo-mode-btn').forEach(b => b.classList.remove('active'));
+    timerRemaining = min * 60; fcTotal = timerRemaining;
+    const l = document.getElementById('timerTaskLabel'); if (l) l.textContent = `⏱ Своё время: ${min} мин`;
+    updateTimerDisplay();
+  }
+  function fcApplyCustom(el) {
+    const box = el && el.closest ? el.closest('.fc-custom') : null, i = box && box.querySelector('input'); if (!i) return;
+    const v = parseFloat(i.value); if (!(v >= 1)) { showToast('Введите минуты (от 1)', '#94a3b8'); return; } setCustomTimer(v); i.value = '';
+  }
+  /* sets: work → rest → … → long rest, driven by the same shared timer */
+  function fcSeqLoad(run) {
+    const S = fcSets[fcSetI], ph = fcSeq.ph, d = Math.round((ph === 'work' ? S.work : ph === 'rest' ? S.rest : S.long) * 60);
+    timerRemaining = d; fcTotal = d;
+    const l = document.getElementById('timerTaskLabel');
+    if (l) l.textContent = `${ph === 'work' ? '🍅 Фокус' : ph === 'rest' ? '☕ Перерыв' : '🌿 Длинный перерыв'} · ${S.name} · раунд ${fcSeq.round}/${S.rounds}`;
+    updateTimerDisplay(); if (run) startTimer(d);
+  }
+  function fcSeqStart(i) {
+    if (fcBusyWs()) return; fcSetI = i; fcSaveSets(); stopTimer(); state.timerMode = 'seq';
+    document.querySelectorAll('.pomo-mode-btn').forEach(b => b.classList.remove('active'));
+    fcSeq = { ph: 'work', round: 1 }; fcSeqLoad(false);
+  }
+  function fcSeqNext(run) {
+    if (!fcSeq) return; const S = fcSets[fcSetI], dur = ph => Math.round((ph === 'work' ? S.work : ph === 'rest' ? S.rest : S.long) * 60);
+    let ph = fcSeq.ph, round = fcSeq.round;
+    for (let k = 0; k < 3; k++) { if (ph === 'work') ph = round >= S.rounds ? 'long' : 'rest'; else { if (ph === 'long') round = 1; else round++; ph = 'work'; } if (dur(ph) > 0) break; }
+    fcSeq = { ph, round }; fcSeqLoad(run);
+  }
+  function fcSeqDone() { showToast('✅ Фаза завершена', 'var(--accent-cyan)'); fcSeqNext(fcAuto); }
+  function fcSkip() { if (fcBusyWs()) return; if (state.timerMode === 'seq' && fcSeq) { const was = timerRunning; stopTimer(); fcSeqNext(was); } }
+  function fcReset() {
+    if (fcBusyWs()) return; const m = state.timerMode;
+    if (m === 'seq') fcSeqStart(fcSetI); else if (m === 'custom') { stopTimer(); timerRemaining = fcTotal; updateTimerDisplay(); } else switchTimerMode(m || 'hook');
+  }
+  function fcStop() { if (state.workRun) { const b = document.getElementById('wsStop'); if (b) b.click(); } else stopTimer(); fcSync(); }
+  function fcField(k, v) {
+    const S = fcSets[fcSetI];
+    if (k === 'name') S.name = String(v).trim().slice(0, 22) || 'Сет';
+    else { const lim = { work: [1, 99], rest: [0, 99], long: [0, 99], rounds: [1, 12] }[k]; S[k] = Math.min(lim[1], Math.max(lim[0], parseInt(v, 10) || lim[0])); }
+    fcSaveSets(); if (state.timerMode === 'seq' && fcSeq && !timerRunning && !state.workRun) { fcSeq = { ph: 'work', round: 1 }; fcSeqLoad(false); } fcMarkStyles();
+  }
+  function fcAddSet(copy) { fcSets.push(copy ? { ...fcSets[fcSetI], name: (fcSets[fcSetI].name + ' копия').slice(0, 22) } : { name: 'Свой ' + (fcSets.length + 1), work: 25, rest: 5, long: 15, rounds: 4 }); fcSetI = fcSets.length - 1; fcSaveSets(); fcMarkStyles(); }
+  function fcDelSet() { if (fcSets.length < 2) { showToast('Нужен хотя бы один сет', '#94a3b8'); return; } fcSets.splice(fcSetI, 1); fcSetI = 0; fcSaveSets(); if (state.timerMode === 'seq') fcSeq = null; fcMarkStyles(); }
+  function fcToggleAuto() { fcAuto = !fcAuto; fcSaveSets(); fcMarkStyles(); }
+  setInterval(fcSync, 250);
+  document.addEventListener('DOMContentLoaded', fcMarkStyles);
+  if (document.readyState !== 'loading') fcMarkStyles();
+
   function switchTimerMode(mode) {
+    if (state.workRun) { showToast('Идёт подход — остановите его, чтобы запустить другой таймер', '#94a3b8'); return; }
+    fcSeq = null;
     stopTimer();
     state.timerMode = mode;
     document.querySelectorAll('.pomo-mode-btn').forEach(b => b.classList.remove('active'));
@@ -2928,14 +3137,16 @@ html.rl-pcforce body{min-width:1280px}
       timerRemaining = 300;
       document.getElementById('timerTaskLabel').textContent = '☕ Отдых и разгрузка (5 мин)';
     }
+    fcTotal = timerRemaining;
     updateTimerDisplay();
   }
 
-  function toggleTimer() { if (timerRunning) stopTimer(); else startTimer(timerRemaining); }
+  function toggleTimer() { if (state.workRun) { const b = document.getElementById('wsPause'); if (b) b.click(); fcSync(); return; } if (timerRunning) stopTimer(); else { if (timerRemaining <= 0) timerRemaining = fcTotal > 0 ? fcTotal : 1500; startTimer(timerRemaining); } }
 
   function startTimer(seconds, taskLabel = null, questId = null) {
     stopTimer();
     timerRemaining = seconds;
+    if (!fcTotal || seconds > fcTotal) fcTotal = seconds;
     timerRunning = true;
     document.getElementById('timerMainBtn').textContent = '⏸ Пауза';
     if (taskLabel) document.getElementById('timerTaskLabel').textContent = `⚡ Зацепка: ${taskLabel}`;
@@ -2946,6 +3157,7 @@ html.rl-pcforce body{min-width:1280px}
       if (timerRemaining <= 0) {
         stopTimer();
         playSound('timer');
+        if (state.timerMode === 'seq' && fcSeq) { fcSeqDone(); return; }
         if (state.timerMode === 'pomo') {
           const old = getLevel();
           applyDelta('INT', 'Стратегия и фокус', 15);
@@ -2965,7 +3177,9 @@ html.rl-pcforce body{min-width:1280px}
   }
 
   function addTimerSeconds(sec) {
+    if (state.workRun) { const r = state.workRun; if (r.paused) r.paused += sec * 1000; else r.end += sec * 1000; r.total += sec; persist(); showToast(`Подход: +${Math.round(sec / 60)} мин`); fcSync(); return; }
     timerRemaining += sec;
+    fcTotal = Math.max(fcTotal, timerRemaining);
     updateTimerDisplay();
     if (!timerRunning) startTimer(timerRemaining);
     showToast(`Добавлено +${Math.round(sec / 60)} мин`);
@@ -2982,12 +3196,14 @@ html.rl-pcforce body{min-width:1280px}
     const m = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
     const s = String(Math.max(0, timerRemaining) % 60).padStart(2, '0');
     document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+    fcSync();
   }
 
   function triggerHook(questId, e) {
     if (e) e.stopPropagation();
     const q = state.quests.find(x => x.id === questId);
     if (!q) return;
+    if (fcBusyWs()) return;
     switchTimerMode('hook');
     startTimer(180, q.hook || q.name, questId);
     showToast('Таймер зацепки запущен!', 'var(--accent-gold)');
@@ -3698,7 +3914,7 @@ html.rl-pcforce body{min-width:1280px}
     state.zenNotes.push({ id, type: sticker ? 'sticker' : 'note', title: '', html: '', color: (() => { const all = ZEN_SCHEMES.filter(g => g[0].startsWith('🌑') || g[0].startsWith('🌌')).flatMap(g => g[1]); return all[Math.floor(Math.random() * all.length)].id; })() });
     const k = 'n:' + id, c = state.zenNotes.length % 6;
     zenFreeze();
-    state.zenPos[k] = { x: Math.round(el.scrollLeft + 60 + c * 26), y: Math.round(el.scrollTop + 90 + c * 26), w: sticker ? 210 : 340, h: sticker ? 190 : 220 };
+    const vo = zenViewOrigin(); state.zenPos[k] = { x: Math.round(vo.x + 40 + c * 26), y: Math.round(vo.y + 40 + c * 26), w: sticker ? 210 : 340, h: sticker ? 190 : 220 };
     saveState();
     setTimeout(() => { const e2 = document.querySelector(`#zenCanvas .zs-ed[data-id="${id}"]`); if (e2) e2.focus(); }, 30);
   }
@@ -3708,7 +3924,29 @@ html.rl-pcforce body{min-width:1280px}
     if (n && n.type === 'draw' ? (n.strokes.length || n.img) : (n && (n.html || '').replace(/<[^>]*>/g, '').trim())) askConfirm('Удалить этот лист с текстом?', go, 'Удалить'); else go();
   }
   function zenStickerColor(id, c) { const n = zenNoteById(id); if (!n) return; n.color = c; saveState(); const el = document.getElementById('zenPal'); if (el) el.querySelectorAll('i').forEach(i => i.classList.toggle('sel', i.dataset.c === c)); }
+  /* ---------- Dashboard timer widget: shows & controls the ONE shared timer ---------- */
+  function zenAddTimer() {
+    const id = 'n' + Date.now() + Math.random().toString(36).slice(2, 4), c = state.zenNotes.length % 6;
+    state.zenNotes.push({ id, type: 'timer', title: '' });
+    zenFreeze(); const vo = zenViewOrigin();
+    state.zenPos['n:' + id] = { x: Math.round(vo.x + 40 + c * 26), y: Math.round(vo.y + 40 + c * 26), w: 340 };
+    saveState();
+  }
+  function zenTimerSheet(n) {
+    const k = 'n:' + n.id, pos = state.zenPos[k], col = !!state.catCollapsed[k];
+    const st = pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;` : '';
+    const body = `<div class="fc-lab"></div><div class="fc-host"></div>
+      <div class="fc-ctl"><button type="button" onclick="fcReset()" title="Сбросить">⟲</button><button type="button" class="fc-go" onclick="toggleTimer()" title="Старт / пауза">▶</button><button type="button" class="fc-skip" onclick="fcSkip()" title="Следующая фаза">⏭</button></div>
+      <div class="fc-modes"><button type="button" class="fc-chip fc-mode" data-m="hook" onclick="switchTimerMode('hook')">⚡ 3 мин</button><button type="button" class="fc-chip fc-mode" data-m="pomo" onclick="switchTimerMode('pomo')">🍅 25 мин</button><button type="button" class="fc-chip fc-mode" data-m="break" onclick="switchTimerMode('break')">☕ 5 мин</button></div>
+      <div class="fc-tools"><span class="fc-quick"></span><span class="fc-custom"><input type="number" class="input zs-edit" min="1" max="999" inputmode="numeric" placeholder="мин" onkeydown="if(event.key==='Enter')fcApplyCustom(this)"><button class="btn" type="button" onclick="fcApplyCustom(this)">Задать</button></span><button class="fc-chip" type="button" onclick="fcTogglePal(this)">🎨 Стиль</button></div>
+      <div class="fc-styles" hidden></div><div class="fc-extra" data-k="${n.id}"></div>`;
+    return `<div class="zs zs-timer${col ? ' zs-collapsed' : ''}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
+      <input class="zs-title" data-id="${n.id}" value="${esc(n.title || '')}" placeholder="⏱ Таймер" oninput="zenNoteTitle(this)">
+      <button type="button" onclick="zenToggleSheet('${k}')" title="Свернуть / развернуть">${col ? '▸' : '▾'}</button>
+      <button type="button" onclick="zenDeleteNote('${n.id}')" title="Удалить виджет">🗑</button></div>${col ? '' : body}</div>`;
+  }
   function zenNoteSheet(n) {
+    if (n.type === 'timer') return zenTimerSheet(n);
     if (n.type === 'draw') return zenDrawSheet(n);
     const k = 'n:' + n.id, pos = state.zenPos[k], col = !!state.catCollapsed[k];
     const sc = n.type === 'sticker' ? zenScheme(n.color) : null;
@@ -3794,6 +4032,138 @@ html.rl-pcforce body{min-width:1280px}
   const zenEditing = new Set();
   const zenEditable = a => !!(a && a.closest && a.closest('#zenBoard') && a.matches && a.matches('.zs-ed,.zs-title,.zs-edit,.zs-add'));
   function zenSave() { zenForce = true; try { saveState(); } finally { zenForce = false; } }
+  /* ---------- ZOOM & PAN of the dashboard (pinch, Ctrl+wheel, buttons) ---------- */
+  const ZEN_MIN = 0.1, ZEN_MAX = 3;
+  let zenScale = 1, zenBarHid = false, zenPinch = null, zenGestureTick = 0, zenSaveT = 0;
+  try { const v = parseFloat(localStorage.getItem('rs-zen-scale')); if (v >= ZEN_MIN && v <= ZEN_MAX) zenScale = v; zenBarHid = localStorage.getItem('rs-zen-barhide') === '1'; } catch (_) {}
+  function zenBarClass() { return zenBarHid ? (zenInkUI.on ? ' zs-bar-min' : ' zs-bar-off') : ''; }
+  function zenCanvasEl() { return document.getElementById('zenCanvas'); }
+  function zenToCanvas(cx, cy) {
+    const c = zenCanvasEl(); if (!c) return { x: 0, y: 0 };
+    const r = c.getBoundingClientRect();
+    return { x: (cx - r.left) / zenScale, y: (cy - r.top) / zenScale };
+  }
+  /* top-left corner of what the person currently sees (below the button bar), in canvas coordinates */
+  function zenViewOrigin() {
+    const el = document.getElementById('zenBoard'); if (!el) return { x: 40, y: 40 };
+    const r = el.getBoundingClientRect(), bar = el.querySelector('.zs-bar');
+    const bh = bar && bar.offsetParent !== null ? bar.offsetHeight : 0;
+    return zenToCanvas(r.left, r.top + bh);
+  }
+  function zenUpdateZoomUI() {
+    const z = document.getElementById('zenZoom'); if (!z) return;
+    const pct = z.querySelector('[data-a="pct"]'); if (pct) pct.textContent = Math.round(zenScale * 100) + '%';
+    const b = z.querySelector('[data-a="bar"]'); if (b) b.textContent = zenBarHid ? '👁 Кнопки' : '🙈 Кнопки';
+    document.body.classList.toggle('zen-bar-off', zenBarHid);
+  }
+  function zenApplyScale() {
+    const c = zenCanvasEl();
+    if (c) c.style.transform = Math.abs(zenScale - 1) < 0.001 ? '' : `scale(${zenScale})`;
+    zenUpdateZoomUI();
+  }
+  function zenSaveScale() { clearTimeout(zenSaveT); zenSaveT = setTimeout(() => { try { localStorage.setItem('rs-zen-scale', String(zenScale)); } catch (_) {} }, 250); }
+  /* set a new scale so that canvas point (ax, ay) ends up under screen point (px, py) */
+  function zenZoomTo(ns, px, py, ax, ay) {
+    const el = document.getElementById('zenBoard'), c = zenCanvasEl(); if (!el || !c) return;
+    ns = Math.min(ZEN_MAX, Math.max(ZEN_MIN, ns));
+    zenScale = ns; zenApplyScale();
+    const r = c.getBoundingClientRect();
+    el.scrollLeft += r.left + ax * ns - px;
+    el.scrollTop += r.top + ay * ns - py;
+    zenSaveScale();
+  }
+  function zenZoomBy(f, px, py) {
+    const el = document.getElementById('zenBoard'); if (!el) return;
+    if (px == null) { const r = el.getBoundingClientRect(); px = r.left + r.width / 2; py = r.top + r.height / 2; }
+    const a = zenToCanvas(px, py);
+    zenZoomTo(zenScale * f, px, py, a.x, a.y);
+  }
+  function zenFit() {
+    const el = document.getElementById('zenBoard'), c = zenCanvasEl(); if (!el || !c) return;
+    const sh = [...c.querySelectorAll('.zs')]; if (!sh.length) { zenZoomTo(1, 0, 0, 0, 0); return; }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    sh.forEach(e => { x0 = Math.min(x0, e.offsetLeft); y0 = Math.min(y0, e.offsetTop); x1 = Math.max(x1, e.offsetLeft + e.offsetWidth); y1 = Math.max(y1, e.offsetTop + e.offsetHeight); });
+    (state.zenInk.strokes || []).forEach(st => st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }));
+    const pad = 24, bar = el.querySelector('.zs-bar'), bh = bar && bar.offsetParent !== null ? bar.offsetHeight : 0;
+    const vw = el.clientWidth, vh = el.clientHeight - bh - 56;
+    const ns = Math.min(1, Math.max(ZEN_MIN, Math.min(vw / (x1 - x0 + pad * 2), vh / (y1 - y0 + pad * 2))));
+    zenScale = ns; zenApplyScale();
+    el.scrollLeft = Math.max(0, (x0 - pad) * ns);
+    el.scrollTop = Math.max(0, (y0 - pad) * ns);
+    zenSaveScale();
+  }
+  function zenToggleBar(force) {
+    const el = document.getElementById('zenBoard'), bar = el && el.querySelector('.zs-bar');
+    const bh = bar && bar.offsetParent !== null ? bar.offsetHeight : 0;
+    zenBarHid = force == null ? !zenBarHid : !!force;
+    try { localStorage.setItem('rs-zen-barhide', zenBarHid ? '1' : '0'); } catch (_) {}
+    if (bar) {
+      bar.classList.toggle('zs-bar-off', zenBarHid && !zenInkUI.on);
+      bar.classList.toggle('zs-bar-min', zenBarHid && zenInkUI.on);
+      /* keep sheets where they were on screen */
+      const nh = bar.offsetParent !== null ? bar.offsetHeight : 0;
+      el.scrollTop = Math.max(0, el.scrollTop + (nh - bh));
+    }
+    zenUpdateZoomUI();
+  }
+  function zenZoomUIEl() {
+    let z = document.getElementById('zenZoom'); if (z) return z;
+    z = document.createElement('div'); z.id = 'zenZoom';
+    z.innerHTML = '<button type="button" data-a="bar" title="Скрыть / показать верхние кнопки">🙈 Кнопки</button>' +
+      '<button type="button" data-a="out" title="Отдалить">−</button>' +
+      '<button type="button" data-a="pct" title="Сбросить масштаб на 100%">100%</button>' +
+      '<button type="button" data-a="in" title="Приблизить">＋</button>' +
+      '<button type="button" data-a="fit" title="Вписать всю схему в экран">⛶</button>' +
+      '<button type="button" data-a="exit" title="Выйти из режима">✕</button>';
+    z.addEventListener('click', e => {
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const a = b.dataset.a;
+      if (a === 'bar') zenToggleBar();
+      else if (a === 'out') zenZoomBy(1 / 1.25);
+      else if (a === 'in') zenZoomBy(1.25);
+      else if (a === 'pct') zenZoomBy(1 / zenScale);
+      else if (a === 'fit') zenFit();
+      else if (a === 'exit') toggleZen();
+    });
+    document.body.appendChild(z); zenUpdateZoomUI(); return z;
+  }
+  function zenBindGestures(el) {
+    /* touch: two-finger pinch (zoom around the fingers + pan with them) */
+    el.addEventListener('touchstart', e => {
+      if (!state.zenMode || e.touches.length !== 2) return;
+      if (![...e.touches].every(t => el.contains(t.target))) return;
+      const a = e.touches[0], b = e.touches[1], mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+      const p = zenToCanvas(mx, my);
+      zenPinch = { d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, s0: zenScale, ax: p.x, ay: p.y };
+      zenGestureTick++;               /* cancels any stroke / sheet drag started by the first finger */
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    el.addEventListener('touchmove', e => {
+      if (!zenPinch || e.touches.length < 2) return;
+      if (e.cancelable) e.preventDefault();
+      const a = e.touches[0], b = e.touches[1];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+      zenZoomTo(zenPinch.s0 * d / zenPinch.d0, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, zenPinch.ax, zenPinch.ay);
+    }, { passive: false });
+    const end = e => { if (zenPinch && e.touches.length < 2) { zenPinch = null; zenSaveScale(); } };
+    el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    /* PC: Ctrl + wheel (also trackpad pinch in Chrome / Edge / Firefox) */
+    el.addEventListener('wheel', e => {
+      if (!state.zenMode || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const dy = Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode === 1 ? 20 : 1)));
+      zenZoomBy(Math.exp(-dy * 0.0025), e.clientX, e.clientY);
+    }, { passive: false });
+    /* Safari: trackpad pinch on Mac; on iOS only blocks native page zoom */
+    let gs = 1, g0 = 1;
+    el.addEventListener('gesturestart', e => { e.preventDefault(); gs = 1; g0 = zenScale; });
+    el.addEventListener('gesturechange', e => {
+      e.preventDefault(); if (zenPinch) return;
+      const r = el.getBoundingClientRect(), px = e.clientX || r.left + r.width / 2, py = e.clientY || r.top + r.height / 2;
+      const a = zenToCanvas(px, py); zenZoomTo(g0 * e.scale, px, py, a.x, a.y);
+    });
+    el.addEventListener('gestureend', e => { e.preventDefault(); zenSaveScale(); });
+  }
   function zenEnsure() {
     let el = document.getElementById('zenBoard');
     if (el) return el;
@@ -3801,9 +4171,10 @@ html.rl-pcforce body{min-width:1280px}
     document.body.appendChild(el);
     el.addEventListener('pointerdown', zenPointerDown);
     el.addEventListener('pointerup', zenPointerUp);
+    zenBindGestures(el); zenZoomUIEl();
     el.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('zen-drop'); } });
     el.addEventListener('dragleave', e => { if (e.target === el) el.classList.remove('zen-drop'); });
-    el.addEventListener('drop', e => { el.classList.remove('zen-drop'); if (!(e.dataTransfer.files || []).length) return; e.preventDefault(); const r = el.getBoundingClientRect(); zenHandleFiles([...e.dataTransfer.files], null, { x: Math.max(0, e.clientX - r.left + el.scrollLeft - 100), y: Math.max(0, e.clientY - r.top + el.scrollTop - 40) }); });
+    el.addEventListener('drop', e => { el.classList.remove('zen-drop'); if (!(e.dataTransfer.files || []).length) return; e.preventDefault(); const q = zenToCanvas(e.clientX, e.clientY); zenHandleFiles([...e.dataTransfer.files], null, { x: Math.max(0, q.x - 100), y: Math.max(0, q.y - 40) }); });
     el.addEventListener('click', () => { zenForce = true; setTimeout(() => { zenForce = false; }, 0); }, true);
     el.addEventListener('focusout', () => setTimeout(() => { if (zenDirty && !zenEditable(document.activeElement)) { zenDirty = false; renderZen(); } }, 60));
     return el;
@@ -3823,12 +4194,13 @@ html.rl-pcforce body{min-width:1280px}
     if (!head || e.target.closest('button, input, textarea, [contenteditable], .zs-sw')) return;
     e.preventDefault();
     const k = sh.dataset.key, pos = state.zenPos[k];
-    const sx = e.clientX, sy = e.clientY, ox = pos.x, oy = pos.y;
+    const sx = e.clientX, sy = e.clientY, ox = pos.x, oy = pos.y, g = zenGestureTick;
     sh.classList.add('zs-drag');
     try { head.setPointerCapture(e.pointerId); } catch (_) {}
     const mv = ev => {
-      pos.x = Math.max(0, Math.round(ox + ev.clientX - sx));
-      pos.y = Math.max(0, Math.round(oy + ev.clientY - sy));
+      if (g !== zenGestureTick) return;
+      pos.x = Math.max(0, Math.round(ox + (ev.clientX - sx) / zenScale));
+      pos.y = Math.max(0, Math.round(oy + (ev.clientY - sy) / zenScale));
       sh.style.left = pos.x + 'px'; sh.style.top = pos.y + 'px';
     };
     const up = () => {
@@ -3992,7 +4364,7 @@ html.rl-pcforce body{min-width:1280px}
   function zenRenderNow() { zenForce = true; try { renderZen(); } finally { zenForce = false; } }
   function zenNotePlace(sticker, w, h, at) {
     const el = zenEnsure(), c = state.zenNotes.length % 6;
-    return { x: Math.round(at ? at.x : el.scrollLeft + 60 + c * 26), y: Math.round(at ? at.y : el.scrollTop + 90 + c * 26), w, h };
+    const vo = zenViewOrigin(); return { x: Math.round(at ? at.x : vo.x + 40 + c * 26), y: Math.round(at ? at.y : vo.y + 40 + c * 26), w, h };
   }
   function zenAddDraw(img, at) {
     const id = 'n' + Date.now() + Math.random().toString(36).slice(2, 4);
@@ -4080,14 +4452,14 @@ html.rl-pcforce body{min-width:1280px}
     cv.addEventListener('pointerdown', e => {
       const u = zenUI(n.id); if (!u.on) return;
       e.preventDefault(); cv.setPointerCapture(e.pointerId);
-      const w = body.clientWidth, r = cv.getBoundingClientRect();
-      const pt = ev => [(ev.clientX - r.left) / w, (ev.clientY - r.top) / w];
+      const w = body.clientWidth, r = cv.getBoundingClientRect(), g = zenGestureTick;
+      const pt = ev => [(ev.clientX - r.left) / (w * zenScale), (ev.clientY - r.top) / (w * zenScale)];
       m.live = { c: u.color, w: (u.erase ? u.size * 3 : u.size) / w, e: u.erase ? 1 : 0, p: [pt(e)] };
-      const mv = ev => { const q = pt(ev), l = m.live.p[m.live.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) * w < 1.2) return; m.live.p.push(q); zenRedraw(n.id); };
+      const mv = ev => { if (g !== zenGestureTick || !m.live) return; const q = pt(ev), l = m.live.p[m.live.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) * w < 1.2) return; m.live.p.push(q); zenRedraw(n.id); };
       const up = () => {
         cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
         const nn = zenNoteById(n.id);
-        if (nn && m.live) { m.live.p = m.live.p.map(a => [Math.round(a[0] * 10000) / 10000, Math.round(a[1] * 10000) / 10000]); nn.strokes.push(m.live); persist(); }
+        if (nn && m.live && g === zenGestureTick) { m.live.p = m.live.p.map(a => [Math.round(a[0] * 10000) / 10000, Math.round(a[1] * 10000) / 10000]); nn.strokes.push(m.live); persist(); }
         m.live = null; zenRedraw(n.id);
       };
       cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -4323,18 +4695,19 @@ html.rl-pcforce body{min-width:1280px}
       cv.addEventListener('pointerdown', e => {
         if (!zenInkUI.on) return;
         e.preventDefault(); cv.setPointerCapture(e.pointerId);
-        const r = cv.getBoundingClientRect(), pt = ev => [Math.round((ev.clientX - r.left) * 10) / 10, Math.round((ev.clientY - r.top) * 10) / 10];
-        const u = zenInkUI, first = pt(e), removed = [];
+        const r = cv.getBoundingClientRect(), pt = ev => [Math.round((ev.clientX - r.left) / zenScale * 10) / 10, Math.round((ev.clientY - r.top) / zenScale * 10) / 10];
+        const u = zenInkUI, first = pt(e), removed = [], g = zenGestureTick;
         if (u.tool === 'erase') {
           const hit = q => { const L = state.zenInk.strokes; for (let i = L.length - 1; i >= 0; i--) if (zenInkHit(L[i], q[0], q[1], 9)) { removed.push({ i, s: L[i] }); L.splice(i, 1); } zenInkRedraw(); };
           hit(first);
-          const mv = ev => hit(pt(ev));
+          const mv = ev => { if (g === zenGestureTick) hit(pt(ev)); };
           const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); if (removed.length) { zenInkHist.push({ t: 'del', list: removed }); persist(); } };
           cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
           return;
         }
         zenInkLive = { t: u.tool === 'arrow' ? 'a' : 'p', c: u.color, w: u.size, p: [first] };
         const mv = ev => {
+          if (g !== zenGestureTick || !zenInkLive) return;
           const q = pt(ev), L = zenInkLive.p;
           if (zenInkLive.t === 'a') { zenInkLive.p = [L[0], q]; }
           else if (Math.hypot(q[0] - L[L.length - 1][0], q[1] - L[L.length - 1][1]) >= 1.5) L.push(q);
@@ -4344,6 +4717,7 @@ html.rl-pcforce body{min-width:1280px}
         const up = () => {
           cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
           const st = zenInkLive; zenInkLive = null;
+          if (g !== zenGestureTick) { zenInkRedraw(); return; }
           if (st && !(st.t === 'a' && st.p.length < 2)) { state.zenInk.strokes.push(st); zenInkHist.push({ t: 'add', s: st }); persist(); }
           zenInkRedraw();
           const need = Math.max(...st.p.map(a => a[1])) + 260; const c2 = document.getElementById('zenCanvas');
@@ -4422,13 +4796,14 @@ html.rl-pcforce body{min-width:1280px}
     const hidHtml = hidden.length ? `<span class="zs-hid">Убрано: ${hidden.map(h => `<button type="button" data-g="${esc(h[0])}" onclick="zenShowSheet(this.dataset.g)">${esc(h[1])} 👁</button>`).join('')}</span>` : '';
     const focused = null;
     zenParkSets(el);
-    el.innerHTML = `<div class="zs-bar">
+    el.innerHTML = `<div class="zs-bar${zenBarClass()}">
         <button class="btn" type="button" onclick="openNewMissionModal()">＋ Миссия</button>
         <button class="btn" type="button" onclick="addCat()">＋ Лист</button>
         <button class="btn" type="button" onclick="openSync()" title="Синхронизация между устройствами">☁️ <span class="zsyncst">${esc((document.getElementById('syncSt') || {}).textContent || 'выкл')}</span></button>
         <button class="btn${state.zenSets ? ' active' : ''}" id="zenBtnSets" type="button" onclick="zenToggleSets()" title="Показать / убрать виджет «Подходы дня»">🧱 Подходы</button>
         <button class="btn" type="button" onclick="zenAddNote('note')">📝 Заметка</button>
         <button class="btn" type="button" onclick="zenAddNote('sticker')">🟨 Стикер</button>
+        <button class="btn" type="button" onclick="zenAddTimer()" title="Флип-таймер Помодоро с настраиваемыми сетами">⏱ Таймер</button>
         <button class="btn" type="button" onclick="zenAddDraw()">✏️ Рисунок</button>
         <button class="btn" type="button" onclick="zenPickImg(null)">🖼 Картинка</button>
         <button class="btn${zenInkUI.on ? ' active' : ''}" type="button" onclick="zenInkToggle()" title="Рисовать линии и стрелки поверх всего дашборда">🖊 Линии</button>
@@ -4436,8 +4811,10 @@ html.rl-pcforce body{min-width:1280px}
         <span class="zs-bal" title="Доля набранного XP по сферам">${zenBalanceText()}</span>
         <button class="btn${state.zenPosBackup ? ' active' : ''}" type="button" onclick="zenResetLayout()" title="${state.zenPosBackup ? 'Вернуть листы на прежние места' : 'Расставить листы автоматически (можно вернуть как было)'}">${state.zenPosBackup ? '↩ Вернуть как было' : '⟲ Расставить'}</button>${hidHtml}${zenInkUI.on ? zenInkToolbar() : ''}</div>
       <div id="zenCanvas">${sheets}</div>`;
+    zenApplyScale();
     zenAttachSets();
     zenMountMedia(el);
+    fcMarkStyles();
     Object.keys(drafts).forEach(k => { const sh = [...el.querySelectorAll('.zs')].find(x => x.dataset.key === k); const t = sh && sh.querySelector('.zs-add'); if (t) { t.value = drafts[k]; zenGrow(t); if (k === focusKey) t.focus(); } });
     // auto-place sheets without a saved position (masonry)
     const canvas = document.getElementById('zenCanvas');
@@ -4450,7 +4827,7 @@ html.rl-pcforce body{min-width:1280px}
     sheetsEl.forEach(sh => {
       if (state.zenPos[sh.dataset.key]) return;
       if (anyPos) {
-        const x = Math.round(el.scrollLeft + 40 + cas * 28), y = Math.round(el.scrollTop + 70 + cas * 28); cas++;
+        const vo = zenViewOrigin(), x = Math.round(vo.x + 40 + cas * 28), y = Math.round(vo.y + 40 + cas * 28); cas++;
         state.zenPos[sh.dataset.key] = { x, y, w: W }; placed = true;
         sh.style.left = x + 'px'; sh.style.top = y + 'px'; sh.style.width = W + 'px'; sh.style.zIndex = ++zenZ;
         return;
@@ -5851,7 +6228,7 @@ card.innerHTML=`<svg width="0" height="0" style="position:absolute"><defs><linea
 <div style="margin-top:8px"><b>Выходы без штрафа</b><br>⏹ <i>Остановить без штрафа</i> — прервать подход (не засчитывается, ничего не отнимается).<br>↩ <i>Растёкся? Вернуться на 5 минут</i> — короткий ритуал (выдохнуть, закрыть отвлекающее, вернуться к файлу) и 5-минутный подход. Считается отдельно как «возврат после срыва» (+5 XP).</div>
 <div style="margin-top:8px"><b>Проверка базы</b><br>Отметьте за сегодня: 😴 Сон, 🍽 Еда и вода, 🚶 Движение, ☀️ Свет и воздух. Приложение подскажет, сколько подходов разумно сегодня: 4 отметки → 5 подходов, 3 → 4, 2 → 3, 0–1 → 2. Кнопка «применить» ставит это целью дня. Не выспались и не ели — система не требует полной нагрузки.</div>
 <div style="margin-top:8px"><b>⚓ Якорь</b> — внешний дедлайн: время и «кто или что ждёт результата». Создаёт напоминание на сегодня.<br><b>📋 Ритуалы</b> — редактор чек-листов (вход, быстрый вход за 30 сек, возврат после срыва, список движений, утро, закрытие дня).<br><b>Голос:</b> «начни подход» / «запусти подход». <b>Статистика:</b> график за 14 дней во вкладке «Инсайты».</div>
-<div style="text-align:right;margin-top:8px"><button class="btn-mini" id="wsHelpClose">Свернуть ▲</button></div></div><div class="ws-top"><div class="ws-ring" id="wsRing"><svg width="118" height="118" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="f" id="wsF" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div class="c"><div><b id="wsT">15:00</b><br><small id="wsP">готов</small></div></div></div>
+<div style="text-align:right;margin-top:8px"><button class="btn-mini" id="wsHelpClose">Свернуть ▲</button></div></div><div class="ws-top"><div class="ws-ring" id="wsRing"><svg width="118" height="118" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="44" fill="none" stroke-width="7"/><circle class="f" id="wsF" cx="50" cy="50" r="44" fill="none" stroke-width="7" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><div class="c"><div><b id="wsT" style="display:none">15:00</b><div class="fc-host fc-ws" data-src="ws"></div><small id="wsP">готов</small></div></div></div>
 <div class="ws-info"><div class="ws-dots" id="wsDots"></div><div id="wsLine" style="color:#cbd5e1"></div><div id="wsHint" style="color:#94a3b8;margin-top:6px"></div></div></div>
 <div class="ws-move" id="wsMove"></div>
 <div class="ws-btns"><button class="btn btn-primary" id="wsStart">▶ Начать подход</button><button class="btn" id="wsPause" style="display:none">⏸ Пауза</button><button class="btn" id="wsStop" style="display:none">⏹ Остановить без штрафа</button><button class="btn" id="wsRet">↩ Растёкся? Вернуться на 5 минут</button><button class="btn" id="wsBrk">🏃 Перерыв на движение</button></div>
@@ -5880,9 +6257,9 @@ function render(){const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[i
  $('wsBase').innerHTML=`Проверка базы: ${[['sleep','😴 Сон'],['food','🍽 Еда и вода'],['move','🚶 Движение'],['light','☀️ Свет и воздух']].map(([k,t])=>`<button data-k="${k}" class="${b[k]?'on':''}">${t}</button>`).join('')}${hasB?` <span style="color:#94a3b8">→ рекомендую сегодня ${rec} подх.${rec!==w.target?' <button data-rec="'+rec+'">применить</button>':''}</span>`:''}`;
  $('wsLog').innerHTML=done.length?'Лента: '+done.map(x=>`${new Date(x.t).toTimeString().slice(0,5)} · ${x.min} мин${x.ret?' ↩':''}${x.micro?' · '+esc(x.micro):''}`).join('<br>'):'';
  paint()}
-function begin(o){const w=W();o=o||{};const len=o.ret?5:(w.mode==='box'?10:w.len);state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
+function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:(w.mode==='box'?10:w.len);state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
 function startSet(o){if(state.workRun)return;const w=W();if(w.ritualOn&&!(o&&o.ret)){const r=w.rituals.find(x=>x.id===w.startId&&x.kind==='start')||w.rituals.find(x=>x.kind==='start');if(r)return runRit(r,res=>begin(res));}begin(o)}
-function startBreak(){if(state.workRun)return;const w=W(),mv=(w.rituals.find(x=>x.kind==='move')||{steps:['Пройтись по комнате']}).steps;let t;for(let i=0;i<6;i++){t=mv[Math.floor(Math.random()*mv.length)];if(t!==lastMove||mv.length<2)break}lastMove=t;
+function startBreak(){if(state.workRun)return;try{stopTimer();fcSeq=null}catch(e){}const w=W(),mv=(w.rituals.find(x=>x.kind==='move')||{steps:['Пройтись по комнате']}).steps;let t;for(let i=0;i<6;i++){t=mv[Math.floor(Math.random()*mv.length)];if(t!==lastMove||mv.length<2)break}lastMove=t;
  state.workRun={phase:'break',end:Date.now()+w.brk*60000,total:w.brk*60,move:t,did:false};post=false;persist();playSound('rest');render()}
 function startReturn(){if(state.workRun)return;const r=W().rituals.find(x=>x.kind==='return');showToast('Ок, отвлёкся — бывает. 5 минут — и ты снова в игре 💪','#06b6d4');if(r)runRit(r,()=>begin({ret:true}));else begin({ret:true})}
 function notifyEnd(t,b){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b,tag:'rs-set'})}catch(e){}}
@@ -6493,7 +6870,7 @@ function refreshMinis(){
   const qt=Array.isArray(state.quickTasks)?state.quickTasks:[],qd=qt.filter(x=>x.done).length;
   set('mini_quick',`<div class="rl-m-h">⚡ Быстрые задачи<small>${qd}/${qt.length}</small></div><div class="rl-m-list">${qt.length?qt.map(t=>`<div class="rl-m-it ${t.done?'done':''}"><button class="rl-m-ck" type="button" onclick="toggleQuickTask('${t.id}')">${t.done?'✓':''}</button><span title="${esc(t.title)}">${esc(t.title)}</span><small>+${t.xp||0} XP</small></div>`).join(''):'<div class="rl-m-empty">Нет быстрых задач</div>'}</div>`);
   const tm=REG.mini_timer.el;
-  if(!tm.__init){tm.__init=1;tm.innerHTML=`<div class="rl-m-h">⏱ Таймер</div><div class="rl-m-time" data-t="d">--:--</div><div class="rl-m-sub" data-t="l"></div><div class="rl-m-btns"><button class="btn btn-primary" type="button" data-t="b" onclick="toggleTimer()">▶ Старт</button><button class="btn" type="button" onclick="addTimerSeconds(300)">+5</button><button class="btn" type="button" onclick="stopTimer()">⏹</button></div>`}
+  if(!tm.__init){tm.__init=1;tm.innerHTML=`<div class="rl-m-h">⏱ Таймер</div><div class="rl-m-time" data-t="d" style="display:none">--:--</div><div class="fc-host fc-mini"></div><div class="rl-m-sub" data-t="l"></div><div class="rl-m-btns"><button class="btn btn-primary" type="button" data-t="b" onclick="toggleTimer()">▶ Старт</button><button class="btn" type="button" onclick="addTimerSeconds(300)">+5</button><button class="btn" type="button" onclick="fcStop()">⏹</button><button class="btn" type="button" onclick="fcCycle()" title="Сменить стиль часов">🎨</button></div>`}
   tickTimer();
   if(typeof renderNotes==='function')renderNotes();
 }
@@ -6501,6 +6878,7 @@ function tickTimer(){
   const tm=REG.mini_timer&&REG.mini_timer.el;if(!tm||!tm.__init)return;
   const g=(s,v)=>{const e=tm.querySelector('[data-t="'+s+'"]');if(e&&e.textContent!==v)e.textContent=v};
   g('d',($('timerDisplay')||{}).textContent||'--:--');g('l',($('timerTaskLabel')||{}).textContent||'');g('b',($('timerMainBtn')||{}).textContent||'▶ Старт');
+  fcSync();
 }
 
 /* ===== Заметки-стикеры ===== */
