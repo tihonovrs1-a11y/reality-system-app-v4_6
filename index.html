@@ -440,6 +440,53 @@
   #zenPal .pg i { aspect-ratio: 1; border-radius: 8px; border: 2px solid rgba(255,255,255,.18); cursor: pointer; display: block; position: relative; overflow: hidden; }
   #zenPal .pg i:hover { transform: scale(1.12); }
   #zenPal .pg i.sel { border-color: #fff; }
+
+  /* goal editor rows */
+  .zs-erow { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+  .zs-esub { padding-left: 26px; }
+  .zs-edit { flex: 1; min-width: 0; background: rgba(255,255,255,.04); border: 1px solid transparent; border-radius: 6px; color: #e2e8f0; font: inherit; font-size: 14px; padding: 6px 8px; outline: none; }
+  .zs-esub .zs-edit { font-size: 13px; color: #cbd5e1; }
+  .zs-edit:focus { border-color: var(--accent-cyan, #06b6d4); background: rgba(6,182,212,.08); box-shadow: none; }
+  .zs-eb { display: inline-flex; flex-shrink: 0; opacity: 0; }
+  .zs-erow:hover .zs-eb, .zs-erow:focus-within .zs-eb { opacity: 1; }
+  @media (hover: none) { .zs-eb { opacity: .85; } }
+  .zs-eb button { background: none; border: 0; color: #94a3b8; cursor: pointer; padding: 3px 4px; font-size: 13px; }
+  .zs-eb button:hover { color: #fff; }
+  .zs-head button.on { color: var(--accent-cyan, #22d3ee); }
+  /* drawing / image sheets */
+  .zs.zs-draw { display: flex; flex-direction: column; }
+  .zs-dbody { position: relative; flex: 1; min-height: 200px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px dashed rgba(148,163,184,.25); overflow: hidden; }
+  .zs-dbody.has-img { min-height: 0; border: 0; background: none; }
+  .zs-dbody img { display: block; width: 100%; height: auto; border-radius: 8px; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+  .zs-dbody canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; touch-action: auto; }
+  .zs-draw.drawing .zs-dbody canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
+  .zs-dtools { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 2px 0 8px; }
+  .zs-dtools i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); cursor: pointer; display: inline-block; }
+  .zs-dtools i.sel { border-color: #fff; transform: scale(1.15); }
+  .zs-dtools b { width: 22px; height: 22px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; }
+  .zs-dtools b span { display: block; border-radius: 50%; background: #cbd5e1; }
+  .zs-dtools b.sel { border-color: #64748b; background: rgba(255,255,255,.08); }
+  .zs-dtools button { background: none; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 2px 7px; }
+  .zs-dtools button.sel { border-color: var(--accent-cyan, #22d3ee); color: #67e8f9; }
+  #zenBoard.zen-drop { outline: 3px dashed var(--accent-cyan, #06b6d4); outline-offset: -8px; }
+  .zs-addrow { background: none; border: 1px dashed #334155; border-radius: 8px; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 4px 10px; }
+  .zs-addrow:hover { color: #fff; border-color: #64748b; }
+
+  .zs-tag { flex-shrink: 0; font-size: 10px; font-weight: 700; letter-spacing: .03em; opacity: .55; white-space: nowrap; }
+  .sl-row:hover .zs-tag { opacity: .95; }
+  .zs-chip { flex-shrink: 0; background: rgba(255,255,255,.06); border: 1px solid #334155; border-radius: 6px; color: #cbd5e1; cursor: pointer; font-size: 10px; font-weight: 800; padding: 3px 5px; }
+  .zs-chip:hover { border-color: #64748b; color: #fff; }
+  .zs-bal { font-size: 11px; color: #64748b; padding: 0 4px; white-space: nowrap; }
+  .zs-ink { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: rgba(15,19,31,.92); border: 1px solid var(--accent-cyan, #06b6d4); border-radius: 12px; padding: 6px 10px; max-width: max-content; }
+  .zs-ink i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255,255,255,.3); cursor: pointer; display: inline-block; }
+  .zs-ink i.sel { border-color: #fff; transform: scale(1.15); }
+  .zs-ink b { width: 24px; height: 24px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; }
+  .zs-ink b span { display: block; border-radius: 50%; background: #cbd5e1; }
+  .zs-ink b.sel { border-color: #64748b; background: rgba(255,255,255,.08); }
+  .zs-ink button { background: none; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 3px 8px; }
+  .zs-ink button.sel { border-color: var(--accent-cyan, #22d3ee); color: #67e8f9; }
+  #zenInk { position: absolute; left: 0; top: 0; z-index: 100000; pointer-events: none; }
+  #zenInk.on { pointer-events: auto; touch-action: none; cursor: crosshair; }
   .zs-add { display: block; resize: none; overflow: hidden; width: 100%; background: transparent; border: 0; border-bottom: 1px dashed #334155; color: #e2e8f0; font: inherit; font-size: 13px; padding: 7px 2px; outline: none; }
   .zs-add:focus { border-bottom-color: var(--accent-cyan, #06b6d4); }
   body.zen-mode .snd, body.zen-mode #aiFab, body.zen-mode #aiCap, body.zen-mode #auroraCanvas, body.zen-mode #rlQuick, body.zen-mode #rlDock, body.zen-mode .rl-fw { display: none !important; }
@@ -1243,6 +1290,7 @@ html.rl-pcforce body{min-width:1280px}
     <div class="top-menu" id="topMenu" onclick="if(event.target.closest('button'))closeTopMenu()">
       <div class="tm-sec">
         <button class="btn" id="simpleBtn" onclick="toggleSimpleList()" title="Простой список: только цели с галочками, без карточек и лишних элементов">☑️ Список</button>
+        <button class="btn" onclick="openSync()" title="Синхронизация между устройствами">☁️ Синхронизация</button>
         <button class="btn" id="zenBtn" onclick="toggleZen()" title="Оставить на экране только быстрые задачи и миссии (Esc — выйти)">🧘 Только миссии</button>
       </div>
     </div>
@@ -1487,6 +1535,7 @@ html.rl-pcforce body{min-width:1280px}
                 placeholder="Быстрое дело на 5–15 минут..."
                 onkeydown="if(event.key==='Enter'){event.preventDefault();addQuickTask();}">
               <select id="quickTaskAttr" class="attr-select">
+                <option value="AUTO">✨ Авто</option>
                 <option value="PRO">PRO</option>
                 <option value="STR">STR</option>
                 <option value="INT">INT</option>
@@ -1812,6 +1861,7 @@ html.rl-pcforce body{min-width:1280px}
       <div>
         <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:4px;">Характеристика</label>
         <select id="editMissionAttr" class="attr-select" style="width:100%;">
+          <option value="AUTO">✨ Авто (определить по тексту)</option>
           <option value="PRO">PRO</option>
           <option value="STR">STR</option>
           <option value="INT">INT</option>
@@ -1980,6 +2030,8 @@ html.rl-pcforce body{min-width:1280px}
     zenPos: {},
     zenNotes: [],
     zenSets: false,
+    zenPosBackup: null,
+    zenInk: { strokes: [] },
     partialCompletions: {},
     earned: {},
     hookDoneToday: {},
@@ -2130,6 +2182,7 @@ html.rl-pcforce body{min-width:1280px}
     if (!Array.isArray(m.cats)) m.cats = [];
     if (!Array.isArray(m.catOrder)) m.catOrder = [];
     if (!Array.isArray(m.zenNotes)) m.zenNotes = [];
+    if (!m.zenInk || !Array.isArray(m.zenInk.strokes)) m.zenInk = { strokes: [] };
     ['catCollapsed', 'catHidden', 'zenPos'].forEach(k => { if (!m[k] || typeof m[k] !== 'object') m[k] = {}; });
     m.rewards = (m.rewards || []).map(r => ({ ...r, photo: r.photo || '', emoji: r.emoji || '🎁', boughtCount: r.boughtCount || 0 }));
     m.quests = (m.quests || []).map(q => ({ ...q, subtasks: Array.isArray(q.subtasks) ? q.subtasks : [] }));
@@ -2358,9 +2411,11 @@ html.rl-pcforce body{min-width:1280px}
     const inp = document.getElementById('quickTaskInput');
     const title = (inp.value || '').trim();
     if (!title) { showToast('Введите текст быстрой задачи', 'var(--accent-gold)'); return; }
-    const attr = document.getElementById('quickTaskAttr').value || 'PRO';
-    const xp = Math.max(5, parseInt(document.getElementById('quickTaskXp').value, 10) || 10);
-    state.quickTasks.unshift({ id: 'qt_' + Date.now(), title, attr, xp, done: false });
+    let attr = document.getElementById('quickTaskAttr').value || 'AUTO';
+    let xp = Math.max(5, parseInt(document.getElementById('quickTaskXp').value, 10) || 10);
+    let auto = false;
+    if (attr === 'AUTO') { const c = zenClassify(title, '', 0, 'quick'); attr = c.attr; if (xp === 10) xp = c.xp; auto = true; }
+    state.quickTasks.unshift({ id: 'qt_' + Date.now(), title, attr, xp, done: false, auto });
     inp.value = '';
     saveState();
     showToast(`⚡ Быстрая задача добавлена (+${xp} XP)`);
@@ -3109,8 +3164,8 @@ html.rl-pcforce body{min-width:1280px}
     fillCatSelect('');
     document.getElementById('editMissionSubtasks').value = '';
     document.getElementById('editMissionHook').value = '';
-    document.getElementById('editMissionAttr').value = 'PRO';
-    populateSkillSelect('PRO');
+    document.getElementById('editMissionAttr').value = 'AUTO';
+    populateSkillSelect('AUTO');
     document.getElementById('editMissionXp').value = 20;
     document.getElementById('editModalBackdrop').classList.add('open');
   }
@@ -3125,15 +3180,18 @@ html.rl-pcforce body{min-width:1280px}
     const name = document.getElementById('editMissionName').value.trim();
     const rawSubs = document.getElementById('editMissionSubtasks').value.trim();
     const hook = document.getElementById('editMissionHook').value.trim() || 'Сделать первый шаг за 3 минуты';
-    const attr = document.getElementById('editMissionAttr').value;
-    const skill = document.getElementById('editMissionSkill').value;
-    const xp = Math.max(5, parseInt(document.getElementById('editMissionXp').value, 10) || 15);
+    let attr = document.getElementById('editMissionAttr').value;
+    let skill = document.getElementById('editMissionSkill').value;
+    let xp = Math.max(5, parseInt(document.getElementById('editMissionXp').value, 10) || 15);
+    const xpIsDefault = String(document.getElementById('editMissionXp').value).trim() === '20';
     const cat = readCatValue();
     if (!name) { showToast('Введите название миссии', 'var(--accent-gold)'); return; }
     const parsedTitles = rawSubs ? rawSubs.split(';').map(s => s.trim()).filter(Boolean) : [];
 
+    let autoFlag = false;
+    if (attr === 'AUTO') { const c = zenClassify(name + ' ' + parsedTitles.join(' '), cat, parsedTitles.length, 'mission'); attr = c.attr; skill = c.skill; if (xpIsDefault) xp = c.xp; autoFlag = true; }
     if (editingTarget.type === 'new') {
-      state.quests.push({ id: 'q_' + Date.now(), group: cat, name, hook, xp, attr, skill, subtasks: makeSubtasks(parsedTitles) });
+      state.quests.push({ id: 'q_' + Date.now(), group: cat, name, hook, xp, attr, skill, auto: autoFlag, subtasks: makeSubtasks(parsedTitles) });
       if (state.focusMode) { state.focusMode = false; showToast('Миссия добавлена. Режим «Фокус» выключен, чтобы показать весь журнал.'); }
       else showToast('Миссия добавлена');
     } else {
@@ -3511,6 +3569,31 @@ html.rl-pcforce body{min-width:1280px}
   /* ---------- STICKER COLOR SCHEMES ---------- */
   const ZG = (a, ...c) => `linear-gradient(${a}deg, ${c.join(', ')})`;
   const ZEN_SCHEMES = [
+    ['🌑 Тёмные', [
+      ['k_obsidian', ZG(135, '#0b0b0f', '#1c1c28')], ['k_carbon', ZG(160, '#111827', '#1f2937')], ['k_ink', ZG(135, '#0f172a', '#1e293b', '#334155')], ['k_navy', ZG(135, '#0a1931', '#1b3a6b')],
+      ['k_deepsea', ZG(135, '#001e3c', '#0a4f66', '#0f766e')], ['k_abyss', ZG(160, '#000428', '#004e92')], ['k_noir', ZG(135, '#000000', '#434343')], ['k_wine', ZG(135, '#2b0a1a', '#7a1f3d')],
+      ['k_bordeaux', ZG(135, '#1a0510', '#5b1233', '#8a2d4f')], ['k_ember', ZG(135, '#1a0a05', '#7c2d12', '#c2410c')], ['k_moss', ZG(135, '#0b1d13', '#14532d', '#3f6212')], ['k_pine', ZG(135, '#071a16', '#0f4c3a')],
+      ['k_vnight', ZG(135, '#120a2a', '#3b1d6e', '#6d28d9')], ['k_eggplant', ZG(135, '#1a0b2e', '#4a1d5c')], ['k_steel', ZG(135, '#1c2833', '#3b4a5a')], ['k_graphite', ZG(180, '#15171c', '#2a2f3a')],
+      ['k_cocoa', ZG(135, '#1e120a', '#4a2c17')], ['k_blood', ZG(135, '#1a0000', '#7f1d1d')], ['k_cyber', ZG(135, '#0d0221', '#261447', '#0f4c81')], ['k_tealnight', ZG(135, '#021b1a', '#0b5e5a')],
+      ['k_sapphire', ZG(135, '#0b132b', '#1c2541', '#3a506b')], ['k_amethyst', ZG(135, '#1b1033', '#4c2a85')], ['k_twilight', ZG(160, '#0f0c29', '#302b63', '#24243e')], ['k_duskSea', ZG(135, '#141e30', '#35577d')],
+      ['k_nebula', ZG(135, '#0f0524', '#3d1e6d', '#8e2de2')], ['k_forestnight', ZG(160, '#03120b', '#0e3b27')], ['k_inkpurple', ZG(135, '#08000f', '#2a0845')], ['k_rustnight', ZG(135, '#150a08', '#52261a')],
+      ['k_oceanfloor', ZG(160, '#010b13', '#08415c')], ['k_slate', ZG(135, '#0e1116', '#262d3b', '#3d4a5f')]
+    ].map(a => ({ id: a[0], css: a[1], light: true }))],
+    ['🌌 Тёмные переливающиеся', [
+      ['x_aurora', ZG(120, '#020617', '#0f766e', '#4c1d95', '#020617'), 'flow'], ['x_ember', ZG(120, '#1a0505', '#7f1d1d', '#c2410c', '#1a0505'), 'flow'],
+      ['x_deepsea', ZG(120, '#001e3c', '#0e7490', '#1e3a8a', '#001e3c'), 'flow'], ['x_violet', ZG(120, '#0f0524', '#4c1d95', '#be185d', '#0f0524'), 'flow'],
+      ['x_toxic', ZG(120, '#021a0e', '#14532d', '#65a30d', '#021a0e'), 'flow'], ['x_cyber', ZG(120, '#0d0221', '#2b1055', '#0ea5e9', '#d946ef', '#0d0221'), 'flow'],
+      ['x_obsidian', ZG(120, '#09090b', '#27272a', '#3f3f46', '#09090b'), 'flow+shine'], ['x_magma', ZG(120, '#1c0a00', '#7c2d12', '#ea580c', '#1c0a00'), 'flow'],
+      ['x_ocean', ZG(120, '#020c1b', '#0c4a6e', '#0369a1', '#020c1b'), 'flow'], ['x_wine', ZG(120, '#1a0510', '#831843', '#6d28d9', '#1a0510'), 'flow'],
+      ['x_forest', ZG(120, '#052e16', '#166534', '#0f766e', '#052e16'), 'flow'], ['x_galaxy', ZG(120, '#030014', '#1e1b4b', '#6b21a8', '#0e7490', '#030014'), 'flow+shine'],
+      ['x_gold', ZG(120, '#0a0a0a', '#3a2a05', '#a16207', '#0a0a0a'), 'flow+shine'], ['x_royal', ZG(120, '#0b1026', '#1e3a8a', '#7c3aed', '#0b1026'), 'flow'],
+      ['x_steel', ZG(120, '#0f172a', '#334155', '#0e7490', '#0f172a'), 'flow'], ['x_rose', ZG(120, '#1a0a14', '#9d174d', '#4c1d95', '#1a0a14'), 'flow'],
+      ['x_emerald', ZG(120, '#022c22', '#047857', '#0e7490', '#022c22'), 'flow'], ['x_neon', ZG(120, '#0a0a1a', '#6d28d9', '#0ea5e9', '#10b981', '#0a0a1a'), 'flow'],
+      ['x_carbon', ZG(135, '#111111', '#2a2a2a', '#111111'), 'shine'], ['x_blackgold', ZG(135, '#0c0a05', '#2b2208', '#0c0a05'), 'shine'],
+      ['x_midnightsea', ZG(120, '#050b1f', '#0b3a5b', '#14b8a6', '#050b1f'), 'flow'], ['x_plasma', ZG(120, '#120022', '#5b21b6', '#db2777', '#f97316', '#120022'), 'flow'],
+      ['x_nightsky', ZG(120, '#050816', '#1d2b64', '#6a3093', '#050816'), 'flow+shine'], ['x_swamp', ZG(120, '#06130d', '#1c3d2a', '#4d7c0f', '#06130d'), 'flow'],
+      ['x_inferno', ZG(120, '#0f0000', '#7f1d1d', '#b45309', '#0f0000'), 'flow+shine'], ['x_arctic', ZG(120, '#06121f', '#164e63', '#475569', '#06121f'), 'flow']
+    ].map(a => ({ id: a[0], css: a[1], fx: a[2], light: true }))],
     ['Однотонные', [
       ['#fde68a'], ['#fbcfe8'], ['#bbf7d0'], ['#bfdbfe'], ['#fed7aa'], ['#ddd6fe'], ['#fecaca'], ['#e5e7eb'], ['#99f6e4'], ['#fef08a'], ['#c7d2fe'], ['#fda4af']].map(a => ({ id: a[0], css: a[0], solid: true }))],
     ['Мягкие градиенты', [
@@ -3553,9 +3636,10 @@ html.rl-pcforce body{min-width:1280px}
       ['a_cosmic', ZG(120, '#1a1a2e', '#16213e', '#7b2ff7', '#f107a3', '#1a1a2e'), 'flow+shine', true]
     ].map(a => ({ id: a[0], css: a[1], fx: a[2], light: !!a[3] }))]
   ];
+  { const ORD = ['🌑 Тёмные', '🌌 Тёмные переливающиеся', 'Насыщенные (светлый текст)', '✨ Переливающиеся', 'Мягкие градиенты', 'Однотонные']; ZEN_SCHEMES.sort((a, b) => ORD.indexOf(a[0]) - ORD.indexOf(b[0])); }
   const ZEN_SCHEME_MAP = {};
   ZEN_SCHEMES.forEach(g => g[1].forEach(x => { ZEN_SCHEME_MAP[x.id] = x; }));
-  function zenScheme(c) { return ZEN_SCHEME_MAP[c] || (/^#[0-9a-f]{3,8}$/i.test(c || '') ? { id: c, css: c, solid: true } : ZEN_SCHEME_MAP['#fde68a']); }
+  function zenScheme(c) { return ZEN_SCHEME_MAP[c] || (/^#[0-9a-f]{3,8}$/i.test(c || '') ? { id: c, css: c, solid: true } : ZEN_SCHEME_MAP['k_ink']); }
   function zenSwatchStyle(x) { return x.solid ? `background:${x.css}` : `background-image:${x.css}`; }
   function zenPalEl() {
     let el = document.getElementById('zenPal'); if (el) return el;
@@ -3602,6 +3686,8 @@ html.rl-pcforce body{min-width:1280px}
   function zenNoteTitle(inp) { const n = zenNoteById(inp.dataset.id); if (!n) return; n.title = inp.value.slice(0, 80); persist(); }
   function zenPaste(e) {
     e.preventDefault();
+    const fl = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => f.type.startsWith('image/'));
+    if (fl.length) { e.stopPropagation(); zenHandleFiles(fl, null); return; }
     const t = (e.clipboardData || window.clipboardData).getData('text/plain');
     document.execCommand('insertText', false, t);
   }
@@ -3609,7 +3695,7 @@ html.rl-pcforce body{min-width:1280px}
     const el = zenEnsure();
     const id = 'n' + Date.now() + Math.random().toString(36).slice(2, 4);
     const sticker = type === 'sticker';
-    state.zenNotes.push({ id, type: sticker ? 'sticker' : 'note', title: '', html: '', color: (() => { const all = ZEN_SCHEMES.flatMap(g => g[1]); return all[Math.floor(Math.random() * all.length)].id; })() });
+    state.zenNotes.push({ id, type: sticker ? 'sticker' : 'note', title: '', html: '', color: (() => { const all = ZEN_SCHEMES.filter(g => g[0].startsWith('🌑') || g[0].startsWith('🌌')).flatMap(g => g[1]); return all[Math.floor(Math.random() * all.length)].id; })() });
     const k = 'n:' + id, c = state.zenNotes.length % 6;
     zenFreeze();
     state.zenPos[k] = { x: Math.round(el.scrollLeft + 60 + c * 26), y: Math.round(el.scrollTop + 90 + c * 26), w: sticker ? 210 : 340, h: sticker ? 190 : 220 };
@@ -3617,12 +3703,13 @@ html.rl-pcforce body{min-width:1280px}
     setTimeout(() => { const e2 = document.querySelector(`#zenCanvas .zs-ed[data-id="${id}"]`); if (e2) e2.focus(); }, 30);
   }
   function zenDeleteNote(id) {
-    const go = () => { state.zenNotes = state.zenNotes.filter(n => n.id !== id); delete state.zenPos['n:' + id]; saveState(); };
+    const go = () => { state.zenNotes = state.zenNotes.filter(n => n.id !== id); delete state.zenPos['n:' + id]; delete zenMedia[id]; saveState(); };
     const n = zenNoteById(id);
-    if (n && (n.html || '').replace(/<[^>]*>/g, '').trim()) askConfirm('Удалить этот лист с текстом?', go, 'Удалить'); else go();
+    if (n && n.type === 'draw' ? (n.strokes.length || n.img) : (n && (n.html || '').replace(/<[^>]*>/g, '').trim())) askConfirm('Удалить этот лист с текстом?', go, 'Удалить'); else go();
   }
   function zenStickerColor(id, c) { const n = zenNoteById(id); if (!n) return; n.color = c; saveState(); const el = document.getElementById('zenPal'); if (el) el.querySelectorAll('i').forEach(i => i.classList.toggle('sel', i.dataset.c === c)); }
   function zenNoteSheet(n) {
+    if (n.type === 'draw') return zenDrawSheet(n);
     const k = 'n:' + n.id, pos = state.zenPos[k], col = !!state.catCollapsed[k];
     const sc = n.type === 'sticker' ? zenScheme(n.color) : null;
     const fx = sc && sc.fx ? sc.fx : '';
@@ -3703,7 +3790,10 @@ html.rl-pcforce body{min-width:1280px}
   window.addEventListener('load', () => { if (state.zenMode) { try { renderZen(); } catch (e) {} } });
 
   /* ---------- ZEN BOARD: free-floating sheets ---------- */
-  let zenZ = 10;
+  let zenZ = 10, zenForce = false, zenDirty = false, zenPendingFocus = null;
+  const zenEditing = new Set();
+  const zenEditable = a => !!(a && a.closest && a.closest('#zenBoard') && a.matches && a.matches('.zs-ed,.zs-title,.zs-edit,.zs-add'));
+  function zenSave() { zenForce = true; try { saveState(); } finally { zenForce = false; } }
   function zenEnsure() {
     let el = document.getElementById('zenBoard');
     if (el) return el;
@@ -3711,6 +3801,11 @@ html.rl-pcforce body{min-width:1280px}
     document.body.appendChild(el);
     el.addEventListener('pointerdown', zenPointerDown);
     el.addEventListener('pointerup', zenPointerUp);
+    el.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('zen-drop'); } });
+    el.addEventListener('dragleave', e => { if (e.target === el) el.classList.remove('zen-drop'); });
+    el.addEventListener('drop', e => { el.classList.remove('zen-drop'); if (!(e.dataTransfer.files || []).length) return; e.preventDefault(); const r = el.getBoundingClientRect(); zenHandleFiles([...e.dataTransfer.files], null, { x: Math.max(0, e.clientX - r.left + el.scrollLeft - 100), y: Math.max(0, e.clientY - r.top + el.scrollTop - 40) }); });
+    el.addEventListener('click', () => { zenForce = true; setTimeout(() => { zenForce = false; }, 0); }, true);
+    el.addEventListener('focusout', () => setTimeout(() => { if (zenDirty && !zenEditable(document.activeElement)) { zenDirty = false; renderZen(); } }, 60));
     return el;
   }
   function zenFreeze() {
@@ -3753,24 +3848,30 @@ html.rl-pcforce body{min-width:1280px}
     });
     if (changed) saveState();
   }
-  function zenResetLayout() { state.zenPos = {}; saveState(); }
+  function zenResetLayout() {
+    if (state.zenPosBackup) { state.zenPos = state.zenPosBackup.pos || {}; state.zenPosBackup = null; }
+    else { state.zenPosBackup = { pos: JSON.parse(JSON.stringify(state.zenPos)) }; state.zenPos = {}; }
+    saveState();
+  }
   function zenSplit(t) { return String(t || '').split(/[;\n\r]+/).map(x => x.trim()).filter(Boolean); }
   function zenGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
   function zenAddQuick(inp) {
     const items = zenSplit(inp.value); if (!items.length) return;
+    inp.value = ''; zenGrow(inp);
     const stamp = Date.now();
-    state.quickTasks.unshift(...items.map((title, i) => ({ id: 'qt_' + stamp + '_' + i, title: title.slice(0, 160), attr: 'PRO', xp: 10, done: false })));
-    saveState();
+    state.quickTasks.unshift(...items.map((title, i) => zenNewQt(title.slice(0, 160), stamp + '_' + i)));
+    zenSave();
     setTimeout(() => { const i = document.getElementById('zenQuickInput'); if (i) i.focus(); }, 0);
   }
   function zenAddGoal(inp) {
     const items = zenSplit(inp.value); if (!items.length) return;
+    inp.value = ''; zenGrow(inp);
     const sh = inp.closest('.zs'), g = sh.dataset.key;
     if (g === '__quick') { zenAddQuick(inp); return; }
     const stamp = Date.now();
-    items.forEach((name, i) => state.quests.push({ id: 'q_' + stamp + '_' + i + Math.random().toString(36).slice(2, 5), group: g, name: name.slice(0, 120), hook: 'Сделать первый шаг за 3 минуты', xp: 10, attr: 'PRO', skill: SKILL_CATALOG.PRO[0], subtasks: [] }));
+    items.forEach((name) => state.quests.push(zenNewQuest(g, name.slice(0, 120))));
     if (items.length > 1) showToast('Добавлено целей: ' + items.length);
-    saveState();
+    zenSave();
     setTimeout(() => { const el = [...document.querySelectorAll('#zenCanvas .zs')].find(x => x.dataset.key === g); const i = el && el.querySelector('.zs-add'); if (i) i.focus(); }, 0);
   }
   function zenDeleteSheet(k) {
@@ -3778,12 +3879,499 @@ html.rl-pcforce body{min-width:1280px}
     state.cats = (state.cats || []).filter(c => c !== k); state.catOrder = (state.catOrder || []).filter(c => c !== k);
     delete state.catCollapsed[k]; delete state.catHidden[k]; delete state.zenPos[k]; saveState();
   }
+
+  /* ---------- GOAL EDITOR (inside a sheet) ---------- */
+  function zenToggleEdit(key) {
+    if (zenEditing.has(key)) {
+      zenEditing.delete(key);
+      // drop rows left empty
+      if (key === '__quick') state.quickTasks = state.quickTasks.filter(t => (t.title || '').trim());
+      else state.quests = state.quests.filter(q => q.group !== key || (q.name || '').trim() || (q.subtasks || []).some(x => (x.title || '').trim()));
+      state.quests.forEach(q => { if (q.group === key && Array.isArray(q.subtasks)) { const n = q.subtasks.length; q.subtasks = q.subtasks.filter(x => (x.title || '').trim()); if (n !== q.subtasks.length) { normalizeCompletion(q); syncQuestXp(q); } } });
+    } else zenEditing.add(key);
+    saveState();
+    if (zenEditing.has(key)) setTimeout(() => { const sh = [...document.querySelectorAll('#zenCanvas .zs')].find(x => x.dataset.key === key); const i = sh && sh.querySelector('.zs-edit'); if (i) i.focus(); }, 30);
+  }
+  function zenNewQuest(group, name, like) {
+    const c = zenClassify(name || '', group, 0, 'mission');
+    return { id: 'q_' + Date.now() + Math.random().toString(36).slice(2, 6), group, name: name || '', hook: 'Сделать первый шаг за 3 минуты', xp: c.xp, attr: c.attr, skill: c.skill, auto: true, subtasks: [] };
+  }
+  function zenNewQt(title, idPart) {
+    const c = zenClassify(title || '', '', 0, 'quick');
+    return { id: 'qt_' + (idPart || Date.now() + Math.random().toString(36).slice(2, 5)), title: title || '', attr: c.attr, xp: c.xp, done: false, auto: true };
+  }
+  function zenNewSub(title) { return { id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), title: title || '', done: false }; }
+  function zenEditInput(inp) {
+    if (inp.dataset.qt) { const t = state.quickTasks.find(x => x.id === inp.dataset.qt); if (t) t.title = inp.value.slice(0, 160); }
+    else { const q = state.quests.find(x => x.id === inp.dataset.q); if (!q) return; if (inp.dataset.s) { const st = (q.subtasks || []).find(x => x.id === inp.dataset.s); if (st) st.title = inp.value.slice(0, 160); } else q.name = inp.value.slice(0, 120); }
+    persist();
+  }
+  function zenInsertAfter(id, group) {
+    let idx, g = group;
+    if (id) { idx = state.quests.findIndex(x => x.id === id); if (idx < 0) return; g = state.quests[idx].group; }
+    else { idx = -1; state.quests.forEach((x, i) => { if (x.group === g) idx = i; }); }
+    const nq = zenNewQuest(g, '', id ? state.quests[idx] : null);
+    state.quests.splice(idx + 1, 0, nq);
+    zenPendingFocus = { q: nq.id }; zenSave();
+  }
+  function zenAddSub(id) {
+    const q = state.quests.find(x => x.id === id); if (!q) return;
+    if (!Array.isArray(q.subtasks)) q.subtasks = [];
+    const st = zenNewSub(''); q.subtasks.push(st);
+    zenPendingFocus = { q: id, s: st.id }; zenSave();
+  }
+  function zenInsertSub(qid, sid) {
+    const q = state.quests.find(x => x.id === qid); if (!q) return;
+    const i = q.subtasks.findIndex(x => x.id === sid), st = zenNewSub('');
+    q.subtasks.splice(i + 1, 0, st);
+    zenPendingFocus = { q: qid, s: st.id }; zenSave();
+  }
+  function zenMoveQ(id, dir) {
+    const i = state.quests.findIndex(x => x.id === id); if (i < 0) return;
+    const g = state.quests[i].group; let j = i + dir;
+    while (j >= 0 && j < state.quests.length && state.quests[j].group !== g) j += dir;
+    if (j < 0 || j >= state.quests.length) return;
+    [state.quests[i], state.quests[j]] = [state.quests[j], state.quests[i]];
+    zenPendingFocus = { q: id }; zenSave();
+  }
+  function zenInsertQt(id) {
+    const nt = zenNewQt('');
+    const i = id ? state.quickTasks.findIndex(x => x.id === id) : state.quickTasks.length - 1;
+    state.quickTasks.splice(i + 1, 0, nt);
+    zenPendingFocus = { qt: nt.id }; zenSave();
+  }
+  function zenMoveQt(id, dir) {
+    const a = state.quickTasks, i = a.findIndex(x => x.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= a.length) return;
+    [a[i], a[j]] = [a[j], a[i]]; zenPendingFocus = { qt: id }; zenSave();
+  }
+  function zenEditKey(e, inp) {
+    const d = inp.dataset;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (d.qt) zenInsertQt(d.qt); else if (d.s) zenInsertSub(d.q, d.s); else zenInsertAfter(d.q);
+    } else if (e.key === 'Backspace' && !inp.value) {
+      e.preventDefault();
+      const all = [...inp.closest('.zs').querySelectorAll('.zs-edit')], i = all.indexOf(inp), prev = all[i - 1];
+      if (prev) zenPendingFocus = prev.dataset.qt ? { qt: prev.dataset.qt } : { q: prev.dataset.q, s: prev.dataset.s };
+      if (d.qt) { state.quickTasks = state.quickTasks.filter(x => x.id !== d.qt); zenSave(); }
+      else if (d.s) { const q = state.quests.find(x => x.id === d.q); if (q) { q.subtasks = q.subtasks.filter(x => x.id !== d.s); normalizeCompletion(q); syncQuestXp(q); } zenSave(); }
+      else { const q = state.quests.find(x => x.id === d.q); if (q && !(q.subtasks || []).length) { state.quests = state.quests.filter(x => x.id !== d.q); zenSave(); } }
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const all = [...inp.closest('.zs').querySelectorAll('.zs-edit')], n = all[all.indexOf(inp) + (e.key === 'ArrowUp' ? -1 : 1)];
+      if (n) n.focus();
+    }
+  }
+  function zenEditPaste(e, inp) {
+    const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    const parts = zenSplit(t); if (parts.length < 2) return;
+    e.preventDefault();
+    const d = inp.dataset, a = inp.selectionStart, b = inp.selectionEnd;
+    const head = inp.value.slice(0, a) + parts[0] + inp.value.slice(b);
+    let last = null;
+    if (d.qt) {
+      const i = state.quickTasks.findIndex(x => x.id === d.qt); state.quickTasks[i].title = head;
+      const add = parts.slice(1).map((title, k) => zenNewQt(title.slice(0, 160), Date.now() + '_' + k));
+      state.quickTasks.splice(i + 1, 0, ...add); last = { qt: add[add.length - 1].id };
+    } else if (d.s) {
+      const q = state.quests.find(x => x.id === d.q), i = q.subtasks.findIndex(x => x.id === d.s); q.subtasks[i].title = head;
+      const add = parts.slice(1).map(zenNewSub); q.subtasks.splice(i + 1, 0, ...add); last = { q: d.q, s: add[add.length - 1].id };
+    } else {
+      const i = state.quests.findIndex(x => x.id === d.q), q = state.quests[i]; q.name = head.slice(0, 120);
+      const add = parts.slice(1).map(n => zenNewQuest(q.group, n.slice(0, 120), q)); state.quests.splice(i + 1, 0, ...add); last = { q: add[add.length - 1].id };
+    }
+    showToast('Добавлено целей: ' + (parts.length - 1)); zenPendingFocus = last; zenSave();
+  }
+
+  /* ---------- IMAGES & DRAWING ---------- */
+  const ZEN_PEN = ['#f8fafc', '#f87171', '#fbbf24', '#4ade80', '#22d3ee', '#a78bfa', '#f472b6', '#0f172a'];
+  const ZEN_SIZES = [2, 5, 10];
+  const zenDrawUI = {}, zenMedia = {};
+  function zenUI(id) { return zenDrawUI[id] || (zenDrawUI[id] = { on: false, color: ZEN_PEN[0], size: 5, erase: false }); }
+  function zenRenderNow() { zenForce = true; try { renderZen(); } finally { zenForce = false; } }
+  function zenNotePlace(sticker, w, h, at) {
+    const el = zenEnsure(), c = state.zenNotes.length % 6;
+    return { x: Math.round(at ? at.x : el.scrollLeft + 60 + c * 26), y: Math.round(at ? at.y : el.scrollTop + 90 + c * 26), w, h };
+  }
+  function zenAddDraw(img, at) {
+    const id = 'n' + Date.now() + Math.random().toString(36).slice(2, 4);
+    state.zenNotes.push({ id, type: 'draw', title: '', img: img || null, strokes: [] });
+    zenFreeze();
+    const pl = zenNotePlace(false, img ? 420 : 380, img ? 0 : 300, at); if (!pl.h) delete pl.h;
+    state.zenPos['n:' + id] = pl;
+    zenUI(id).on = !img;
+    zenSave();
+    return id;
+  }
+  function zenImgBytes() { return state.zenNotes.reduce((a, n) => a + (n.img ? n.img.length : 0), 0); }
+  async function zenCompress(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      let dim = 1100, q = 0.78, out = '';
+      for (let k = 0; k < 6; k++) {
+        const sc = Math.min(1, dim / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 380000) break;
+        dim = Math.round(dim * 0.8); q = Math.max(0.5, q - 0.06);
+      }
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  let zenImgTarget = null;
+  function zenPickImg(id) {
+    zenImgTarget = id;
+    let f = document.getElementById('zenFile');
+    if (!f) {
+      f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.multiple = true; f.id = 'zenFile'; f.style.display = 'none';
+      f.addEventListener('change', () => { const files = [...f.files]; f.value = ''; zenHandleFiles(files, zenImgTarget); });
+      document.body.appendChild(f);
+    }
+    f.click();
+  }
+  async function zenHandleFiles(files, targetId, at) {
+    const imgs = files.filter(x => x.type && x.type.startsWith('image/')); if (!imgs.length) return;
+    let n = 0;
+    for (const file of imgs) {
+      try {
+        const data = await zenCompress(file);
+        if (targetId && n === 0) { const nt = zenNoteById(targetId); if (nt) { nt.img = data; delete zenMedia[targetId]; zenSave(); n++; continue; } }
+        zenAddDraw(data, at ? { x: at.x + n * 28, y: at.y + n * 28 } : null); n++;
+      } catch (e) { showToast('Не удалось прочитать картинку', 'var(--accent-red)'); }
+    }
+    if (zenImgBytes() > 2500000) showToast('⚠️ Картинок много: память браузера около 5 МБ. Лучше удалить лишние.', 'var(--accent-gold, #f59e0b)');
+  }
+  function zenDrawToggle(id) { zenUI(id).on = !zenUI(id).on; zenRenderNow(); }
+  function zenDrawSet(id, k, v) { const u = zenUI(id); u[k] = v; if (k === 'erase' && !v) { /* keep */ } zenRenderNow(); }
+  function zenDrawUndo(id) { const n = zenNoteById(id); if (n && n.strokes.length) { n.strokes.pop(); persist(); zenRedraw(id); } }
+  function zenDrawClear(id) { const n = zenNoteById(id); if (!n || !n.strokes.length) return; askConfirm('Стереть весь рисунок на этом листе?', () => { n.strokes = []; zenSave(); }, 'Стереть'); }
+  function zenDrawRmImg(id) { const n = zenNoteById(id); if (!n) return; n.img = null; delete zenMedia[id]; zenSave(); }
+  function zenRedraw(id) {
+    const m = zenMedia[id], n = zenNoteById(id); if (!m || !n) return;
+    const cv = m.cv, w = m.body.clientWidth, h = m.body.clientHeight; if (w < 2 || h < 2) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    const all = m.live ? n.strokes.concat([m.live]) : n.strokes;
+    all.forEach(st => {
+      const pts = st.p; if (!pts.length) return;
+      x.globalCompositeOperation = st.e ? 'destination-out' : 'source-over';
+      x.strokeStyle = st.c; x.fillStyle = st.c; x.lineWidth = st.w * w;
+      if (pts.length === 1) { x.beginPath(); x.arc(pts[0][0] * w, pts[0][1] * w, st.w * w / 2, 0, 6.2832); x.fill(); return; }
+      x.beginPath(); x.moveTo(pts[0][0] * w, pts[0][1] * w);
+      for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; x.quadraticCurveTo(pts[i][0] * w, pts[i][1] * w, mx * w, my * w); }
+      const l = pts[pts.length - 1]; x.lineTo(l[0] * w, l[1] * w); x.stroke();
+    });
+    x.globalCompositeOperation = 'source-over';
+  }
+  function zenMediaEl(n) {
+    let m = zenMedia[n.id];
+    if (m && m.src !== (n.img || '')) { delete zenMedia[n.id]; m = null; }
+    if (m) return m;
+    const body = document.createElement('div'); body.className = 'zs-dbody' + (n.img ? ' has-img' : '');
+    if (n.img) { const im = document.createElement('img'); im.src = n.img; im.alt = ''; im.draggable = false; body.appendChild(im); }
+    const cv = document.createElement('canvas'); cv.className = 'zs-cv'; body.appendChild(cv);
+    m = zenMedia[n.id] = { body, cv, src: n.img || '', live: null };
+    new ResizeObserver(() => zenRedraw(n.id)).observe(body);
+    cv.addEventListener('pointerdown', e => {
+      const u = zenUI(n.id); if (!u.on) return;
+      e.preventDefault(); cv.setPointerCapture(e.pointerId);
+      const w = body.clientWidth, r = cv.getBoundingClientRect();
+      const pt = ev => [(ev.clientX - r.left) / w, (ev.clientY - r.top) / w];
+      m.live = { c: u.color, w: (u.erase ? u.size * 3 : u.size) / w, e: u.erase ? 1 : 0, p: [pt(e)] };
+      const mv = ev => { const q = pt(ev), l = m.live.p[m.live.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) * w < 1.2) return; m.live.p.push(q); zenRedraw(n.id); };
+      const up = () => {
+        cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
+        const nn = zenNoteById(n.id);
+        if (nn && m.live) { m.live.p = m.live.p.map(a => [Math.round(a[0] * 10000) / 10000, Math.round(a[1] * 10000) / 10000]); nn.strokes.push(m.live); persist(); }
+        m.live = null; zenRedraw(n.id);
+      };
+      cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      zenRedraw(n.id);
+    });
+    return m;
+  }
+  function zenDrawSheet(n) {
+    const k = 'n:' + n.id, pos = state.zenPos[k], col = !!state.catCollapsed[k], u = zenUI(n.id);
+    const st = pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 380}px;${pos.h && !col ? `height:${pos.h}px;` : ''}` : '';
+    const tools = u.on && !col ? `<div class="zs-dtools">
+      ${ZEN_PEN.map(c => `<i class="${!u.erase && u.color === c ? 'sel' : ''}" style="background:${c}" onclick="zenDrawSet('${n.id}','color','${c}');zenDrawSet('${n.id}','erase',false)"></i>`).join('')}
+      ${ZEN_SIZES.map(z => `<b class="${u.size === z ? 'sel' : ''}" onclick="zenDrawSet('${n.id}','size',${z})" title="Толщина"><span style="width:${z + 3}px;height:${z + 3}px"></span></b>`).join('')}
+      <button type="button" class="${u.erase ? 'sel' : ''}" onclick="zenDrawSet('${n.id}','erase',${!u.erase})" title="Ластик">🧽</button>
+      <button type="button" onclick="zenDrawUndo('${n.id}')" title="Отменить штрих">↶</button>
+      <button type="button" onclick="zenDrawClear('${n.id}')" title="Стереть всё">🧹</button>
+      ${n.img ? `<button type="button" onclick="zenDrawRmImg('${n.id}')" title="Убрать картинку">🖼✕</button>` : ''}</div>` : '';
+    return `<div class="zs zs-draw${u.on ? ' drawing' : ''}${col ? ' zs-collapsed' : ''}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
+      <input class="zs-title" data-id="${n.id}" value="${esc(n.title || '')}" placeholder="${n.img ? '🖼 Картинка' : '✏️ Рисунок'}" oninput="zenNoteTitle(this)">
+      <button type="button" class="${u.on ? 'on' : ''}" onclick="zenDrawToggle('${n.id}')" title="Рисовать">✏️</button>
+      <button type="button" onclick="zenPickImg('${n.id}')" title="${n.img ? 'Заменить картинку' : 'Добавить картинку'}">🖼</button>
+      <button type="button" onclick="zenToggleSheet('${k}')" title="Свернуть / развернуть">${col ? '▸' : '▾'}</button>
+      <button type="button" onclick="zenDeleteNote('${n.id}')" title="Удалить лист">🗑</button></div>${tools}${col ? '' : `<div class="zs-mph" data-id="${n.id}"></div>`}</div>`;
+  }
+  function zenMountMedia(el) {
+    el.querySelectorAll('.zs-mph').forEach(ph => {
+      const n = zenNoteById(ph.dataset.id); if (!n) return;
+      const m = zenMediaEl(n); ph.replaceWith(m.body);
+      requestAnimationFrame(() => zenRedraw(n.id));
+    });
+  }
+  document.addEventListener('paste', e => {
+    if (!state.zenMode) return;
+    const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
+    e.preventDefault(); zenHandleFiles(files, null);
+  });
+
+  /* ---------- AUTO SPHERE + XP ---------- */
+  const ZA = (attr, skill, w, stems) => ({ attr, skill, w, re: new RegExp('(?:^|[^а-яa-z0-9])(?:' + stems.join('|') + ')') });
+  const AUTO_RULES = [
+    ZA('STR', 'Энергия и тонус', 2, ['зарядк', 'стакан', 'сода', 'содов', 'душ', 'контрастн', 'размя', 'размин', 'витамин', 'завтрак', 'обливан', 'закалк', 'йог', 'вода', 'воды', 'воду']),
+    ZA('STR', 'Выносливость', 2.5, ['тренир', 'бег', 'пробеж', 'присед', 'отжим', 'планк', 'спорт', 'зал', 'кардио', 'турник', 'подтяг', 'шаги', 'шагов', 'велосип', 'плаван', 'кросс', 'пресс', 'прогулк', 'ходьб']),
+    ZA('STR', 'Режим и восстановление', 2, ['сон', 'спать', 'лечь', 'отбой', 'режим', 'отдых', 'пауза', 'перерыв', 'растяжк', 'массаж', 'восстанов', 'расслаб', 'ужин', 'обед', 'питани', 'еда', 'прием пищи']),
+    ZA('STR', 'Режим и восстановление', 3, ['встал', 'подъем', 'просну', 'проснул']),
+    ZA('INT', 'Концентрация', 2, ['концентрац', 'сосредоточ', 'фокус', 'помодор', 'глубок', 'без телефон', 'отвлекающ', 'вкладк', 'тишин', 'учеб', 'учить', 'изуч', 'курс', 'книг', 'читать', 'чтени', 'прочита', 'конспект', 'урок']),
+    ZA('INT', 'Управление состоянием', 2, ['дыхан', 'медит', 'эмоци', 'тревог', 'спокой', 'настроен', 'дневник', 'журнал', 'благодарн', 'ритуал', 'стресс', 'выдох', 'самочувств', 'рефлекс', 'осознан', 'мысл']),
+    ZA('INT', 'Стратегия и фокус', 2, ['план', 'стратег', 'приоритет', 'обзор', 'ревью', 'анализ', 'итог', 'бюджет', 'финанс', 'разобрать', 'разбор', 'порядок', 'убрат', 'уборк', 'организ', 'расписан', 'задач', 'цел[ьиюе]', 'метрик', 'отчет', 'ретро', 'проект', 'договор', 'переговор', 'клиент', 'письм', 'почт', 'счет', 'налог']),
+    ZA('CHA', 'Голос и дикция', 3, ['диктофон', 'озвуч', 'голос', 'дикци', 'вслух', 'в слух', 'слух', 'скороговор', 'артикуляц', 'распев', 'интонац', 'начитк', 'начитать', 'проговор']),
+    ZA('CHA', 'Подача и харизма', 2.5, ['подач', 'харизм', 'выступл', 'презентац', 'зеркал', 'мимик', 'жест', 'репетиц', 'питч', 'речь', 'уверенн', 'самопрезент', 'обратная связь']),
+    ZA('CHA', 'Публичные эфиры', 3, ['эфир', 'стрим', 'лайв', 'live', 'вебинар', 'подкаст', 'интервью', 'tiktok', 'тикток', 'созвон', 'прямой', 'трансляц', 'благотворит', 'лекци', 'мастер-класс', 'мастер класс']),
+    ZA('PRO', 'Драматургия', 3, ['драматург', 'структур', 'арк[аиу]', 'конфликт', 'персонаж', 'сюжет', 'завязк', 'кульминац', 'сцена', 'сцены', 'сцену', 'герой', 'логлайн', 'синопсис']),
+    ZA('PRO', 'Написание сценариев', 2.5, ['сценар', 'черновик', 'написать', 'напиши', 'текст', 'диалог', 'статью', 'пост', 'скрипт', 'хук', 'заголовок', 'копирайт', 'редакт', 'правк', 'вычитк']),
+    ZA('PRO', 'Сторителлинг', 2.5, ['сториттел', 'истори', 'кейс', 'метафор', 'идею', 'идея', 'идеи', 'крючок', 'рассказ', 'сторис', 'нарратив', 'легенд']),
+    ZA('PRO', 'Съёмка', 3, ['съем', 'снять', 'снимат', 'отснят', 'кадр', 'камер', 'свет', 'штатив', 'фото', 'фотосесс', 'локаци', 'реквизит', 'оператор']),
+    ZA('PRO', 'Монтаж', 3, ['монтаж', 'смонтир', 'обложк', 'цветокор', 'субтитр', 'склей', 'дорожк', 'звук', 'тайминг', 'экспорт', 'рендер', 'нарезк', 'эффект']),
+    ZA('PRO', 'YouTube', 2.5, ['youtube', 'ютуб', 'канал', 'ролик', 'seo', 'тайтл', 'превью', 'публикац', 'выложить', 'загрузить', 'аналитик']),
+    ZA('PRO', 'Reels', 3, ['reels', 'рилс', 'рилз', 'shorts', 'шортс', 'инстаграм', 'instagram', 'вертикальн'])
+  ];
+  const AUTO_ATTRS = ['STR', 'INT', 'CHA', 'PRO'];
+  function zenShares() {
+    const a = state.attrs || {}, t = AUTO_ATTRS.reduce((x, k) => x + (a[k] || 0), 0);
+    const sh = {}; AUTO_ATTRS.forEach(k => { sh[k] = t < 50 ? 0.25 : (a[k] || 0) / t; }); return sh;
+  }
+  function zenBalanceText() { const sh = zenShares(); return AUTO_ATTRS.map(k => `${k} ${Math.round(sh[k] * 100)}%`).join(' · '); }
+  function zenClassify(text, group, subCount, kind) {
+    const t = String(text || '').toLowerCase().replace(/ё/g, 'е');
+    const g = String(group || '').toLowerCase().replace(/ё/g, 'е');
+    const skillScore = {}, attrScore = { STR: 0, INT: 0, CHA: 0, PRO: 0 };
+    AUTO_RULES.forEach(r => { if (r.re.test(t)) { skillScore[r.skill] = (skillScore[r.skill] || 0) + r.w; attrScore[r.attr] += r.w; } });
+    const hint = (attr, skill, w) => { skillScore[skill] = (skillScore[skill] || 0) + w; attrScore[attr] += w; };
+    if (/ритуал|бафф/.test(g)) { hint('STR', 'Энергия и тонус', 0.5); hint('INT', 'Управление состоянием', 0.5); }
+    if (/reels|рилс/.test(g)) hint('PRO', 'Reels', 1);
+    if (/эфир|tiktok|тикток/.test(g)) hint('CHA', 'Публичные эфиры', 1);
+    const sh = zenShares();
+    const order = AUTO_ATTRS.slice().sort((a, b) => attrScore[b] - attrScore[a] || sh[a] - sh[b]);
+    let attr = order[0], conf = attrScore[attr] >= 2;
+    if (attrScore[attr] === 0) {
+      attr = sh.INT < 0.35 ? 'INT' : AUTO_ATTRS.slice().sort((a, b) => sh[a] - sh[b])[0];
+      conf = false;
+    } else if (sh[attr] > 0.4 && order[1] && attrScore[order[1]] >= attrScore[attr] * 0.6 && attrScore[order[1]] > 0) {
+      attr = order[1]; // не качаем и без того перекачанную сферу, если есть почти равный вариант
+    }
+    const list = SKILL_CATALOG[attr];
+    let skill = list.slice().sort((a, b) => (skillScore[b] || 0) - (skillScore[a] || 0))[0];
+    if (!(skillScore[skill] > 0)) skill = attr === 'INT' && attrScore[attr] === 0 ? 'Стратегия и фокус' : list[0];
+    return { attr, skill, xp: zenEstimateXp(t, subCount || 0, kind), conf };
+  }
+  function zenEstimateXp(t, subCount, kind) {
+    let xp = 10, timed = false, m;
+    if (/(стакан|сода|содов|вода|воду|воды|зарядк|душ|дыхан|умыть|встал|витамин|растяжк)/.test(t)) xp = 5;
+    if ((m = t.match(/(\d+)\s*мин/))) { xp = Math.max(5, Math.min(25, 5 + Math.round(+m[1] / 3))); timed = true; }
+    if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:час|ч\b)/))) { xp = Math.min(40, 20 + Math.round((parseFloat(m[1].replace(',', '.')) - 1) * 10)); timed = true; }
+    if (!timed && /(монтаж|смонтир|съем|снять|сценар|запис|эфир|стрим|презентац|тренировк|проект|анализ|черновик|выложить|публикац|написать)/.test(t)) xp += 8;
+    if (/(большое|полный|весь|целиком|финальн)/.test(t)) xp += 5;
+    if (t.trim().split(/\s+/).length > 6) xp += 2;
+    xp += Math.min(10, (subCount || 0) * 2);
+    xp = Math.max(5, Math.min(40, Math.round(xp / 5) * 5));
+    if (kind === 'quick') xp = Math.max(5, Math.min(15, Math.round(xp * 0.6 / 5) * 5));
+    return xp;
+  }
+  const ZEN_ATTR_COL = { STR: '#f87171', INT: '#60a5fa', CHA: '#e879f9', PRO: '#fbbf24' };
+  function zenTag(o) { const a = o.attr || 'PRO'; return `<span class="zs-tag" style="color:${ZEN_ATTR_COL[a] || '#94a3b8'}" title="Сфера ${a} · ${o.xp} XP">${a}·${o.xp}</span>`; }
+  function zenChips(o, isQt) {
+    const id = o.id, a = o.attr || 'PRO';
+    return `<button type="button" class="zs-chip" style="color:${ZEN_ATTR_COL[a] || '#94a3b8'}" onclick="zenCycleAttr('${id}',${isQt})" title="Сфера: нажмите, чтобы сменить вручную">${a}</button><button type="button" class="zs-chip" onclick="zenCycleXp('${id}',${isQt})" title="Очки: нажмите, чтобы сменить">${o.xp}</button>`;
+  }
+  // меняет сферу/навык/очки у цели, корректно перенося уже заработанные очки
+  function zenSetClass(o, isQt, attr, skill, xp) {
+    if (isQt) {
+      const oldSkill = SKILL_CATALOG[o.attr]?.[0] || 'Стратегия и фокус', newSkill = SKILL_CATALOG[attr]?.[0] || 'Стратегия и фокус';
+      if (o.done) applyDelta(o.attr, oldSkill, -o.xp);
+      o.attr = attr; o.xp = xp;
+      if (o.done) applyDelta(o.attr, newSkill, o.xp);
+    } else {
+      const had = state.earned[o.id] || 0;
+      if (had) revertQuestEarned(o);
+      o.attr = attr; o.skill = skill || SKILL_CATALOG[attr][0]; o.xp = xp;
+      if (had) syncQuestXp(o);
+    }
+  }
+  function zenFindGoal(id, isQt) { return isQt ? state.quickTasks.find(x => x.id === id) : state.quests.find(x => x.id === id); }
+  function zenCycleAttr(id, isQt) {
+    const o = zenFindGoal(id, isQt); if (!o) return;
+    const na = AUTO_ATTRS[(AUTO_ATTRS.indexOf(o.attr || 'PRO') + 1) % 4];
+    zenSetClass(o, isQt, na, SKILL_CATALOG[na][0], o.xp); o.auto = false; zenPendingFocus = isQt ? { qt: id } : { q: id }; zenSave();
+  }
+  function zenCycleXp(id, isQt) {
+    const o = zenFindGoal(id, isQt); if (!o) return;
+    const L = [5, 10, 15, 20, 25, 30, 40], nx = L.find(v => v > o.xp) || L[0];
+    zenSetClass(o, isQt, o.attr || 'PRO', o.skill, nx); o.auto = false; zenPendingFocus = isQt ? { qt: id } : { q: id }; zenSave();
+  }
+  function zenEditCommit(inp) {
+    const d = inp.dataset; if (d.s) return;
+    const isQt = !!d.qt, o = zenFindGoal(isQt ? d.qt : d.q, isQt); if (!o || o.auto === false) return;
+    const text = isQt ? o.title : o.name; if (!(text || '').trim()) return;
+    const subs = isQt ? 0 : (o.subtasks || []).length;
+    const c = zenClassify(isQt ? text : text + ' ' + (o.subtasks || []).map(x => x.title).join(' '), o.group, subs, isQt ? 'quick' : 'mission');
+    if (c.attr !== o.attr || c.xp !== o.xp || (!isQt && c.skill !== o.skill)) { zenSetClass(o, isQt, c.attr, c.skill, c.xp); o.auto = true; zenSave(); }
+  }
+  function zenAutoAll() {
+    const changes = [];
+    state.quests.forEach(q => {
+      if (q.auto === false) return;
+      if (!(q.auto === true || (q.attr === 'PRO' && q.hook === 'Сделать первый шаг за 3 минуты'))) return;
+      const c = zenClassify((q.name || '') + ' ' + (q.subtasks || []).map(x => x.title).join(' '), q.group, (q.subtasks || []).length, 'mission');
+      if (!c.conf) return;
+      const defaultMade = q.hook === 'Сделать первый шаг за 3 минуты' && q.xp === 10;
+      const xp = defaultMade ? c.xp : q.xp;
+      if (c.attr !== q.attr || xp !== q.xp) changes.push({ o: q, isQt: false, c, xp, name: q.name });
+    });
+    state.quickTasks.forEach(t => {
+      if (t.auto === false) return;
+      if (!(t.auto === true || t.attr === 'PRO')) return;
+      const c = zenClassify(t.title, '', 0, 'quick');
+      if (!c.conf) return;
+      const xp = t.xp === 10 ? c.xp : t.xp;
+      if (c.attr !== t.attr || xp !== t.xp) changes.push({ o: t, isQt: true, c, xp, name: t.title });
+    });
+    if (!changes.length) { showToast('Сферы и очки уже выглядят правильно', '#10b981'); return; }
+    const sum = {}; let xpOnly = 0;
+    changes.forEach(x => { if ((x.o.attr || 'PRO') === x.c.attr) { xpOnly++; return; } const k = (x.o.attr || 'PRO') + ' → ' + x.c.attr; sum[k] = (sum[k] || 0) + 1; });
+    const lines = Object.entries(sum).map(([k, v]) => `${k}: ${v}`).concat(xpOnly ? [`только очки пересчитаны: ${xpOnly}`] : []).join('\n');
+    askConfirm(`Автоматически поправить сферу/очки у целей: ${changes.length}.\n${lines}\nЦели, которым вы меняли сферу вручную, не затрагиваются. Уже набранные очки перенесутся в новую сферу.`, () => {
+      changes.forEach(x => { zenSetClass(x.o, x.isQt, x.c.attr, x.c.skill, x.xp); x.o.auto = true; });
+      saveState(); showToast(`Исправлено целей: ${changes.length}`, '#10b981');
+    }, 'Применить');
+  }
+
+  /* ---------- INK: free lines over the whole dashboard ---------- */
+  const zenInkUI = { on: false, tool: 'pen', color: '#22d3ee', size: 3, hide: false };
+  const ZEN_INK_COLORS = ['#22d3ee', '#f8fafc', '#facc15', '#f87171', '#4ade80', '#a78bfa', '#f472b6', '#fb923c'];
+  let zenInkCv = null, zenInkHist = [];
+  function zenInkToolbar() {
+    const u = zenInkUI;
+    return `<div class="zs-ink">
+      <button type="button" class="${u.tool === 'pen' ? 'sel' : ''}" onclick="zenInkSet('tool','pen')" title="Свободная линия">✏️ Перо</button>
+      <button type="button" class="${u.tool === 'arrow' ? 'sel' : ''}" onclick="zenInkSet('tool','arrow')" title="Прямая стрелка">➡️ Стрелка</button>
+      <button type="button" class="${u.tool === 'erase' ? 'sel' : ''}" onclick="zenInkSet('tool','erase')" title="Стереть линию, к которой прикоснётесь">🧽 Ластик</button>
+      ${ZEN_INK_COLORS.map(c => `<i class="${u.color === c && u.tool !== 'erase' ? 'sel' : ''}" style="background:${c}" onclick="zenInkSet('color','${c}')"></i>`).join('')}
+      ${[2, 4, 8].map(z => `<b class="${u.size === z ? 'sel' : ''}" onclick="zenInkSet('size',${z})" title="Толщина"><span style="width:${z + 3}px;height:${z + 3}px"></span></b>`).join('')}
+      <button type="button" onclick="zenInkUndo()" title="Отменить последнее">↶</button>
+      <button type="button" onclick="zenInkClear()" title="Стереть все линии">🧹</button>
+      <button type="button" class="${u.hide ? 'sel' : ''}" onclick="zenInkSet('hide',${!u.hide})" title="Скрыть / показать линии">${u.hide ? '👁 показать' : '🙈 скрыть'}</button>
+      <button type="button" onclick="zenInkToggle()" title="Выйти из режима линий (Esc)">✓ Готово</button></div>`;
+  }
+  function zenInkToggle() { zenInkUI.on = !zenInkUI.on; if (zenInkUI.on) zenInkUI.hide = false; zenRenderNow(); }
+  function zenInkSet(k, v) { zenInkUI[k] = v; if (k === 'color' && zenInkUI.tool === 'erase') zenInkUI.tool = 'pen'; zenRenderNow(); }
+  function zenInkUndo() {
+    const op = zenInkHist.pop(); if (!op) { showToast('Нечего отменять', '#94a3b8'); return; }
+    const L = state.zenInk.strokes;
+    if (op.t === 'add') { const i = L.indexOf(op.s); if (i >= 0) L.splice(i, 1); }
+    else op.list.slice().sort((a, b) => a.i - b.i).forEach(x => L.splice(Math.min(x.i, L.length), 0, x.s));
+    persist(); zenInkRedraw();
+  }
+  function zenInkClear() { if (!state.zenInk.strokes.length) return; askConfirm('Стереть все линии и стрелки на дашборде?', () => { zenInkHist = []; state.zenInk.strokes = []; zenSave(); }, 'Стереть'); }
+  function zenInkStroke(x, st) {
+    const p = st.p; if (!p.length) return;
+    x.strokeStyle = st.c; x.fillStyle = st.c; x.lineWidth = st.w; x.lineCap = 'round'; x.lineJoin = 'round';
+    if (st.t === 'a' && p.length >= 2) {
+      const a = p[0], b = p[p.length - 1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = 10 + st.w * 3;
+      x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
+      x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(b[0] - hl * Math.cos(ang - 0.45), b[1] - hl * Math.sin(ang - 0.45)); x.moveTo(b[0], b[1]); x.lineTo(b[0] - hl * Math.cos(ang + 0.45), b[1] - hl * Math.sin(ang + 0.45)); x.stroke();
+      return;
+    }
+    if (p.length === 1) { x.beginPath(); x.arc(p[0][0], p[0][1], st.w / 2, 0, 6.2832); x.fill(); return; }
+    x.beginPath(); x.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
+    x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); x.stroke();
+  }
+  let zenInkLive = null;
+  function zenInkRedraw() {
+    const cv = zenInkCv; if (!cv) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = parseFloat(cv.style.width) || 0, h = parseFloat(cv.style.height) || 0;
+    if (!w || !h) return;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+    if (zenInkUI.hide) return;
+    state.zenInk.strokes.forEach(st => zenInkStroke(x, st));
+    if (zenInkLive) zenInkStroke(x, zenInkLive);
+  }
+  function zenInkHit(st, px, py, r) {
+    const p = st.p, rr = r + st.w / 2;
+    for (let i = 0; i < p.length; i++) {
+      if (Math.hypot(p[i][0] - px, p[i][1] - py) <= rr) return true;
+      if (i) { const ax = p[i - 1][0], ay = p[i - 1][1], bx = p[i][0], by = p[i][1], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1; const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)); if (Math.hypot(ax + t * dx - px, ay + t * dy - py) <= rr) return true; }
+    }
+    return false;
+  }
+  function zenMountInk(el, canvas, sheetsEl) {
+    if (!zenInkCv) {
+      const cv = zenInkCv = document.createElement('canvas'); cv.id = 'zenInk';
+      cv.addEventListener('pointerdown', e => {
+        if (!zenInkUI.on) return;
+        e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        const r = cv.getBoundingClientRect(), pt = ev => [Math.round((ev.clientX - r.left) * 10) / 10, Math.round((ev.clientY - r.top) * 10) / 10];
+        const u = zenInkUI, first = pt(e), removed = [];
+        if (u.tool === 'erase') {
+          const hit = q => { const L = state.zenInk.strokes; for (let i = L.length - 1; i >= 0; i--) if (zenInkHit(L[i], q[0], q[1], 9)) { removed.push({ i, s: L[i] }); L.splice(i, 1); } zenInkRedraw(); };
+          hit(first);
+          const mv = ev => hit(pt(ev));
+          const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); if (removed.length) { zenInkHist.push({ t: 'del', list: removed }); persist(); } };
+          cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+          return;
+        }
+        zenInkLive = { t: u.tool === 'arrow' ? 'a' : 'p', c: u.color, w: u.size, p: [first] };
+        const mv = ev => {
+          const q = pt(ev), L = zenInkLive.p;
+          if (zenInkLive.t === 'a') { zenInkLive.p = [L[0], q]; }
+          else if (Math.hypot(q[0] - L[L.length - 1][0], q[1] - L[L.length - 1][1]) >= 1.5) L.push(q);
+          else return;
+          zenInkRedraw();
+        };
+        const up = () => {
+          cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
+          const st = zenInkLive; zenInkLive = null;
+          if (st && !(st.t === 'a' && st.p.length < 2)) { state.zenInk.strokes.push(st); zenInkHist.push({ t: 'add', s: st }); persist(); }
+          zenInkRedraw();
+          const need = Math.max(...st.p.map(a => a[1])) + 260; const c2 = document.getElementById('zenCanvas');
+          if (c2 && need > c2.offsetHeight) { c2.style.minHeight = need + 'px'; cv.style.height = need + 'px'; zenInkRedraw(); }
+        };
+        cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+        zenInkRedraw();
+      });
+    }
+    const cv = zenInkCv, S = state.zenInk.strokes;
+    let W = el.clientWidth, H = Math.max(canvas.offsetHeight, el.clientHeight);
+    sheetsEl.forEach(sh => { W = Math.max(W, sh.offsetLeft + sh.offsetWidth + 120); });
+    S.forEach(st => st.p.forEach(a => { W = Math.max(W, a[0] + 120); H = Math.max(H, a[1] + 260); }));
+    canvas.style.minHeight = H + 'px'; canvas.style.minWidth = W + 'px';
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.className = zenInkUI.on ? 'on' : '';
+    cv.style.display = zenInkUI.hide ? 'none' : '';
+    canvas.appendChild(cv);
+    zenInkRedraw();
+  }
   function zenToggleSheet(k) { state.catCollapsed[k] = !state.catCollapsed[k]; saveState(); }
   function zenHideSheet(k) { state.catHidden[k] = true; saveState(); showToast('Лист убран. Вернуть: строка «Скрыто» вверху'); }
   function zenShowSheet(k) { delete state.catHidden[k]; saveState(); }
   function renderZen() {
     const el = zenEnsure();
     if (!state.zenMode) { zenRestoreSets(); return; }
+    if (!zenForce && zenEditable(document.activeElement)) { zenDirty = true; return; }
+    zenDirty = false;
     const drafts = {}; let focusKey = null;
     el.querySelectorAll('.zs-add').forEach(t => { const k = t.closest('.zs').dataset.key; if (t.value) drafts[k] = t.value; if (document.activeElement === t) focusKey = k; });
     const keep = el.scrollTop;
@@ -3792,14 +4380,17 @@ html.rl-pcforce body{min-width:1280px}
       const st = pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;${pos.h && !col ? `height:${pos.h}px;` : ''}` : '';
       return `<div class="zs${col ? ' zs-collapsed' : ''}" data-key="${esc(key)}" style="${st}">
         <div class="zs-head"><span class="zs-grip">⋮⋮</span><span class="zs-name" title="${esc(title)}">${esc(title)} <small>${count}</small></span>
+          ${key !== '__x' ? `<button type="button" class="${zenEditing.has(key) ? 'on' : ''}" onclick="zenToggleEdit(this.closest('.zs').dataset.key)" title="Редактировать цели: переписать, вставить между, удалить, переставить">✏️</button>` : ''}
           <button type="button" onclick="zenToggleSheet(this.closest('.zs').dataset.key)" title="Свернуть / развернуть">${col ? '▸' : '▾'}</button>
           ${canHide ? `<button type="button" onclick="zenHideSheet(this.closest('.zs').dataset.key)" title="Убрать лист">🙈</button>` : ''}${canHide && key !== '__quick' && count.startsWith('0/0') ? `<button type="button" onclick="zenDeleteSheet(this.closest('.zs').dataset.key)" title="Удалить пустой лист">🗑</button>` : ''}</div>
         ${col ? '' : bodyHtml}</div>`;
     };
     const qd = state.quickTasks.filter(t => t.done).length;
     const quickBody = `<textarea id="zenQuickInput" class="zs-add" rows="1" placeholder="＋ быстрая задача (можно списком через ;)" oninput="zenGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();zenAddQuick(this)}"></textarea>
-      <div class="sl-list">${state.quickTasks.map(qt => `<div class="sl-row ${qt.done ? 'sl-done' : ''}" onclick="toggleQuickTask('${qt.id}')"><span class="sl-box">${qt.done ? '✓' : ''}</span><span class="sl-text">${esc(qt.title)}</span><button class="sl-x" type="button" title="Удалить" onclick="event.stopPropagation(); deleteQuickTask('${qt.id}')">✕</button></div>`).join('')}</div>`;
-    let sheets = state.catHidden['__quick'] ? '' : sheet('__quick', '⚡ Быстрые задачи', `${qd}/${state.quickTasks.length}`, quickBody, true);
+      <div class="sl-list">${state.quickTasks.map(qt => `<div class="sl-row ${qt.done ? 'sl-done' : ''}" onclick="toggleQuickTask('${qt.id}')"><span class="sl-box">${qt.done ? '✓' : ''}</span><span class="sl-text">${esc(qt.title)}</span>${zenTag(qt)}<button class="sl-x" type="button" title="Удалить" onclick="event.stopPropagation(); deleteQuickTask('${qt.id}')">✕</button></div>`).join('')}</div>`;
+    const quickEdit = `<div class="sl-list">${state.quickTasks.map(qt => `<div class="zs-erow"><input class="zs-edit" data-qt="${qt.id}" value="${esc(qt.title)}" oninput="zenEditInput(this)" onchange="zenEditCommit(this)" onkeydown="zenEditKey(event,this)" onpaste="zenEditPaste(event,this)">${zenChips(qt, true)}<span class="zs-eb"><button type="button" onclick="zenInsertQt('${qt.id}')" title="Вставить ниже">＋</button><button type="button" onclick="zenMoveQt('${qt.id}',-1)" title="Выше">↑</button><button type="button" onclick="zenMoveQt('${qt.id}',1)" title="Ниже">↓</button><button type="button" onclick="deleteQuickTask('${qt.id}')" title="Удалить">🗑</button></span></div>`).join('')}</div>
+      <div class="zs-erow"><button type="button" class="zs-addrow" onclick="zenInsertQt(null)">＋ добавить задачу</button></div>`;
+    let sheets = state.catHidden['__quick'] ? '' : sheet('__quick', '⚡ Быстрые задачи', `${qd}/${state.quickTasks.length}`, zenEditing.has('__quick') ? quickEdit : quickBody, true);
     const ord = orderedCats();
     const hidden = [];
     if (state.catHidden['__quick']) hidden.push(['__quick', '⚡ Быстрые задачи']);
@@ -3807,9 +4398,14 @@ html.rl-pcforce body{min-width:1280px}
       if (state.catHidden[g]) { hidden.push([g, g]); return; }
       const list = state.quests.filter(q => q.group === g);
       const dn = list.filter(q => isQuestDone(q.id)).length;
-      const body = `<textarea class="zs-add" rows="1" placeholder="＋ цель или список через ;" oninput="zenGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();zenAddGoal(this)}"></textarea>` + '<div class="sl-list">' + list.map(q => {
+      const editBody = list.map(q => {
         const subs = Array.isArray(q.subtasks) ? q.subtasks : [];
-        return `<div class="sl-row ${isQuestDone(q.id) ? 'sl-done' : ''}" onclick="toggleQuest('${q.id}')"><span class="sl-box">${isQuestDone(q.id) ? '✓' : ''}</span><span class="sl-text">${esc(q.name)}</span></div>` +
+        return `<div class="zs-erow"><input class="zs-edit" data-q="${q.id}" value="${esc(q.name)}" oninput="zenEditInput(this)" onchange="zenEditCommit(this)" onkeydown="zenEditKey(event,this)" onpaste="zenEditPaste(event,this)">${zenChips(q, false)}<span class="zs-eb"><button type="button" onclick="zenInsertAfter('${q.id}')" title="Вставить цель ниже">＋</button><button type="button" onclick="zenAddSub('${q.id}')" title="Добавить подцель">↳</button><button type="button" onclick="zenMoveQ('${q.id}',-1)" title="Выше">↑</button><button type="button" onclick="zenMoveQ('${q.id}',1)" title="Ниже">↓</button><button type="button" onclick="deleteMission('${q.id}')" title="Удалить">🗑</button></span></div>` +
+          subs.map(st => `<div class="zs-erow zs-esub"><input class="zs-edit" data-q="${q.id}" data-s="${st.id}" value="${esc(st.title)}" oninput="zenEditInput(this)" onchange="zenEditCommit(this)" onkeydown="zenEditKey(event,this)" onpaste="zenEditPaste(event,this)"><span class="zs-eb"><button type="button" onclick="zenInsertSub('${q.id}','${st.id}')" title="Вставить подцель ниже">＋</button><button type="button" onclick="deleteSubtask('${q.id}','${st.id}')" title="Удалить">🗑</button></span></div>`).join('');
+      }).join('') + `<div class="zs-erow"><button type="button" class="zs-addrow" onclick="zenInsertAfter(null, this.closest('.zs').dataset.key)">＋ добавить цель</button></div>`;
+      const body = zenEditing.has(g) ? editBody : `<textarea class="zs-add" rows="1" placeholder="＋ цель или список через ;" oninput="zenGrow(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();zenAddGoal(this)}"></textarea>` + '<div class="sl-list">' + list.filter(q => (q.name || '').trim()).map(q => {
+        const subs = Array.isArray(q.subtasks) ? q.subtasks : [];
+        return `<div class="sl-row ${isQuestDone(q.id) ? 'sl-done' : ''}" onclick="toggleQuest('${q.id}')"><span class="sl-box">${isQuestDone(q.id) ? '✓' : ''}</span><span class="sl-text">${esc(q.name)}</span>${zenTag(q)}</div>` +
           subs.map(st => `<div class="sl-row sl-sub ${st.done ? 'sl-done' : ''}" onclick="toggleSubtask('${q.id}', '${st.id}', event)"><span class="sl-box">${st.done ? '✓' : ''}</span><span class="sl-text">${esc(st.title)}</span></div>`).join('');
       }).join('') + '</div>';
       sheets += sheet(g, g, `${dn}/${list.length}`, body, true);
@@ -3829,12 +4425,19 @@ html.rl-pcforce body{min-width:1280px}
     el.innerHTML = `<div class="zs-bar">
         <button class="btn" type="button" onclick="openNewMissionModal()">＋ Миссия</button>
         <button class="btn" type="button" onclick="addCat()">＋ Лист</button>
+        <button class="btn" type="button" onclick="openSync()" title="Синхронизация между устройствами">☁️ <span class="zsyncst">${esc((document.getElementById('syncSt') || {}).textContent || 'выкл')}</span></button>
         <button class="btn${state.zenSets ? ' active' : ''}" id="zenBtnSets" type="button" onclick="zenToggleSets()" title="Показать / убрать виджет «Подходы дня»">🧱 Подходы</button>
         <button class="btn" type="button" onclick="zenAddNote('note')">📝 Заметка</button>
         <button class="btn" type="button" onclick="zenAddNote('sticker')">🟨 Стикер</button>
-        <button class="btn" type="button" onclick="zenResetLayout()" title="Расставить листы автоматически">⟲ Расставить</button>${hidHtml}</div>
+        <button class="btn" type="button" onclick="zenAddDraw()">✏️ Рисунок</button>
+        <button class="btn" type="button" onclick="zenPickImg(null)">🖼 Картинка</button>
+        <button class="btn${zenInkUI.on ? ' active' : ''}" type="button" onclick="zenInkToggle()" title="Рисовать линии и стрелки поверх всего дашборда">🖊 Линии</button>
+        <button class="btn" type="button" onclick="zenAutoAll()" title="Автоматически определить сферу (STR/INT/CHA/PRO) и очки для целей">⚖ Авто-сферы</button>
+        <span class="zs-bal" title="Доля набранного XP по сферам">${zenBalanceText()}</span>
+        <button class="btn${state.zenPosBackup ? ' active' : ''}" type="button" onclick="zenResetLayout()" title="${state.zenPosBackup ? 'Вернуть листы на прежние места' : 'Расставить листы автоматически (можно вернуть как было)'}">${state.zenPosBackup ? '↩ Вернуть как было' : '⟲ Расставить'}</button>${hidHtml}${zenInkUI.on ? zenInkToolbar() : ''}</div>
       <div id="zenCanvas">${sheets}</div>`;
     zenAttachSets();
+    zenMountMedia(el);
     Object.keys(drafts).forEach(k => { const sh = [...el.querySelectorAll('.zs')].find(x => x.dataset.key === k); const t = sh && sh.querySelector('.zs-add'); if (t) { t.value = drafts[k]; zenGrow(t); if (k === focusKey) t.focus(); } });
     // auto-place sheets without a saved position (masonry)
     const canvas = document.getElementById('zenCanvas');
@@ -3858,8 +4461,14 @@ html.rl-pcforce body{min-width:1280px}
     });
     let bottom = 0; sheetsEl.forEach(sh => { bottom = Math.max(bottom, sh.offsetTop + sh.offsetHeight); });
     canvas.style.minHeight = (bottom + 160) + 'px';
+    zenMountInk(el, canvas, sheetsEl);
     if (placed) saveState();
     el.scrollTop = keep;
+    if (zenPendingFocus) {
+      const f = zenPendingFocus; zenPendingFocus = null;
+      const sel = f.qt ? `.zs-edit[data-qt="${f.qt}"]` : `.zs-edit[data-q="${f.q}"]${f.s ? `[data-s="${f.s}"]` : ':not([data-s])'}`;
+      const i = el.querySelector(sel); if (i) { i.focus(); const L = i.value.length; try { i.setSelectionRange(L, L); } catch (_) {} }
+    }
   }
   function toggleTopMenu(e) {
     if (e) e.stopPropagation();
@@ -3872,7 +4481,7 @@ html.rl-pcforce body{min-width:1280px}
   }
   function closeTopMenu() { const m = document.getElementById('topMenu'); if (m) m.classList.remove('open'); }
   document.addEventListener('click', e => { if (!e.target.closest('#topMenu') && !e.target.closest('#menuBtn')) closeTopMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTopMenu(); if (state.zenMode && !document.querySelector('.modal-backdrop.open, .rmodal.open')) toggleZen(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTopMenu(); const a = document.activeElement; if (a && a.matches && a.matches('input,textarea,[contenteditable]')) { a.blur(); return; } if (state.zenMode && zenInkUI.on) { zenInkUI.on = false; zenRenderNow(); return; } if (state.zenMode && !document.querySelector('.modal-backdrop.open, .rmodal.open')) toggleZen(); } });
 
   /* ---------- RENDER ---------- */
   function bossAvatarHtml(c) { return c && c.avatar ? `<img src="${esc(c.avatar)}" alt="Босс">` : '🐉'; }
@@ -4869,23 +5478,24 @@ CMDS.push(['📊 Показать итоги недели','',()=>showDigest()])
 </div></div>
 <script>
 (function(){
-const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun'];
+const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun','zenMode','simpleList','zenPos','zenSets','zenPosBackup','zenInk'];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 let applying=false,busy=false,timer=0;
 const pack=()=>{const o=JSON.parse(JSON.stringify(state));EXC.forEach(k=>delete o[k]);return o};
 const sig=()=>JSON.stringify(pack(),(k,v)=>k==='updatedAt'?undefined:v);
 let lastSig=sig();
-function setSt(t){const e=$('syncSt');if(e)e.textContent=t;const s=$('syStat');if(s)s.innerHTML=cfg.token?`Статус: ${t}${cfg.last?' · '+new Date(cfg.last).toLocaleTimeString().slice(0,5):''}<br>Ваш Gist ID: <b style="user-select:all">${cfg.gist||'—'}</b> (нужен для подключения других устройств)`:'Синхронизация выключена.'}
+function setSt(t){const e=$('syncSt');if(e)e.textContent=t;document.querySelectorAll('.zsyncst').forEach(x=>x.textContent=t);const s=$('syStat');if(s)s.innerHTML=cfg.token?`Статус: ${t}${cfg.last?' · '+new Date(cfg.last).toLocaleTimeString().slice(0,5):''}<br>Ваш Gist ID: <b style="user-select:all">${cfg.gist||'—'}</b> (нужен для подключения других устройств)`:'Синхронизация выключена.'}
 function applyState(o){applying=true;try{try{localStorage.setItem('rs_sync_backup',JSON.stringify(state))}catch(e){}
- const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
-const _p=window.persist;window.persist=function(){if(!applying){const g=sig();if(g!==lastSig){lastSig=g;state.updatedAt=Date.now()}}_p();if(!applying&&cfg.token){clearTimeout(timer);timer=setTimeout(sync,5000)}};
+ const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun,zenMode:state.zenMode,simpleList:state.simpleList,zenPos:state.zenPos,zenSets:state.zenSets,zenPosBackup:state.zenPosBackup,zenInk:state.zenInk},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
+const _p=window.persist;window.persist=function(){if(!applying){const g=sig();if(g!==lastSig){lastSig=g;state.updatedAt=Date.now()}}_p();if(!applying&&cfg.token){clearTimeout(timer);timer=setTimeout(sync,2500)}};
 async function api(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 const body=()=>JSON.stringify({files:{[FN]:{content:JSON.stringify(pack())}}});
 async function pull(){const g=await api('/gists/'+cfg.gist),f=g.files[FN];if(!f)throw new Error('Файл не найден');return JSON.parse(f.truncated?await (await fetch(f.raw_url)).text():f.content)}
 async function sync(manual){if(busy||!cfg.token)return;busy=true;setSt('⏳ синхронизация…');
  try{if(!cfg.gist){const g=await api('/gists',{method:'POST',body:JSON.stringify({description:'Reality System sync',public:false,files:JSON.parse(body()).files})});cfg.gist=g.id}
   else{const r=await pull(),rt=r.updatedAt||0,lt=state.updatedAt||0;
+   const ae=document.activeElement;if(rt>lt&&ae&&ae.closest&&ae.closest('#zenBoard')&&(ae.classList.contains('zs-ed')||ae.classList.contains('zs-title')||ae.classList.contains('zs-add')||ae.classList.contains('zs-edit'))){setSt('✎ ждёт, пока вы допишете');busy=false;return}
    if(rt>lt){applyState(r);showToast('☁️ Загружены свежие данные с другого устройства','#06b6d4');playSound('ach')}
    else if(lt>rt)await api('/gists/'+cfg.gist,{method:'PATCH',body:body()})}
   cfg.last=Date.now();store();setSt('✓ синхронизировано')}
@@ -4904,7 +5514,7 @@ window.codeMake=async()=>{try{const c=await enc(pack());$('syCode').value=c;try{
 window.codeLoad=async()=>{try{const o=await dec($('syCode').value);askConfirm('Заменить данные этого устройства данными из кода? Копия текущих сохранится.',()=>{applyState(o);state.updatedAt=Date.now();persist();closeSync();showToast('Данные загружены из кода','#10b981')},'Загрузить')}catch(e){showToast('Код не распознан: '+e.message,'var(--accent-red)')}};
 document.querySelector('.hud-right').insertAdjacentHTML('afterbegin','<button class="btn" onclick="openSync()">☁️ <span id="syncSt">'+(cfg.token?'…':'выкл')+'</span></button>');
 CMDS.push(['☁️ Синхронизация между устройствами','',()=>openSync()],['🔄 Синхронизировать сейчас','',()=>cfg.token?sync(true):openSync()]);
-setInterval(()=>{if(cfg.token&&!document.hidden)sync()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg.token)sync()});
+setInterval(()=>{if(cfg.token&&!document.hidden)sync()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg.token)sync()});window.addEventListener('focus',()=>{if(cfg.token)sync()});window.addEventListener('online',()=>{if(cfg.token)sync()});
 window.syncLink=()=>{if(!cfg.token||!cfg.gist)return showToast('Сначала подключите синхронизацию','var(--accent-red)');
  const u=location.href.split('#')[0]+'#connect='+btoa(JSON.stringify({t:cfg.token,g:cfg.gist}));
  if(!/^https:/.test(location.protocol))showToast('Ссылка заработает, только когда приложение открыто по адресу https://','var(--accent-red)');
