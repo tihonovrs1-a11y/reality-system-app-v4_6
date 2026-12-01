@@ -520,8 +520,62 @@
   .zs-ink b.sel { border-color: #64748b; background: rgba(255,255,255,.08); }
   .zs-ink button { background: none; border: 1px solid #334155; border-radius: 6px; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 3px 8px; }
   .zs-ink button.sel { border-color: var(--accent-cyan, #22d3ee); color: #67e8f9; }
-  #zenInk { position: absolute; left: 0; top: 0; z-index: 100000; pointer-events: none; }
+  #zenInk { position: fixed; left: 0; top: 0; z-index: 4500; pointer-events: none; }
   #zenInk.on { pointer-events: auto; touch-action: none; cursor: crosshair; }
+
+  /* ===== zones (dashboard areas) ===== */
+  .zs { z-index: 1; }
+  .zn { position: absolute; box-sizing: border-box; min-width: 140px; background: var(--zbg, rgba(6,182,212,.16)); border: 2px dashed var(--zbd, rgba(6,182,212,.6)); border-radius: 18px; touch-action: pan-x pan-y; }
+  .zn.zn-col { height: 0 !important; min-height: 0; border-width: 0; background: none; }
+  .zn-head { z-index: 4000; position: absolute; left: -2px; bottom: calc(100% + 2px); width: max(calc((100% + 4px) / var(--hs, 1)), 240px); transform-origin: 0 100%; transform: scale(var(--hs, 1)); display: flex; align-items: center; gap: 6px; height: 38px; box-sizing: border-box; padding: 0 10px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--zbd, rgba(6,182,212,.6)); border-radius: 14px 14px 0 0; }
+  .zn.zn-col .zn-head { left: 0; width: max(calc(100% / var(--hs, 1)), 240px); border-radius: 14px; }
+  .zn.zn-in .zn-head { bottom: auto; top: 0; transform-origin: 0 0; }
+  .zn.zn-in:not(.zn-col) .zn-head { top: -2px; }
+  .zn.zn-drag { box-shadow: 0 0 0 2px var(--zbd), 0 16px 44px rgba(0,0,0,.35); }
+  .zn.zn-drag .zn-head { cursor: grabbing; }
+  .zn .zn-title { flex: 0 1 240px; min-width: 60px; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .03em; text-transform: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .zn .zn-title::placeholder { color: #e2e8f0; opacity: .65; }
+  .zn-head .zs-grip { color: #fff; opacity: .7; }
+  .zn-head button { background: rgba(8,12,22,.35); border: 0; border-radius: 8px; cursor: pointer; color: #fff; font-size: 13px; padding: 3px 7px; }
+  .zn-head button:hover { background: rgba(8,12,22,.7); }
+  .zn-cnt { font-size: 11px; font-weight: 800; color: #fff; background: rgba(8,12,22,.45); border-radius: 99px; padding: 2px 8px; white-space: nowrap; }
+  .zn-rs { position: absolute; touch-action: none; z-index: 2; }
+  .zn-rs.e { right: -7px; top: 0; bottom: 14px; width: 14px; cursor: ew-resize; }
+  .zn-rs.s { bottom: -7px; left: 14px; right: 14px; height: 14px; cursor: ns-resize; }
+  .zn-rs.se { right: -7px; bottom: -7px; width: 22px; height: 22px; cursor: nwse-resize; border-right: 4px solid var(--zbd); border-bottom: 4px solid var(--zbd); border-radius: 0 0 14px 0; box-sizing: border-box; }
+  .zn.zn-col .zn-rs.s, .zn.zn-col .zn-rs.se { display: none; }
+  .zn.zn-col .zn-rs.e { display: none; }
+
+  /* ===== selection (marquee + group move) ===== */
+  .zs.zs-sel { outline: 2px solid #22d3ee; outline-offset: 3px; }
+  .zn.zn-sel { outline: 2px solid #22d3ee; outline-offset: 3px; }
+  .zn.zn-sel .zn-head { box-shadow: 0 0 0 2px #22d3ee; }
+  .zs-marq { position: absolute; z-index: 100001; border: 1px dashed #22d3ee; background: rgba(34,211,238,.1); pointer-events: none; }
+  #zenSelBar { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 1001; align-items: center; gap: 6px; padding: 5px 6px 5px 14px; background: rgba(15,19,31,.95); border: 1px solid var(--accent-cyan, #06b6d4); border-radius: 99px; color: #e2e8f0; font-size: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.55); max-width: calc(100vw - 12px); white-space: nowrap; }
+  #zenSelBar.on { display: flex; }
+  #zenSelBar button { background: rgba(255,255,255,.07); border: 0; border-radius: 99px; color: #e2e8f0; cursor: pointer; font-size: 12px; padding: 6px 12px; }
+  #zenSelBar button:hover { background: rgba(255,255,255,.18); }
+  #zenZoneOv { display: none; position: absolute; left: 0; top: 0; z-index: 100001; cursor: crosshair; touch-action: none; background: rgba(6,182,212,.04); }
+  #zenZoneOv.on { display: block; }
+  .zn-prev { position: absolute; border: 2px dashed #22d3ee; background: rgba(34,211,238,.14); border-radius: 18px; pointer-events: none; }
+  #zenZoneHint { display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2500; background: rgba(15,19,31,.95); border: 1px solid var(--accent-cyan, #06b6d4); color: #e2e8f0; font-size: 13px; padding: 8px 16px; border-radius: 99px; pointer-events: none; box-shadow: 0 6px 22px rgba(0,0,0,.5); max-width: calc(100vw - 24px); text-align: center; }
+  #zenZoneHint.on { display: block; }
+  #zenZPop { position: fixed; z-index: 3000; width: 236px; background: #0f1320; border: 1px solid #2b364f; border-radius: 14px; padding: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.6); color: #cbd5e1; font-size: 12px; }
+  #zenZPop .zp-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 10px; }
+  #zenZPop i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; display: inline-block; }
+  #zenZPop i.sel { border-color: #fff; transform: scale(1.15); }
+  #zenZPop input[type=color] { width: 30px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; }
+  #zenZPop input[type=range] { flex: 1; min-width: 0; }
+  #zenZPop button { background: none; border: 1px solid #334155; border-radius: 8px; color: #cbd5e1; cursor: pointer; font-size: 12px; padding: 5px 9px; }
+  #zenZPop button:hover { border-color: #64748b; color: #fff; }
+  #zenHelp { display: none; position: fixed; inset: 0; z-index: 3500; background: rgba(4,7,14,.7); align-items: center; justify-content: center; padding: 16px; }
+  #zenHelp.on { display: flex; }
+  #zenHelp .zh-box { background: #0f1320; border: 1px solid #2b364f; border-radius: 16px; padding: 18px 22px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; color: #cbd5e1; font-size: 13px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #zenHelp h3 { margin: 0 0 10px; font-size: 15px; color: #f1f5f9; }
+  #zenHelp .zh-g { margin: 12px 0 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
+  #zenHelp .zh-r { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
+  #zenHelp kbd { min-width: 28px; text-align: center; font: 700 12px/1 ui-monospace, monospace; background: #1b2438; border: 1px solid #334155; border-bottom-width: 2px; border-radius: 6px; padding: 4px 7px; color: #e2e8f0; white-space: nowrap; }
+  #zenHelp small { display: block; margin-top: 12px; color: #64748b; }
   .zs-add { display: block; resize: none; overflow: hidden; width: 100%; background: transparent; border: 0; border-bottom: 1px dashed #334155; color: #e2e8f0; font: inherit; font-size: 13px; padding: 7px 2px; outline: none; }
   .zs-add:focus { border-bottom-color: var(--accent-cyan, #06b6d4); }
   body.zen-mode .snd, body.zen-mode #aiFab, body.zen-mode #aiCap, body.zen-mode #auroraCanvas, body.zen-mode #rlQuick, body.zen-mode #rlDock, body.zen-mode .rl-fw { display: none !important; }
@@ -2110,6 +2164,7 @@ html.rl-pcforce body{min-width:1280px}
     zenSets: false,
     zenPosBackup: null,
     zenInk: { strokes: [] },
+    zenZones: [],
     partialCompletions: {},
     earned: {},
     hookDoneToday: {},
@@ -2261,7 +2316,9 @@ html.rl-pcforce body{min-width:1280px}
     if (!Array.isArray(m.catOrder)) m.catOrder = [];
     if (!Array.isArray(m.zenNotes)) m.zenNotes = [];
     if (!m.zenInk || !Array.isArray(m.zenInk.strokes)) m.zenInk = { strokes: [] };
+    m.zenZones = (Array.isArray(m.zenZones) ? m.zenZones : []).filter(z => z && typeof z.id === 'string' && [z.x, z.y, z.w, z.h].every(Number.isFinite)).map(z => ({ id: z.id, title: String(z.title || '').slice(0, 80), color: /^#[0-9a-f]{6}$/i.test(z.color) ? z.color : '#06b6d4', alpha: Math.max(0.03, Math.min(0.9, Number.isFinite(z.alpha) ? z.alpha : 0.16)), x: Math.max(0, z.x), y: Math.max(38, z.y), w: Math.max(140, z.w), h: Math.max(70, z.h), collapsed: !!z.collapsed, mem: Array.isArray(z.mem) ? z.mem.filter(k => typeof k === 'string') : undefined }));
     ['catCollapsed', 'catHidden', 'zenPos'].forEach(k => { if (!m[k] || typeof m[k] !== 'object') m[k] = {}; });
+    Object.keys(m.zenPos).forEach(k => { const p = m.zenPos[k]; if (p && typeof p === 'object') { if (!(p.w >= 120)) p.w = 340; if ('h' in p && !(p.h >= 40)) delete p.h; } });
     m.rewards = (m.rewards || []).map(r => ({ ...r, photo: r.photo || '', emoji: r.emoji || '🎁', boughtCount: r.boughtCount || 0 }));
     m.quests = (m.quests || []).map(q => ({ ...q, subtasks: Array.isArray(q.subtasks) ? q.subtasks : [] }));
     m.quests.forEach(q => { if (m.completedToday.includes(q.id)) q.subtasks.forEach(s => { s.done = true; }); });
@@ -4058,8 +4115,13 @@ html.rl-pcforce body{min-width:1280px}
   }
   function zenApplyScale() {
     const c = zenCanvasEl();
-    if (c) c.style.transform = Math.abs(zenScale - 1) < 0.001 ? '' : `scale(${zenScale})`;
+    if (c) {
+      c.style.transform = Math.abs(zenScale - 1) < 0.001 ? '' : `scale(${zenScale})`;
+      const hs = Math.max(1, 1 / zenScale); c.style.setProperty('--hs', hs.toFixed(3));
+      c.querySelectorAll('.zn').forEach(el => { const z = zenZoneById(el.dataset.zid); el.classList.toggle('zn-in', !!z && z.y < 40 * hs); });
+    }
     zenUpdateZoomUI();
+    if (zenInkCv) zenInkRedraw();
   }
   function zenSaveScale() { clearTimeout(zenSaveT); zenSaveT = setTimeout(() => { try { localStorage.setItem('rs-zen-scale', String(zenScale)); } catch (_) {} }, 250); }
   /* set a new scale so that canvas point (ax, ay) ends up under screen point (px, py) */
@@ -4070,7 +4132,7 @@ html.rl-pcforce body{min-width:1280px}
     const r = c.getBoundingClientRect();
     el.scrollLeft += r.left + ax * ns - px;
     el.scrollTop += r.top + ay * ns - py;
-    zenSaveScale();
+    zenSaveScale(); zenInkQueue();
   }
   function zenZoomBy(f, px, py) {
     const el = document.getElementById('zenBoard'); if (!el) return;
@@ -4080,9 +4142,10 @@ html.rl-pcforce body{min-width:1280px}
   }
   function zenFit() {
     const el = document.getElementById('zenBoard'), c = zenCanvasEl(); if (!el || !c) return;
-    const sh = [...c.querySelectorAll('.zs')]; if (!sh.length) { zenZoomTo(1, 0, 0, 0, 0); return; }
+    const sh = [...c.querySelectorAll('.zs')].filter(e => e.offsetParent !== null); if (!sh.length && !state.zenZones.length) { zenZoomTo(1, 0, 0, 0, 0); return; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     sh.forEach(e => { x0 = Math.min(x0, e.offsetLeft); y0 = Math.min(y0, e.offsetTop); x1 = Math.max(x1, e.offsetLeft + e.offsetWidth); y1 = Math.max(y1, e.offsetTop + e.offsetHeight); });
+    state.zenZones.forEach(z => { x0 = Math.min(x0, z.x); y0 = Math.min(y0, z.y); x1 = Math.max(x1, z.x + z.w); y1 = Math.max(y1, z.y + zenZoneH(z)); y0 = Math.min(y0, z.y - 38); });
     (state.zenInk.strokes || []).forEach(st => st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }));
     const pad = 24, bar = el.querySelector('.zs-bar'), bh = bar && bar.offsetParent !== null ? bar.offsetHeight : 0;
     const vw = el.clientWidth, vh = el.clientHeight - bh - 56;
@@ -4109,11 +4172,12 @@ html.rl-pcforce body{min-width:1280px}
   function zenZoomUIEl() {
     let z = document.getElementById('zenZoom'); if (z) return z;
     z = document.createElement('div'); z.id = 'zenZoom';
-    z.innerHTML = '<button type="button" data-a="bar" title="Скрыть / показать верхние кнопки">🙈 Кнопки</button>' +
+    z.innerHTML = '<button type="button" data-a="bar" title="Скрыть / показать верхние кнопки (H)">🙈 Кнопки</button>' +
       '<button type="button" data-a="out" title="Отдалить">−</button>' +
-      '<button type="button" data-a="pct" title="Сбросить масштаб на 100%">100%</button>' +
+      '<button type="button" data-a="pct" title="Сбросить масштаб на 100% (4)">100%</button>' +
       '<button type="button" data-a="in" title="Приблизить">＋</button>' +
-      '<button type="button" data-a="fit" title="Вписать всю схему в экран">⛶</button>' +
+      '<button type="button" data-a="fit" title="Вписать всю схему в экран (0)">⛶</button>' +
+      '<button type="button" data-a="help" title="Горячие клавиши (?)">⌨</button>' +
       '<button type="button" data-a="exit" title="Выйти из режима">✕</button>';
     z.addEventListener('click', e => {
       const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -4123,6 +4187,7 @@ html.rl-pcforce body{min-width:1280px}
       else if (a === 'in') zenZoomBy(1.25);
       else if (a === 'pct') zenZoomBy(1 / zenScale);
       else if (a === 'fit') zenFit();
+      else if (a === 'help') zenHelpToggle();
       else if (a === 'exit') toggleZen();
     });
     document.body.appendChild(z); zenUpdateZoomUI(); return z;
@@ -4170,6 +4235,9 @@ html.rl-pcforce body{min-width:1280px}
     el = document.createElement('div'); el.id = 'zenBoard';
     document.body.appendChild(el);
     el.addEventListener('pointerdown', zenPointerDown);
+    el.addEventListener('scroll', zenInkQueue, { passive: true });
+    el.addEventListener('pointerdown', zenZonePointerDown);
+    el.addEventListener('pointerdown', zenSelDown, true);
     el.addEventListener('pointerup', zenPointerUp);
     zenBindGestures(el); zenZoomUIEl();
     el.addEventListener('dragover', e => { if ([...(e.dataTransfer.types || [])].includes('Files')) { e.preventDefault(); el.classList.add('zen-drop'); } });
@@ -4182,6 +4250,7 @@ html.rl-pcforce body{min-width:1280px}
   function zenFreeze() {
     document.querySelectorAll('#zenCanvas .zs').forEach(sh => {
       const k = sh.dataset.key;
+      if (sh.offsetParent === null) return;
       if (!state.zenPos[k]) state.zenPos[k] = { x: sh.offsetLeft, y: sh.offsetTop, w: sh.offsetWidth };
       else if (sh.style.height && !state.zenPos[k].h) state.zenPos[k].h = sh.offsetHeight;
     });
@@ -4214,7 +4283,7 @@ html.rl-pcforce body{min-width:1280px}
     let changed = false;
     document.querySelectorAll('#zenCanvas .zs').forEach(sh => {
       const p = state.zenPos[sh.dataset.key];
-      if (!p) return;
+      if (!p || sh.offsetParent === null) return;
       if (Math.abs((p.w || 340) - sh.offsetWidth) > 2) { p.w = sh.offsetWidth; changed = true; }
       if (sh.style.height && Math.abs((p.h || 0) - sh.offsetHeight) > 2) { p.h = sh.offsetHeight; changed = true; }
     });
@@ -4631,14 +4700,15 @@ html.rl-pcforce body{min-width:1280px}
 
   /* ---------- INK: free lines over the whole dashboard ---------- */
   const zenInkUI = { on: false, tool: 'pen', color: '#22d3ee', size: 3, hide: false };
+  const zenZoneUI = { draw: false };
   const ZEN_INK_COLORS = ['#22d3ee', '#f8fafc', '#facc15', '#f87171', '#4ade80', '#a78bfa', '#f472b6', '#fb923c'];
   let zenInkCv = null, zenInkHist = [];
   function zenInkToolbar() {
     const u = zenInkUI;
     return `<div class="zs-ink">
-      <button type="button" class="${u.tool === 'pen' ? 'sel' : ''}" onclick="zenInkSet('tool','pen')" title="Свободная линия">✏️ Перо</button>
-      <button type="button" class="${u.tool === 'arrow' ? 'sel' : ''}" onclick="zenInkSet('tool','arrow')" title="Прямая стрелка">➡️ Стрелка</button>
-      <button type="button" class="${u.tool === 'erase' ? 'sel' : ''}" onclick="zenInkSet('tool','erase')" title="Стереть линию, к которой прикоснётесь">🧽 Ластик</button>
+      <button type="button" class="${u.tool === 'pen' ? 'sel' : ''}" onclick="zenInkSet('tool','pen')" title="Свободная линия (P)">✏️ Перо</button>
+      <button type="button" class="${u.tool === 'arrow' ? 'sel' : ''}" onclick="zenInkSet('tool','arrow')" title="Прямая стрелка (A)">➡️ Стрелка</button>
+      <button type="button" class="${u.tool === 'erase' ? 'sel' : ''}" onclick="zenInkSet('tool','erase')" title="Стереть линию, к которой прикоснётесь (E)">🧽 Ластик</button>
       ${ZEN_INK_COLORS.map(c => `<i class="${u.color === c && u.tool !== 'erase' ? 'sel' : ''}" style="background:${c}" onclick="zenInkSet('color','${c}')"></i>`).join('')}
       ${[2, 4, 8].map(z => `<b class="${u.size === z ? 'sel' : ''}" onclick="zenInkSet('size',${z})" title="Толщина"><span style="width:${z + 3}px;height:${z + 3}px"></span></b>`).join('')}
       <button type="button" onclick="zenInkUndo()" title="Отменить последнее">↶</button>
@@ -4646,7 +4716,7 @@ html.rl-pcforce body{min-width:1280px}
       <button type="button" class="${u.hide ? 'sel' : ''}" onclick="zenInkSet('hide',${!u.hide})" title="Скрыть / показать линии">${u.hide ? '👁 показать' : '🙈 скрыть'}</button>
       <button type="button" onclick="zenInkToggle()" title="Выйти из режима линий (Esc)">✓ Готово</button></div>`;
   }
-  function zenInkToggle() { zenInkUI.on = !zenInkUI.on; if (zenInkUI.on) zenInkUI.hide = false; zenRenderNow(); }
+  function zenInkToggle() { zenZoneUI.draw = false; zenInkUI.on = !zenInkUI.on; if (zenInkUI.on) zenInkUI.hide = false; zenRenderNow(); }
   function zenInkSet(k, v) { zenInkUI[k] = v; if (k === 'color' && zenInkUI.tool === 'erase') zenInkUI.tool = 'pen'; zenRenderNow(); }
   function zenInkUndo() {
     const op = zenInkHist.pop(); if (!op) { showToast('Нечего отменять', '#94a3b8'); return; }
@@ -4658,9 +4728,9 @@ html.rl-pcforce body{min-width:1280px}
   function zenInkClear() { if (!state.zenInk.strokes.length) return; askConfirm('Стереть все линии и стрелки на дашборде?', () => { zenInkHist = []; state.zenInk.strokes = []; zenSave(); }, 'Стереть'); }
   function zenInkStroke(x, st) {
     const p = st.p; if (!p.length) return;
-    x.strokeStyle = st.c; x.fillStyle = st.c; x.lineWidth = st.w; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.strokeStyle = st.c; x.fillStyle = st.c; x.lineWidth = Math.max(st.w, 1.6 / zenScale); x.lineCap = 'round'; x.lineJoin = 'round';
     if (st.t === 'a' && p.length >= 2) {
-      const a = p[0], b = p[p.length - 1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = 10 + st.w * 3;
+      const a = p[0], b = p[p.length - 1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = Math.max(10 + st.w * 3, 9 / zenScale);
       x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
       x.beginPath(); x.moveTo(b[0], b[1]); x.lineTo(b[0] - hl * Math.cos(ang - 0.45), b[1] - hl * Math.sin(ang - 0.45)); x.moveTo(b[0], b[1]); x.lineTo(b[0] - hl * Math.cos(ang + 0.45), b[1] - hl * Math.sin(ang + 0.45)); x.stroke();
       return;
@@ -4670,17 +4740,24 @@ html.rl-pcforce body{min-width:1280px}
     for (let i = 1; i < p.length - 1; i++) x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2);
     x.lineTo(p[p.length - 1][0], p[p.length - 1][1]); x.stroke();
   }
-  let zenInkLive = null;
+  let zenInkLive = null, zenExt = { W: 0, H: 0 };
   function zenInkRedraw() {
-    const cv = zenInkCv; if (!cv) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = parseFloat(cv.style.width) || 0, h = parseFloat(cv.style.height) || 0;
+    const cv = zenInkCv, board = document.getElementById('zenBoard'), c = zenCanvasEl(); if (!cv || !board || !c) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = board.clientWidth, h = board.clientHeight;
     if (!w || !h) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+    if (cv.style.width !== w + 'px') cv.style.width = w + 'px';
+    if (cv.style.height !== h + 'px') cv.style.height = h + 'px';
+    const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
     if (zenInkUI.hide) return;
-    state.zenInk.strokes.forEach(st => zenInkStroke(x, st));
+    const r = c.getBoundingClientRect(), br = board.getBoundingClientRect();
+    x.setTransform(dpr * zenScale, 0, 0, dpr * zenScale, dpr * (r.left - br.left), dpr * (r.top - br.top));
+    state.zenInk.strokes.forEach(st => { if (zenInkHidden(st)) return; if (zenSel.strokes.has(st)) { x.save(); x.shadowColor = '#22d3ee'; x.shadowBlur = 12; zenInkStroke(x, st); x.restore(); } else zenInkStroke(x, st); });
     if (zenInkLive) zenInkStroke(x, zenInkLive);
   }
+  let zenInkRaf = 0;
+  function zenInkQueue() { if (zenInkRaf) return; zenInkRaf = requestAnimationFrame(() => { zenInkRaf = 0; zenInkRedraw(); }); }
+  window.addEventListener('resize', () => { if (state.zenMode) zenInkQueue(); });
   function zenInkHit(st, px, py, r) {
     const p = st.p, rr = r + st.w / 2;
     for (let i = 0; i < p.length; i++) {
@@ -4695,10 +4772,10 @@ html.rl-pcforce body{min-width:1280px}
       cv.addEventListener('pointerdown', e => {
         if (!zenInkUI.on) return;
         e.preventDefault(); cv.setPointerCapture(e.pointerId);
-        const r = cv.getBoundingClientRect(), pt = ev => [Math.round((ev.clientX - r.left) / zenScale * 10) / 10, Math.round((ev.clientY - r.top) / zenScale * 10) / 10];
+        const r = zenCanvasEl().getBoundingClientRect(), pt = ev => [Math.round((ev.clientX - r.left) / zenScale * 10) / 10, Math.round((ev.clientY - r.top) / zenScale * 10) / 10];
         const u = zenInkUI, first = pt(e), removed = [], g = zenGestureTick;
         if (u.tool === 'erase') {
-          const hit = q => { const L = state.zenInk.strokes; for (let i = L.length - 1; i >= 0; i--) if (zenInkHit(L[i], q[0], q[1], 9)) { removed.push({ i, s: L[i] }); L.splice(i, 1); } zenInkRedraw(); };
+          const hit = q => { const L = state.zenInk.strokes; for (let i = L.length - 1; i >= 0; i--) if (!zenInkHidden(L[i]) && zenInkHit(L[i], q[0], q[1], 9)) { removed.push({ i, s: L[i] }); L.splice(i, 1); } zenInkRedraw(); };
           hit(first);
           const mv = ev => { if (g === zenGestureTick) hit(pt(ev)); };
           const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); if (removed.length) { zenInkHist.push({ t: 'del', list: removed }); persist(); } };
@@ -4720,8 +4797,8 @@ html.rl-pcforce body{min-width:1280px}
           if (g !== zenGestureTick) { zenInkRedraw(); return; }
           if (st && !(st.t === 'a' && st.p.length < 2)) { state.zenInk.strokes.push(st); zenInkHist.push({ t: 'add', s: st }); persist(); }
           zenInkRedraw();
-          const need = Math.max(...st.p.map(a => a[1])) + 260; const c2 = document.getElementById('zenCanvas');
-          if (c2 && need > c2.offsetHeight) { c2.style.minHeight = need + 'px'; cv.style.height = need + 'px'; zenInkRedraw(); }
+          const need = st ? Math.max(...st.p.map(a => a[1])) + 260 : 0; const c2 = document.getElementById('zenCanvas');
+          if (c2 && need > c2.offsetHeight) { c2.style.minHeight = need + 'px'; zenInkRedraw(); }
         };
         cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
         zenInkRedraw();
@@ -4730,14 +4807,409 @@ html.rl-pcforce body{min-width:1280px}
     const cv = zenInkCv, S = state.zenInk.strokes;
     let W = el.clientWidth, H = Math.max(canvas.offsetHeight, el.clientHeight);
     sheetsEl.forEach(sh => { W = Math.max(W, sh.offsetLeft + sh.offsetWidth + 120); });
+    state.zenZones.forEach(z => { W = Math.max(W, z.x + z.w + 120); H = Math.max(H, z.y + zenZoneH(z) + 200); });
     S.forEach(st => st.p.forEach(a => { W = Math.max(W, a[0] + 120); H = Math.max(H, a[1] + 260); }));
     canvas.style.minHeight = H + 'px'; canvas.style.minWidth = W + 'px';
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    zenExt = { W, H };
     cv.className = zenInkUI.on ? 'on' : '';
     cv.style.display = zenInkUI.hide ? 'none' : '';
-    canvas.appendChild(cv);
+    el.appendChild(cv);
     zenInkRedraw();
   }
+
+  /* ---------- ZONES: big areas that group sheets, stickers, pictures and lines under one theme ---------- */
+  const ZEN_ZONE_COLORS = ['#06b6d4', '#8b5cf6', '#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#94a3b8'];
+  const ZEN_ZONE_HEAD = 38;
+  const zenZoneH = z => (z.collapsed ? 0 : z.h);
+  function zenZoneById(id) { return state.zenZones.find(z => z.id === id); }
+  function zenHexRgb(h) { h = String(h).replace('#', ''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function zenZoneVars(z) { const c = zenHexRgb(z.color), a = Math.max(0.03, Math.min(0.9, z.alpha)); return `--zbg:rgba(${c},${a});--zbd:rgba(${c},${Math.min(1, a + 0.45)});`; }
+  function zenZoneHiddenSet() { const s = new Set(); state.zenZones.forEach(z => { if (z.collapsed && z.mem) z.mem.forEach(k => s.add(k)); }); return s; }
+  function zenZonesHtml(hid) {
+    return state.zenZones.slice().sort((a, b) => b.w * b.h - a.w * a.h).map(z => {
+      const col = !!z.collapsed, id = esc(z.id), n = col && z.mem ? z.mem.length : 0;
+      const st = `left:${z.x}px;top:${z.y}px;width:${z.w}px;${col ? '' : `height:${z.h}px;`}${zenZoneVars(z)}${hid.has('z:' + z.id) ? 'display:none;' : ''}`;
+      return `<div class="zn${col ? ' zn-col' : ''}" data-zid="${id}" style="${st}"><div class="zn-head"><span class="zs-grip">⋮⋮</span>
+        <input class="zs-title zn-title" value="${esc(z.title || '')}" placeholder="▭ Тема зоны" oninput="zenZoneTitle('${id}', this)"><span style="flex:1;align-self:stretch"></span>${col && n ? `<span class="zn-cnt" title="Скрыто внутри">${n}</span>` : ''}
+        <button type="button" onclick="zenZonePop('${id}', this)" title="Цвет и прозрачность">🎨</button>
+        <button type="button" onclick="zenZoneToggle('${id}')" title="${col ? 'Развернуть зону' : 'Свернуть зону вместе с содержимым'}">${col ? '▸' : '▾'}</button>
+        <button type="button" onclick="zenZoneDelete('${id}')" title="Убрать зону (содержимое останется на месте)">✕</button></div>
+        <i class="zn-rs e" data-m="e"></i><i class="zn-rs s" data-m="s"></i><i class="zn-rs se" data-m="se"></i></div>`;
+    }).join('');
+  }
+  function zenZoneTitle(id, inp) { const z = zenZoneById(id); if (!z) return; z.title = inp.value.slice(0, 80); persist(); }
+  /* what currently sits inside a zone: sheets / smaller zones by their centre, ink lines by the centre of their box */
+  function zenStrokeCenter(st) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); });
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
+  }
+  function zenInkHidden(st) {
+    if (!state.zenZones.some(z => z.collapsed)) return false;
+    const c = zenStrokeCenter(st);
+    return state.zenZones.some(z => z.collapsed && c[0] >= z.x && c[0] <= z.x + z.w && c[1] >= z.y && c[1] <= z.y + z.h);
+  }
+  function zenZoneMembers(z) {
+    const canvas = zenCanvasEl(), out = { keys: [], zones: [], strokes: [] };
+    const inside = (cx, cy) => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h;
+    if (z.collapsed && z.mem) {
+      z.mem.forEach(k => { if (k.startsWith('z:')) { const o = zenZoneById(k.slice(2)); if (o) out.zones.push(o); } else out.keys.push(k); });
+    } else if (canvas) {
+      canvas.querySelectorAll('.zs').forEach(sh => {
+        const p = state.zenPos[sh.dataset.key]; if (!p) return;
+        if (inside(p.x + (sh.offsetWidth || p.w || 340) / 2, p.y + (sh.offsetHeight || p.h || 100) / 2)) out.keys.push(sh.dataset.key);
+      });
+      state.zenZones.forEach(o => { if (o !== z && o.w * o.h < z.w * z.h && inside(o.x + o.w / 2, o.y + zenZoneH(o) / 2)) out.zones.push(o); });
+    }
+    state.zenInk.strokes.forEach(st => { if (st.p.length) { const c = zenStrokeCenter(st); if (inside(c[0], c[1])) out.strokes.push(st); } });
+    return out;
+  }
+  function zenZoneToggle(id) {
+    const z = zenZoneById(id); if (!z) return;
+    zenFreeze(); zenUndoPush(zenSnap(true));
+    if (!z.collapsed) { const m = zenZoneMembers(z); z.mem = m.keys.concat(m.zones.map(o => 'z:' + o.id)); z.collapsed = true; }
+    else { z.collapsed = false; delete z.mem; }
+    zenZoneClosePop(); zenSave();
+  }
+  function zenZoneDelete(id) {
+    const z = zenZoneById(id); if (!z) return;
+    zenUndoPush(zenSnap(true)); state.zenZones = state.zenZones.filter(o => o.id !== id);
+    zenZoneClosePop(); zenSave(); showToast('Зона убрана, листы остались на местах');
+  }
+  function zenZoneCreate(b) {
+    zenFreeze(); zenUndoPush(zenSnap(true));
+    const id = 'z' + Date.now() + Math.random().toString(36).slice(2, 4);
+    state.zenZones.push({ id, title: '', color: ZEN_ZONE_COLORS[state.zenZones.length % ZEN_ZONE_COLORS.length], alpha: 0.16, x: Math.max(0, Math.round(b.x)), y: Math.max(ZEN_ZONE_HEAD, Math.round(b.y)), w: Math.max(140, Math.round(b.w)), h: Math.max(70, Math.round(b.h)), collapsed: false });
+    zenZoneUI.draw = false; zenSave();
+    setTimeout(() => { const i = document.querySelector(`#zenCanvas .zn[data-zid="${id}"] .zn-title`); if (i) i.focus(); }, 30);
+  }
+  /* drag (header or empty body) and resize (edges / corner); everything inside the zone travels with it */
+  function zenZonePointerDown(e) {
+    const zn = e.target.closest('.zn'); if (!zn || e.button > 0) return;
+    if (e.target.closest('button, input, textarea')) return;
+    const z = zenZoneById(zn.dataset.zid); if (!z) return;
+    const rs = e.target.closest('.zn-rs'), head = e.target.closest('.zn-head');
+    const mode = rs ? rs.dataset.m : (head || e.pointerType !== 'touch') ? 'move' : null;
+    if (!mode) return;
+    e.preventDefault(); zenZoneClosePop();
+    zenFreeze();
+    const sx = e.clientX, sy = e.clientY, g = zenGestureTick, canvas = zenCanvasEl();
+    const o = { x: z.x, y: z.y, w: z.w, h: z.h };
+    let mem = null, minX = z.x, minY = z.y - ZEN_ZONE_HEAD;
+    if (mode === 'move') {
+      const m = zenZoneMembers(z);
+      mem = {
+        sheets: m.keys.map(k => { const el = canvas.querySelector(`.zs[data-key="${CSS.escape(k)}"]`), p = state.zenPos[k]; return el && p ? { el, p, ox: p.x, oy: p.y } : null; }).filter(Boolean),
+        zones: m.zones.map(q => ({ q, el: canvas.querySelector(`.zn[data-zid="${CSS.escape(q.id)}"]`), ox: q.x, oy: q.y })),
+        strokes: m.strokes.map(st => ({ st, orig: st.p.map(a => [a[0], a[1]]) }))
+      };
+      mem.sheets.forEach(s => { minX = Math.min(minX, s.ox); minY = Math.min(minY, s.oy); });
+      mem.zones.forEach(s => { minX = Math.min(minX, s.ox); minY = Math.min(minY, s.oy); });
+      mem.strokes.forEach(s => s.orig.forEach(a => { minX = Math.min(minX, a[0]); minY = Math.min(minY, a[1]); }));
+      zn.classList.add('zn-drag');
+    }
+    try { zn.setPointerCapture(e.pointerId); } catch (_) {}
+    const mv = ev => {
+      if (g !== zenGestureTick) return;
+      let dx = (ev.clientX - sx) / zenScale, dy = (ev.clientY - sy) / zenScale;
+      if (mode === 'move') {
+        dx = Math.round(Math.max(dx, -minX)); dy = Math.round(Math.max(dy, -minY));
+        z.x = o.x + dx; z.y = o.y + dy; zn.style.left = z.x + 'px'; zn.style.top = z.y + 'px';
+        mem.sheets.forEach(s => { s.p.x = s.ox + dx; s.p.y = s.oy + dy; s.el.style.left = s.p.x + 'px'; s.el.style.top = s.p.y + 'px'; });
+        mem.zones.forEach(s => { s.q.x = s.ox + dx; s.q.y = s.oy + dy; if (s.el) { s.el.style.left = s.q.x + 'px'; s.el.style.top = s.q.y + 'px'; } });
+        if (mem.strokes.length) { mem.strokes.forEach(s => { s.st.p = s.orig.map(a => [Math.round((a[0] + dx) * 10) / 10, Math.round((a[1] + dy) * 10) / 10]); }); zenInkRedraw(); }
+      } else {
+        if (mode.includes('e')) { z.w = Math.max(140, Math.round(o.w + dx)); zn.style.width = z.w + 'px'; }
+        if (mode.includes('s') && !z.collapsed) { z.h = Math.max(70, Math.round(o.h + dy)); zn.style.height = z.h + 'px'; }
+      }
+    };
+    const up = () => {
+      zn.removeEventListener('pointermove', mv); zn.removeEventListener('pointerup', up); zn.removeEventListener('pointercancel', up);
+      zn.classList.remove('zn-drag');
+      if (g !== zenGestureTick) { /* pinch started: put everything back */
+        z.x = o.x; z.y = o.y; z.w = o.w; z.h = o.h;
+        if (mem) { mem.sheets.forEach(s => { s.p.x = s.ox; s.p.y = s.oy; }); mem.zones.forEach(s => { s.q.x = s.ox; s.q.y = s.oy; }); mem.strokes.forEach(s => { s.st.p = s.orig; }); }
+      }
+      saveState();
+    };
+    zn.addEventListener('pointermove', mv); zn.addEventListener('pointerup', up); zn.addEventListener('pointercancel', up);
+  }
+  /* colour / transparency popover (lives on <body> so sheets can never cover it) */
+  function zenZoneClosePop() { const p = document.getElementById('zenZPop'); if (!p) return false; p.remove(); document.removeEventListener('pointerdown', zenZonePopOutside, true); return true; }
+  function zenZonePopOutside(e) { const p = document.getElementById('zenZPop'); if (p && !p.contains(e.target) && !e.target.closest('.zn-head button')) zenZoneClosePop(); }
+  function zenZoneApply(z) { const el = document.querySelector(`#zenCanvas .zn[data-zid="${CSS.escape(z.id)}"]`); if (el) el.style.cssText = el.style.cssText.replace(/--zbg:[^;]+;|--zbd:[^;]+;/g, '') + zenZoneVars(z); }
+  function zenZonePop(id, btn) {
+    const was = document.getElementById('zenZPop'), same = was && was.dataset.zid === id;
+    zenZoneClosePop(); if (same) return;
+    const z = zenZoneById(id); if (!z) return;
+    const p = document.createElement('div'); p.id = 'zenZPop'; p.dataset.zid = id;
+    p.innerHTML = `<div class="zp-row">${ZEN_ZONE_COLORS.map(c => `<i data-c="${c}" style="background:${c}" class="${z.color.toLowerCase() === c ? 'sel' : ''}"></i>`).join('')}<input type="color" value="${z.color}" title="Свой цвет"></div>
+      <div class="zp-row"><span>Прозрачность</span><input type="range" min="3" max="90" value="${Math.round(z.alpha * 100)}"><b data-v>${Math.round(z.alpha * 100)}%</b></div>
+      <div class="zp-row" style="margin:0"><button type="button" data-a="fit" title="Подогнать размер под всё, что внутри">⤢ По содержимому</button><button type="button" data-a="del">🗑 Убрать</button></div>`;
+    document.body.appendChild(p);
+    const r = btn.getBoundingClientRect();
+    p.style.left = Math.max(8, Math.min(window.innerWidth - p.offsetWidth - 8, r.left + r.width / 2 - p.offsetWidth / 2)) + 'px';
+    p.style.top = Math.max(8, Math.min(window.innerHeight - p.offsetHeight - 8, r.bottom + 8)) + 'px';
+    const setColor = c => { z.color = c; zenZoneApply(z); persist(); p.querySelectorAll('i').forEach(i => i.classList.toggle('sel', i.dataset.c === c)); };
+    p.addEventListener('click', e => {
+      const i = e.target.closest('i[data-c]'); if (i) { setColor(i.dataset.c); p.querySelector('input[type=color]').value = i.dataset.c; return; }
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      if (b.dataset.a === 'del') zenZoneDelete(id); else if (b.dataset.a === 'fit') { zenZoneFit(z); zenZoneClosePop(); }
+    });
+    p.querySelector('input[type=color]').addEventListener('input', e => setColor(e.target.value));
+    p.querySelector('input[type=range]').addEventListener('input', e => { z.alpha = +e.target.value / 100; p.querySelector('[data-v]').textContent = e.target.value + '%'; zenZoneApply(z); persist(); });
+    document.addEventListener('pointerdown', zenZonePopOutside, true);
+  }
+  function zenZoneFit(z) {
+    const m = zenZoneMembers(z), canvas = zenCanvasEl(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    m.keys.forEach(k => { const el = canvas.querySelector(`.zs[data-key="${CSS.escape(k)}"]`), p = state.zenPos[k]; if (!el || !p) return; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + (el.offsetWidth || p.w || 340)); y1 = Math.max(y1, p.y + (el.offsetHeight || p.h || 100)); });
+    m.zones.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + q.w); y1 = Math.max(y1, q.y + zenZoneH(q)); });
+    m.strokes.forEach(st => st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }));
+    if (x0 > x1) { showToast('В зоне пока ничего нет', '#94a3b8'); return; }
+    const pad = 24;
+    z.x = Math.max(0, Math.round(x0 - pad)); z.y = Math.max(ZEN_ZONE_HEAD, Math.round(y0 - pad)); z.w = Math.max(140, Math.round(x1 - x0 + pad * 2)); z.h = Math.max(70, Math.round(y1 - z.y + pad));
+    zenSave();
+  }
+  /* drawing a new zone with the mouse / finger */
+  let zenZoneOv = null;
+  function zenHintUpdate() {
+    let h = document.getElementById('zenZoneHint');
+    if (!h) { h = document.createElement('div'); h.id = 'zenZoneHint'; h.textContent = '▭ Растяните прямоугольник вокруг нужных листов · Esc — отмена'; document.body.appendChild(h); }
+    h.classList.toggle('on', !!(state.zenMode && zenZoneUI.draw));
+  }
+  function zenMountZoneDraw(canvas) {
+    if (!zenZoneOv) {
+      const ov = zenZoneOv = document.createElement('div'); ov.id = 'zenZoneOv';
+      ov.addEventListener('pointerdown', e => {
+        if (!zenZoneUI.draw) return;
+        e.preventDefault(); try { ov.setPointerCapture(e.pointerId); } catch (_) {}
+        const r = ov.getBoundingClientRect(), g = zenGestureTick, pt = ev => ({ x: (ev.clientX - r.left) / zenScale, y: (ev.clientY - r.top) / zenScale });
+        const a = pt(e), pv = document.createElement('div'); pv.className = 'zn-prev'; ov.appendChild(pv);
+        let b = { x: a.x, y: a.y, w: 0, h: 0 };
+        const mv = ev => { if (g !== zenGestureTick) return; const q = pt(ev); b = { x: Math.min(a.x, q.x), y: Math.min(a.y, q.y), w: Math.abs(q.x - a.x), h: Math.abs(q.y - a.y) }; pv.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`; };
+        const up = () => {
+          ov.removeEventListener('pointermove', mv); ov.removeEventListener('pointerup', up); ov.removeEventListener('pointercancel', up); pv.remove();
+          if (g !== zenGestureTick) return;
+          if (b.w < 60 || b.h < 40) { showToast('Растяните рамку побольше — вокруг того, что нужно объединить', '#94a3b8'); return; }
+          zenZoneCreate(b);
+        };
+        ov.addEventListener('pointermove', mv); ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
+      });
+    }
+    zenZoneOv.style.width = Math.max(zenExt.W, canvas.offsetWidth) + 'px'; zenZoneOv.style.height = Math.max(zenExt.H, canvas.offsetHeight) + 'px';
+    zenZoneOv.classList.toggle('on', !!zenZoneUI.draw);
+    canvas.appendChild(zenZoneOv);
+  }
+  function zenZoneDrawToggle(force) {
+    zenZoneUI.draw = force == null ? !zenZoneUI.draw : !!force;
+    if (zenZoneUI.draw) zenInkUI.on = false;
+    zenZoneClosePop(); zenRenderNow();
+  }
+
+
+
+  /* ---------- SELECTION: rubber-band select, Shift+click to add / remove, move as a group ---------- */
+  const zenSel = { keys: new Set(), zones: new Set(), strokes: new Set() };
+  const zenSelCount = () => zenSel.keys.size + zenSel.zones.size + zenSel.strokes.size;
+  function zenSelClear() { if (!zenSelCount()) return false; zenSel.keys.clear(); zenSel.zones.clear(); zenSel.strokes.clear(); zenSelApply(); return true; }
+  function zenSelApply() {
+    const c = zenCanvasEl();
+    if (c) {
+      const have = new Set([...c.querySelectorAll('.zs')].map(e => e.dataset.key));
+      [...zenSel.keys].forEach(k => { if (!have.has(k)) zenSel.keys.delete(k); });
+      [...zenSel.zones].forEach(id => { if (!zenZoneById(id)) zenSel.zones.delete(id); });
+      [...zenSel.strokes].forEach(st => { if (!state.zenInk.strokes.includes(st)) zenSel.strokes.delete(st); });
+      c.querySelectorAll('.zs').forEach(sh => sh.classList.toggle('zs-sel', zenSel.keys.has(sh.dataset.key)));
+      c.querySelectorAll('.zn').forEach(z => z.classList.toggle('zn-sel', zenSel.zones.has(z.dataset.zid)));
+    }
+    let b = document.getElementById('zenSelBar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'zenSelBar';
+      b.innerHTML = '<span data-n></span><button type="button" data-a="zone" title="Нарисовать зону вокруг выделенного">▭ В зону</button><button type="button" data-a="clear" title="Снять выделение (Esc)">✕ Снять</button>';
+      b.addEventListener('click', e => { const a = e.target.closest('button'); if (!a) return; if (a.dataset.a === 'clear') zenSelClear(); else zenSelToZone(); });
+      document.body.appendChild(b);
+    }
+    const n = zenSelCount();
+    b.classList.toggle('on', !!(state.zenMode && n));
+    b.querySelector('[data-n]').textContent = 'Выбрано: ' + n + ' · Shift+клик — добавить / убрать';
+    try { zenInkRedraw(); } catch (_) {}
+  }
+  function zenSelBounds() {
+    const c = zenCanvasEl(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const add = (a, b, w, h) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a + w); y1 = Math.max(y1, b + h); };
+    zenSel.keys.forEach(k => { const el = c.querySelector(`.zs[data-key="${CSS.escape(k)}"]`); if (el) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight); });
+    zenSel.zones.forEach(id => { const z = zenZoneById(id); if (z) add(z.x, z.y - ZEN_ZONE_HEAD, z.w, zenZoneH(z) + ZEN_ZONE_HEAD); });
+    zenSel.strokes.forEach(st => st.p.forEach(a => add(a[0], a[1], 0, 0)));
+    return x0 > x1 ? null : { x0, y0, x1, y1 };
+  }
+  function zenSelToZone() {
+    const b = zenSelBounds(); if (!b) return; const pad = 24;
+    const y = Math.max(ZEN_ZONE_HEAD, Math.round(b.y0 - pad));
+    zenSel.keys.clear(); zenSel.zones.clear(); zenSel.strokes.clear();
+    zenZoneCreate({ x: Math.round(b.x0 - pad), y, w: b.x1 - b.x0 + pad * 2, h: b.y1 + pad - y });
+  }
+  function zenSelAll() {
+    const c = zenCanvasEl(); if (!c) return;
+    c.querySelectorAll('.zs').forEach(sh => { if (sh.offsetParent !== null) zenSel.keys.add(sh.dataset.key); });
+    state.zenZones.forEach(z => { const el = c.querySelector(`.zn[data-zid="${CSS.escape(z.id)}"]`); if (el && el.offsetParent !== null) zenSel.zones.add(z.id); });
+    state.zenInk.strokes.forEach(st => { if (st.p.length && !zenInkHidden(st)) zenSel.strokes.add(st); });
+    zenSelApply();
+  }
+  function zenSelDown(e) {
+    if (!state.zenMode || zenInkUI.on || zenZoneUI.draw || e.button > 0) return;
+    const t = e.target; if (!t.closest || t.closest('.zs-bar, #zenZoom, button, input, textarea, [contenteditable]')) return;
+    const mod = e.shiftKey || e.ctrlKey || e.metaKey;
+    const sh = t.closest('.zs'), zn = t.closest('.zn'), znHead = zn && t.closest('.zn-head');
+    const head = sh && t.closest('.zs-head');
+    if (mod && (sh || znHead)) {
+      const set = sh ? zenSel.keys : zenSel.zones, k = sh ? sh.dataset.key : zn.dataset.zid;
+      if (set.has(k)) set.delete(k); else set.add(k);
+      e.preventDefault(); e.stopImmediatePropagation(); zenSelApply(); return;
+    }
+    if (head && zenSel.keys.has(sh.dataset.key) && zenSelCount() > 1) { e.stopImmediatePropagation(); zenGroupDrag(e, head); return; }
+    if (znHead && zenSel.zones.has(zn.dataset.zid) && zenSelCount() > 1) { e.stopImmediatePropagation(); zenGroupDrag(e, znHead); return; }
+    if (sh) { if (!zenSel.keys.has(sh.dataset.key)) zenSelClear(); return; }
+    if (zn && !(e.shiftKey)) { if (!zenSel.zones.has(zn.dataset.zid)) zenSelClear(); return; }
+    if (e.pointerType === 'touch') return;
+    zenMarquee(e, mod);
+  }
+  function zenMarquee(e, add) {
+    const c = zenCanvasEl(); if (!c) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const board = document.getElementById('zenBoard'), a = zenToCanvas(e.clientX, e.clientY), g = zenGestureTick;
+    const mq = document.createElement('div'); mq.className = 'zs-marq'; c.appendChild(mq);
+    let b = { x: a.x, y: a.y, w: 0, h: 0 }, moved = false;
+    try { board.setPointerCapture(e.pointerId); } catch (_) {}
+    const mv = ev => {
+      const q = zenToCanvas(ev.clientX, ev.clientY);
+      b = { x: Math.min(a.x, q.x), y: Math.min(a.y, q.y), w: Math.abs(q.x - a.x), h: Math.abs(q.y - a.y) };
+      if (b.w + b.h > 6) moved = true;
+      mq.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+    };
+    const up = () => {
+      board.removeEventListener('pointermove', mv); board.removeEventListener('pointerup', up); board.removeEventListener('pointercancel', up);
+      mq.remove();
+      if (g !== zenGestureTick) return;
+      if (!moved) { if (!add) zenSelClear(); return; }
+      if (!add) { zenSel.keys.clear(); zenSel.zones.clear(); zenSel.strokes.clear(); }
+      const hit = (x, y, w, h) => x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y;
+      c.querySelectorAll('.zs').forEach(sh => { if (sh.offsetParent !== null && hit(sh.offsetLeft, sh.offsetTop, sh.offsetWidth, sh.offsetHeight)) zenSel.keys.add(sh.dataset.key); });
+      state.zenZones.forEach(z => { const el = c.querySelector(`.zn[data-zid="${CSS.escape(z.id)}"]`); if (el && el.offsetParent !== null && z.x >= b.x && z.x + z.w <= b.x + b.w && z.y - ZEN_ZONE_HEAD >= b.y && z.y + zenZoneH(z) <= b.y + b.h) zenSel.zones.add(z.id); });
+      state.zenInk.strokes.forEach(st => {
+        if (!st.p.length || zenInkHidden(st)) return;
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; st.p.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+        if (hit(x0, y0, x1 - x0, y1 - y0)) zenSel.strokes.add(st);
+      });
+      zenSelApply();
+    };
+    board.addEventListener('pointermove', mv); board.addEventListener('pointerup', up); board.addEventListener('pointercancel', up);
+  }
+  /* move the whole selection (plus whatever sits inside selected zones) keeping relative positions */
+  function zenGroupDrag(e, handle) {
+    e.preventDefault(); zenZoneClosePop(); zenFreeze(); zenPre = zenSnap(true);
+    const c = zenCanvasEl(), g = zenGestureTick;
+    const keys = new Set(zenSel.keys), zones = new Set(zenSel.zones), strokes = new Set(zenSel.strokes);
+    zenSel.zones.forEach(id => { const z = zenZoneById(id); if (!z) return; const m = zenZoneMembers(z); m.keys.forEach(k => keys.add(k)); m.zones.forEach(o => zones.add(o.id)); m.strokes.forEach(st => strokes.add(st)); });
+    const sheets = [...keys].map(k => { const el = c.querySelector(`.zs[data-key="${CSS.escape(k)}"]`), p = state.zenPos[k]; return el && p ? { el, p, ox: p.x, oy: p.y } : null; }).filter(Boolean);
+    const zs = [...zones].map(zenZoneById).filter(Boolean).map(q => ({ q, el: c.querySelector(`.zn[data-zid="${CSS.escape(q.id)}"]`), ox: q.x, oy: q.y }));
+    const sk = [...strokes].map(st => ({ st, orig: st.p.map(a => [a[0], a[1]]) }));
+    let minX = 1e9, minY = 1e9;
+    sheets.forEach(s => { minX = Math.min(minX, s.ox); minY = Math.min(minY, s.oy); });
+    zs.forEach(s => { minX = Math.min(minX, s.ox); minY = Math.min(minY, s.oy - ZEN_ZONE_HEAD); });
+    sk.forEach(s => s.orig.forEach(a => { minX = Math.min(minX, a[0]); minY = Math.min(minY, a[1]); }));
+    const sx = e.clientX, sy = e.clientY;
+    c.classList.add('zen-grouping');
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    const mv = ev => {
+      if (g !== zenGestureTick) return;
+      const dx = Math.round(Math.max((ev.clientX - sx) / zenScale, -minX)), dy = Math.round(Math.max((ev.clientY - sy) / zenScale, -minY));
+      sheets.forEach(s => { s.p.x = s.ox + dx; s.p.y = s.oy + dy; s.el.style.left = s.p.x + 'px'; s.el.style.top = s.p.y + 'px'; });
+      zs.forEach(s => { s.q.x = s.ox + dx; s.q.y = s.oy + dy; if (s.el) { s.el.style.left = s.q.x + 'px'; s.el.style.top = s.q.y + 'px'; } });
+      if (sk.length) { sk.forEach(s => { s.st.p = s.orig.map(a => [Math.round((a[0] + dx) * 10) / 10, Math.round((a[1] + dy) * 10) / 10]); }); zenInkRedraw(); }
+    };
+    const up = () => {
+      handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+      c.classList.remove('zen-grouping');
+      if (g !== zenGestureTick) { sheets.forEach(s => { s.p.x = s.ox; s.p.y = s.oy; }); zs.forEach(s => { s.q.x = s.ox; s.q.y = s.oy; }); sk.forEach(s => { s.st.p = s.orig; }); }
+      saveState();
+    };
+    handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  }
+
+  /* ---------- UNDO (Ctrl+Z) for moves / resizes / zones outside pen mode ---------- */
+  const zenUndoStack = [];
+  let zenPre = null;
+  function zenSnap(withInk) { return JSON.stringify({ pos: state.zenPos, zones: state.zenZones, ink: withInk ? state.zenInk.strokes : null }); }
+  function zenUndoPush(snap) { if (zenUndoStack[zenUndoStack.length - 1] === snap) return; zenUndoStack.push(snap); if (zenUndoStack.length > 60) zenUndoStack.shift(); }
+  function zenUndo() {
+    const snap = zenUndoStack.pop(); if (!snap) { showToast('Нечего отменять', '#94a3b8'); return; }
+    const o = JSON.parse(snap);
+    state.zenPos = o.pos || {}; state.zenZones = o.zones || [];
+    if (o.ink) { state.zenInk.strokes = o.ink; zenInkHist = []; }
+    zenZoneClosePop(); zenSave(); showToast('↶ Отменено', '#22d3ee');
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!state.zenMode || !e.target.closest) { zenPre = null; return; }
+    zenPre = e.target.closest('.zs, .zn') ? zenSnap(!!e.target.closest('.zn')) : null;
+  }, true);
+  window.addEventListener('pointerup', () => {
+    if (!zenPre) return;
+    const pre = zenPre; zenPre = null;
+    setTimeout(() => { const withInk = JSON.parse(pre).ink !== null; if (zenSnap(withInk) !== pre) zenUndoPush(pre); }, 0);
+  }, true);
+
+  /* ---------- HOTKEYS (work with any keyboard layout: they use physical keys) ---------- */
+  const ZEN_ZOOMS = { Digit1: 0.25, Digit2: 0.5, Digit3: 0.75, Digit4: 1, Digit5: 1.5, Digit6: 2 };
+  function zenHelpClose() { const h = document.getElementById('zenHelp'); if (h && h.classList.contains('on')) { h.classList.remove('on'); return true; } return false; }
+  function zenHelpToggle() {
+    let h = document.getElementById('zenHelp');
+    if (!h) {
+      h = document.createElement('div'); h.id = 'zenHelp';
+      const R = (k, t) => `<div class="zh-r"><kbd>${k}</kbd><span>${t}</span></div>`;
+      h.innerHTML = `<div class="zh-box"><h3>⌨ Горячие клавиши дашборда</h3>
+        <div class="zh-g">Инструменты</div>${R('P', 'Перо (повторно — выключить)')}${R('A', 'Стрелка')}${R('E', 'Ластик')}${R('Z', 'Зона: растянуть рамку вокруг листов, стикеров, картинок')}${R('S', 'Новый стикер')}${R('H', 'Спрятать / показать кнопки')}
+        <div class="zh-g">Масштаб</div>${R('1', '25%')}${R('2', '50%')}${R('3', '75%')}${R('4', '100%')}${R('5', '150%')}${R('6', '200%')}${R('0', 'Вписать всё в экран')}${R('+ / −', 'Приблизить / отдалить')}
+        <div class="zh-g">Выделение</div>${R('мышь', 'Протяните рамку по пустому месту: выделятся листы, стикеры, зоны, линии')}${R('Shift+клик', 'Добавить лист / зону в выделение или убрать из него')}${R('Shift+рамка', 'Добавить ещё элементы к выделенным')}${R('перетащить', 'Потяните за заголовок любого выделенного листа: двигается вся группа')}
+        <div class="zh-g">Прочее</div>${R('Ctrl+Z', 'Отменить последнее действие (перемещение, зона, линия)')}${R('Ctrl+A', 'Выделить всё')}${R('Esc', 'Выйти из инструмента / закрыть окно')}${R('?', 'Эта подсказка')}
+        <small>Клавиши не срабатывают, пока вы печатаете в листе, заметке или поле ввода. Раскладка (RU/EN) не важна.</small></div>`;
+      h.addEventListener('click', e => { if (e.target === h) h.classList.remove('on'); });
+      document.body.appendChild(h);
+    }
+    h.classList.toggle('on');
+  }
+  function zenInkHotkey(tool) {
+    zenZoneUI.draw = false; zenZoneClosePop();
+    const off = zenInkUI.on && zenInkUI.tool === tool;
+    zenInkUI.on = !off; if (!off) { zenInkUI.tool = tool; zenInkUI.hide = false; }
+    zenRenderNow();
+    showToast(off ? 'Рисование выключено' : { pen: '✏️ Перо', arrow: '➡️ Стрелка', erase: '🧽 Ластик' }[tool], '#22d3ee');
+  }
+  function zenPreset(v) { zenZoomBy(v / zenScale); showToast('Масштаб ' + Math.round(zenScale * 100) + '%', '#22d3ee'); }
+  document.addEventListener('keydown', e => {
+    if (!state.zenMode || e.defaultPrevented || e.altKey) return;
+    if (document.querySelector('.modal-backdrop.open, .rmodal.open') || (document.getElementById('cmdk') || { classList: { contains: () => false } }).classList.contains('open')) return;
+    const a = document.activeElement;
+    if (a && (a.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(a.tagName)) && !(e.ctrlKey && a.classList.contains('zn-title') && !a.value)) return;
+    if (e.ctrlKey || e.metaKey) {
+      if (e.code === 'KeyA') { e.preventDefault(); e.stopPropagation(); zenSelAll(); return; }
+      if (e.code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); if (zenInkUI.on && zenInkHist.length) zenInkUndo(); else zenUndo(); }
+      return;
+    }
+    const c = e.code; let done = true;
+    if (c === 'KeyP') zenInkHotkey('pen');
+    else if (c === 'KeyA') zenInkHotkey('arrow');
+    else if (c === 'KeyE') zenInkHotkey('erase');
+    else if (c === 'KeyZ') zenZoneDrawToggle();
+    else if (c === 'KeyS') zenAddNote('sticker');
+    else if (c === 'KeyH') zenToggleBar();
+    else if (ZEN_ZOOMS[c] || ZEN_ZOOMS[c.replace('Numpad', 'Digit')]) zenPreset(ZEN_ZOOMS[c] || ZEN_ZOOMS[c.replace('Numpad', 'Digit')]);
+    else if (c === 'Digit0' || c === 'Numpad0') { zenFit(); showToast('Масштаб ' + Math.round(zenScale * 100) + '%', '#22d3ee'); }
+    else if (c === 'Equal' || c === 'NumpadAdd') { zenZoomBy(1.25); showToast('Масштаб ' + Math.round(zenScale * 100) + '%', '#22d3ee'); }
+    else if (c === 'Minus' || c === 'NumpadSubtract') { zenZoomBy(1 / 1.25); showToast('Масштаб ' + Math.round(zenScale * 100) + '%', '#22d3ee'); }
+    else if (e.key === '?' || (c === 'Slash' && e.shiftKey)) zenHelpToggle();
+    else done = false;
+    if (done) { e.preventDefault(); e.stopPropagation(); }
+  });
   function zenToggleSheet(k) { state.catCollapsed[k] = !state.catCollapsed[k]; saveState(); }
   function zenHideSheet(k) { state.catHidden[k] = true; saveState(); showToast('Лист убран. Вернуть: строка «Скрыто» вверху'); }
   function zenShowSheet(k) { delete state.catHidden[k]; saveState(); }
@@ -4796,24 +5268,27 @@ html.rl-pcforce body{min-width:1280px}
     const hidHtml = hidden.length ? `<span class="zs-hid">Убрано: ${hidden.map(h => `<button type="button" data-g="${esc(h[0])}" onclick="zenShowSheet(this.dataset.g)">${esc(h[1])} 👁</button>`).join('')}</span>` : '';
     const focused = null;
     zenParkSets(el);
+    const zHid = zenZoneHiddenSet(), zonesHtml = zenZonesHtml(zHid);
     el.innerHTML = `<div class="zs-bar${zenBarClass()}">
         <button class="btn" type="button" onclick="openNewMissionModal()">＋ Миссия</button>
         <button class="btn" type="button" onclick="addCat()">＋ Лист</button>
         <button class="btn" type="button" onclick="openSync()" title="Синхронизация между устройствами">☁️ <span class="zsyncst">${esc((document.getElementById('syncSt') || {}).textContent || 'выкл')}</span></button>
         <button class="btn${state.zenSets ? ' active' : ''}" id="zenBtnSets" type="button" onclick="zenToggleSets()" title="Показать / убрать виджет «Подходы дня»">🧱 Подходы</button>
         <button class="btn" type="button" onclick="zenAddNote('note')">📝 Заметка</button>
-        <button class="btn" type="button" onclick="zenAddNote('sticker')">🟨 Стикер</button>
+        <button class="btn" type="button" onclick="zenAddNote('sticker')" title="Новый стикер (S)">🟨 Стикер</button>
+        <button class="btn${zenZoneUI.draw ? ' active' : ''}" type="button" onclick="zenZoneDrawToggle()" title="Нарисовать зону: объединяет листы, стикеры, стрелки и картинки одной темой (Z)">▭ Зона</button>
         <button class="btn" type="button" onclick="zenAddTimer()" title="Флип-таймер Помодоро с настраиваемыми сетами">⏱ Таймер</button>
         <button class="btn" type="button" onclick="zenAddDraw()">✏️ Рисунок</button>
         <button class="btn" type="button" onclick="zenPickImg(null)">🖼 Картинка</button>
-        <button class="btn${zenInkUI.on ? ' active' : ''}" type="button" onclick="zenInkToggle()" title="Рисовать линии и стрелки поверх всего дашборда">🖊 Линии</button>
+        <button class="btn${zenInkUI.on ? ' active' : ''}" type="button" onclick="zenInkToggle()" title="Рисовать линии и стрелки поверх всего дашборда (P — перо, A — стрелка)">🖊 Линии</button>
         <button class="btn" type="button" onclick="zenAutoAll()" title="Автоматически определить сферу (STR/INT/CHA/PRO) и очки для целей">⚖ Авто-сферы</button>
         <span class="zs-bal" title="Доля набранного XP по сферам">${zenBalanceText()}</span>
         <button class="btn${state.zenPosBackup ? ' active' : ''}" type="button" onclick="zenResetLayout()" title="${state.zenPosBackup ? 'Вернуть листы на прежние места' : 'Расставить листы автоматически (можно вернуть как было)'}">${state.zenPosBackup ? '↩ Вернуть как было' : '⟲ Расставить'}</button>${hidHtml}${zenInkUI.on ? zenInkToolbar() : ''}</div>
-      <div id="zenCanvas">${sheets}</div>`;
+      <div id="zenCanvas">${zonesHtml}${sheets}</div>`;
     zenApplyScale();
     zenAttachSets();
     zenMountMedia(el);
+    el.querySelectorAll('#zenCanvas .zs').forEach(sh => { if (zHid.has(sh.dataset.key)) sh.style.display = 'none'; });
     fcMarkStyles();
     Object.keys(drafts).forEach(k => { const sh = [...el.querySelectorAll('.zs')].find(x => x.dataset.key === k); const t = sh && sh.querySelector('.zs-add'); if (t) { t.value = drafts[k]; zenGrow(t); if (k === focusKey) t.focus(); } });
     // auto-place sheets without a saved position (masonry)
@@ -4836,9 +5311,13 @@ html.rl-pcforce body{min-width:1280px}
       sh.style.left = (G + c * (W + G)) + 'px'; sh.style.top = hs[c] + 'px'; sh.style.width = W + 'px';
       hs[c] += sh.offsetHeight + G;
     });
-    let bottom = 0; sheetsEl.forEach(sh => { bottom = Math.max(bottom, sh.offsetTop + sh.offsetHeight); });
+    let bottom = 0; sheetsEl.forEach(sh => { if (sh.style.display !== 'none') bottom = Math.max(bottom, sh.offsetTop + sh.offsetHeight); });
+    state.zenZones.forEach(z => { bottom = Math.max(bottom, z.y + zenZoneH(z)); });
     canvas.style.minHeight = (bottom + 160) + 'px';
     zenMountInk(el, canvas, sheetsEl);
+    zenMountZoneDraw(canvas);
+    zenHintUpdate();
+    zenSelApply();
     if (placed) saveState();
     el.scrollTop = keep;
     if (zenPendingFocus) {
@@ -4858,7 +5337,7 @@ html.rl-pcforce body{min-width:1280px}
   }
   function closeTopMenu() { const m = document.getElementById('topMenu'); if (m) m.classList.remove('open'); }
   document.addEventListener('click', e => { if (!e.target.closest('#topMenu') && !e.target.closest('#menuBtn')) closeTopMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTopMenu(); const a = document.activeElement; if (a && a.matches && a.matches('input,textarea,[contenteditable]')) { a.blur(); return; } if (state.zenMode && zenInkUI.on) { zenInkUI.on = false; zenRenderNow(); return; } if (state.zenMode && !document.querySelector('.modal-backdrop.open, .rmodal.open')) toggleZen(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTopMenu(); if (zenHelpClose() | zenZoneClosePop()) return; const a = document.activeElement; if (a && a.matches && a.matches('input,textarea,[contenteditable]')) { a.blur(); return; } if (state.zenMode && zenZoneUI.draw) { zenZoneDrawToggle(false); return; } if (state.zenMode && zenSelClear()) return; if (state.zenMode && zenInkUI.on) { zenInkUI.on = false; zenRenderNow(); return; } if (state.zenMode && !document.querySelector('.modal-backdrop.open, .rmodal.open')) toggleZen(); } });
 
   /* ---------- RENDER ---------- */
   function bossAvatarHtml(c) { return c && c.avatar ? `<img src="${esc(c.avatar)}" alt="Босс">` : '🐉'; }
@@ -5676,7 +6155,7 @@ const closeCmd=()=>$('cmdk').classList.remove('open'), run=i=>{const c=fl[i];if(
 $('cmdIn').oninput=e=>{const q=e.target.value.toLowerCase();fl=CMDS.filter(c=>c[0].toLowerCase().includes(q));sel=0;drawCmd()};
 $('cmdList').onclick=e=>{const it=e.target.closest('.it');if(it)run(+it.dataset.i)};
 $('cmdk').addEventListener('mousedown',e=>{if(e.target.id==='cmdk')closeCmd()});
-addEventListener('keydown',e=>{ const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+addEventListener('keydown',e=>{ const typing=(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable);
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openCmd();return}
   if($('cmdk').classList.contains('open')){ if(e.key==='Escape')closeCmd(); else if(e.key==='ArrowDown'){sel=Math.min(fl.length-1,sel+1);drawCmd();e.preventDefault()} else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);drawCmd();e.preventDefault()} else if(e.key==='Enter')run(sel); return }
   if(typing||e.ctrlKey||e.altKey||e.metaKey)return;
@@ -5813,7 +6292,7 @@ window.toggleThemeMenu=e=>{const m=$('themeMenu'),r=e.currentTarget.getBoundingC
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#themeMenu,.theme-btn'))$('themeMenu').classList.remove('open')});
 document.querySelector('.hud-right').insertAdjacentHTML('afterbegin','<button class="btn theme-btn" onclick="toggleThemeMenu(event)">🎨 Тема</button>');
 CMDS.push(['🎨 Следующая тема','T',()=>{const ks=Object.keys(TH);applyTheme(ks[(ks.indexOf(state.theme||'void')+1)%ks.length],true)}],...Object.keys(TH).map(k=>['🎨 Тема: '+TH[k][0].slice(3),'',()=>applyTheme(k,true)]));
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!document.getElementById('cmdk').classList.contains('open')){const ks=Object.keys(TH);applyTheme(ks[(ks.indexOf(state.theme||'void')+1)%ks.length],true)}});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)&&!document.getElementById('cmdk').classList.contains('open')){const ks=Object.keys(TH);applyTheme(ks[(ks.indexOf(state.theme||'void')+1)%ks.length],true)}});
 applyTheme(state.theme||'void',false);
 
 /* ---- НЕДЕЛЬНЫЙ ИТОГ ---- */
@@ -5855,7 +6334,7 @@ CMDS.push(['📊 Показать итоги недели','',()=>showDigest()])
 </div></div>
 <script>
 (function(){
-const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun','zenMode','simpleList','zenPos','zenSets','zenPosBackup','zenInk'];
+const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun','zenMode','simpleList','zenPos','zenSets','zenPosBackup','zenInk','zenZones'];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 let applying=false,busy=false,timer=0;
@@ -5864,7 +6343,7 @@ const sig=()=>JSON.stringify(pack(),(k,v)=>k==='updatedAt'?undefined:v);
 let lastSig=sig();
 function setSt(t){const e=$('syncSt');if(e)e.textContent=t;document.querySelectorAll('.zsyncst').forEach(x=>x.textContent=t);const s=$('syStat');if(s)s.innerHTML=cfg.token?`Статус: ${t}${cfg.last?' · '+new Date(cfg.last).toLocaleTimeString().slice(0,5):''}<br>Ваш Gist ID: <b style="user-select:all">${cfg.gist||'—'}</b> (нужен для подключения других устройств)`:'Синхронизация выключена.'}
 function applyState(o){applying=true;try{try{localStorage.setItem('rs_sync_backup',JSON.stringify(state))}catch(e){}
- const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun,zenMode:state.zenMode,simpleList:state.simpleList,zenPos:state.zenPos,zenSets:state.zenSets,zenPosBackup:state.zenPosBackup,zenInk:state.zenInk},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
+ const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun,zenMode:state.zenMode,simpleList:state.simpleList,zenPos:state.zenPos,zenSets:state.zenSets,zenPosBackup:state.zenPosBackup,zenInk:state.zenInk,zenZones:state.zenZones},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
 const _p=window.persist;window.persist=function(){if(!applying){const g=sig();if(g!==lastSig){lastSig=g;state.updatedAt=Date.now()}}_p();if(!applying&&cfg.token){clearTimeout(timer);timer=setTimeout(sync,2500)}};
 async function api(path,opt={}){const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 const body=()=>JSON.stringify({files:{[FN]:{content:JSON.stringify(pack())}}});
@@ -6146,7 +6625,7 @@ $('aiList').onclick=async()=>{const p=$('aiProv').value,k=$('aiKey').value.trim(
   $('aiModels').innerHTML=ids.map(i=>`<option value="${esc(i)}">`).join('');showToast('✅ Ключ работает. Моделей доступно: '+ids.length+'. Выберите в поле «Модель» (нажмите на поле)','#10b981');playSound('ach')}catch(e){showToast('Проверка не удалась: '+e.message,'var(--accent-red)')}};
 $('aiSave').onclick=()=>{const p=$('aiProv').value;cfg.provider=p;cfg.keys[p]=$('aiKey').value.trim();cfg.models[p]=$('aiModel').value.trim()||PROV[p].model;if(p==='custom')cfg.base.custom=$('aiBase').value.trim();cfg.tone=$('aiTone').value;cfg.tts=$('aiTts').checked;cfg.auto=$('aiAuto').checked;state.aiMemory=$('aiMem').value.slice(0,800);store();persist();$('aiSet').style.display='none';showToast('Сохранено: '+PROV[p].name+' · '+cfg.models[p],'#10b981');playSound('ach')};
 $('aiClear').onclick=()=>{hist=[];store();box().innerHTML='';init()};
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='v'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&!$('cmdk').classList.contains('open'))listen()});
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='v'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable)&&!$('cmdk').classList.contains('open'))listen()});
 CMDS.push(['🤖 Открыть ИИ-компаньона','',()=>openPanel()],['🎤 Голосовая команда','V',()=>listen()]);
 const G=()=>state.goals||(state.goals=[]);
 function findGoal(id,title){const g=G().find(x=>x.id===id);if(g)return g;const ts=stems(title||id||'');if(!ts.length)return null;let b=null,bs=0;G().forEach(x=>{const xs=stems(x.title),sc=ts.filter(w=>xs.includes(w)).length;if(sc>bs){bs=sc;b=x}});return b}
