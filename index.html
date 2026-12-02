@@ -6229,9 +6229,9 @@ function floatTxt(txt,x,y,col='#fbbf24'){ if(RM)return; const d=document.createE
 /* ---------- ФОН: северное сияние ---------- */
 const ab=$('auroraCanvas'),ax=ab.getContext('2d'); let at=0;
 function ar(){ab.width=innerWidth/4;ab.height=innerHeight/4} addEventListener('resize',ar);ar();
-function aur(){ if(RM)return; at+=.004; ax.clearRect(0,0,ab.width,ab.height);
+let aL=0;function aur(now){ if(RM)return; requestAnimationFrame(aur); if(document.hidden||window.__rsBusy||now-aL<41)return; const dt=Math.min(100,now-aL||16);aL=now; at+=.004*dt/16.7; ax.clearRect(0,0,ab.width,ab.height);
   (window.AUR||[['59,130,246',.2],['139,92,246',.55],['6,182,212',.85]]).forEach(([c,o],i)=>{const g=ax.createRadialGradient(ab.width*(.5+.4*Math.sin(at+o*5)),ab.height*(.3+.25*Math.cos(at*1.3+o*3)),0,ab.width*(.5+.4*Math.sin(at+o*5)),ab.height*(.3+.25*Math.cos(at*1.3+o*3)),ab.width*.5);
-   g.addColorStop(0,`rgba(${c},.16)`);g.addColorStop(1,'rgba(0,0,0,0)');ax.fillStyle=g;ax.fillRect(0,0,ab.width,ab.height)}); requestAnimationFrame(aur); } aur();
+   g.addColorStop(0,`rgba(${c},.16)`);g.addColorStop(1,'rgba(0,0,0,0)');ax.fillStyle=g;ax.fillRect(0,0,ab.width,ab.height)}); } requestAnimationFrame(aur);
 
 /* ---------- HUD ---------- */
 const hudHtml=`<div class="hud" id="hud"><div class="orb orb-hud ring" id="hudRing"><i class="orb-mist"></i><i class="orb-liq"><u></u><u></u></i><i class="orb-gloss"></i><div class="orb-c"><div><b id="hudXp">0</b><br><small id="hudRank">Ранг E</small></div></div></div>
@@ -7353,7 +7353,7 @@ const cv=$('rsFx'),cx=cv.getContext('2d');let parts=[],raf=0,last=0;
 const rnd=Math.random;
 function fxBuild(){const u=U(),base={snow:90,rain:130,stars:120,fire:42,neon:60,petal:44}[u.fx]||0,n=Math.min(260,Math.round(base*u.fxn/50*Math.min(1.6,Math.max(.5,innerWidth*innerHeight/900000))));
  parts=[];for(let i=0;i<n;i++){const p={x:rnd()*innerWidth,y:rnd()*innerHeight,r:rnd(),ph:rnd()*6.28};if(u.fx==='neon')p.c=rnd()<.5?'255,42,109':'5,217,232';parts.push(p)}}
-function fxLoop(ts){raf=requestAnimationFrame(fxLoop);if(document.hidden||ts-last<32)return;last=ts;const t=U().fx,w=innerWidth,h=innerHeight;cx.clearRect(0,0,w,h);
+function fxLoop(ts){raf=requestAnimationFrame(fxLoop);if(document.hidden||window.__rsBusy||ts-last<32)return;last=ts;const t=U().fx,w=innerWidth,h=innerHeight;cx.clearRect(0,0,w,h);
  for(const p of parts){
   if(t==='snow'){p.ph+=.012;p.x+=Math.sin(p.ph)*.5;p.y+=.5+p.r*1.2;if(p.y>h+5){p.y=-5;p.x=rnd()*w}cx.fillStyle=`rgba(255,255,255,${.35+p.r*.5})`;cx.beginPath();cx.arc(p.x,p.y,1+p.r*2.6,0,6.3);cx.fill()}
   else if(t==='rain'){p.y+=13+p.r*9;p.x-=1.4;if(p.y>h){p.y=-20;p.x=rnd()*w}cx.strokeStyle=`rgba(175,205,255,${.18+p.r*.3})`;cx.lineWidth=1;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-1.6,p.y+10+p.r*12);cx.stroke()}
@@ -7368,7 +7368,7 @@ function startFx(){const u=U();cancelAnimationFrame(raf);raf=0;if(u.fx==='none'|
 let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(U().fx!=='none')startFx()},200)});
 
 /* ---------- параллакс ---------- */
-addEventListener('pointermove',e=>{if(!U().para||e.pointerType!=='mouse'||RM)return;$('rsWall').style.transform=`translate(${((e.clientX/innerWidth-.5)*-26).toFixed(1)}px,${((e.clientY/innerHeight-.5)*-18).toFixed(1)}px)`},{passive:true});
+addEventListener('pointermove',e=>{if(!U().para||e.pointerType!=='mouse'||RM||document.body.classList.contains('rs-wblur'))return;$('rsWall').style.transform=`translate(${((e.clientX/innerWidth-.5)*-26).toFixed(1)}px,${((e.clientY/innerHeight-.5)*-18).toFixed(1)}px)`},{passive:true});
 
 /* ---------- авто-смена ---------- */
 function autoPick(init){const u=U();if(u.auto==='off')return;const d=Math.floor(Date.now()/864e5),h=new Date().getHours();let i;
@@ -9813,7 +9813,8 @@ window.RSTheme={kits:K,register(u,k){UN.push(u);K[u.id]=k}};
 const cv=$('rsScene'),c=cv.getContext('2d');let lock=null,W=0,H=0,S=[],sc=null,P=[],raf=0,tm=0,lastT=0,mx=0,my=0,cur=null;
 const rgb=h=>{h=h.replace('#','');if(h.length==3)h=h.replace(/./g,'$&$&');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)].join(',')};
 const A=(p,a)=>`rgba(${p},${a})`;
-const N=(d)=>Math.max(30,Math.min(110,innerWidth*innerHeight/d|0));
+const SAF=/iP(hone|ad|od)/.test(navigator.userAgent)||/^((?!chrome|chromium|android|edg).)*safari/i.test(navigator.userAgent);
+const N=(d)=>Math.max(30,Math.min(110,(innerWidth*innerHeight/d|0)*(SAF?.75:1)));
 const pts=(n,f)=>{S=[];for(let i=0;i<n;i++)S.push(f(i))};
 const SCN={
 sand:{i(){pts(N(14000),()=>({x:R()*W,y:R()*H,v:.4+R()*1.3,r:.6+R()*1.8,a:R()}))},d(t){for(let b=0;b<3;b++){c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=24)c.lineTo(x,H*(.8+b*.06)+Math.sin(x/230+t/9000*(b+1)+b*2)*16);c.lineTo(W,H);c.fillStyle=A(P[1],.05+b*.03);c.fill()}c.fillStyle=A(P[1],.8);S.forEach(q=>{q.x+=q.v*1.5;q.y+=Math.sin(q.x/80+q.a*6)*.35;if(q.x>W)q.x=-5;c.globalAlpha=.2+.5*q.a;c.fillRect(q.x,q.y,q.r,q.r)});c.globalAlpha=1}},
@@ -9833,13 +9834,13 @@ rays:{i(){pts(N(22000),()=>({x:R()*W,y:R()*H,v:.15+R()*.4,r:.6+R()*1.3,a:R()*6})
 orbs:{i(){pts(6,i=>({x:R()*W,y:R()*H,vx:(R()-.5)*.5,vy:(R()-.5)*.5,r:130+R()*140,k:i%3}))},d(){S.forEach(q=>{q.x+=q.vx;q.y+=q.vy;if(q.x<-100||q.x>W+100)q.vx*=-1;if(q.y<-100||q.y>H+100)q.vy*=-1;const g=c.createRadialGradient(q.x,q.y,0,q.x,q.y,q.r);g.addColorStop(0,A(P[q.k],.26));g.addColorStop(1,A(P[q.k],0));c.fillStyle=g;c.fillRect(q.x-q.r,q.y-q.r,q.r*2,q.r*2)})}},
 sweep:{i(){},d(t){const x=((t/12)%(W+500))-250,g=c.createLinearGradient(x-120,0,x+120,H*.4);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,255,255,.06)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,W,H)}}
 };
-function size(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth+28;H=innerHeight+28;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(sc)sc.i()}
-function frame(now){raf=requestAnimationFrame(frame);if(now-lastT<33)return;lastT=now;if(!sc.trail)c.clearRect(0,0,W,H);sc.d(now,0)}
+function size(){const d=SAF?1:Math.min(devicePixelRatio||1,1.25);W=innerWidth+28;H=innerHeight+28;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);if(sc)sc.i()}
+let gap=SAF?42:33,cost=0,fn=0;function frame(now){raf=requestAnimationFrame(frame);if(window.__rsBusy||now-lastT<gap)return;lastT=now;const t0=performance.now();if(!sc.trail)c.clearRect(0,0,W,H);sc.d(now,0);cost+=performance.now()-t0;if(++fn%40===0){if(cost/40>7&&gap<70){gap+=14;if(S.length>40)S.length=S.length*.75|0}cost=0}}
 function stop(){cancelAnimationFrame(raf);raf=0}
 function setScene(u){stop();c.clearRect(0,0,W,H);const k=u&&K[u.id];sc=k&&SCN[k.sc];if(!sc||!u)return;P=[rgb(u.colors[2]),rgb(u.colors[3]),u.aur[2][0]];size();if(RM){sc.d(2000,0);return}raf=requestAnimationFrame(frame)}
 addEventListener('resize',()=>{if(sc)size()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(sc&&!RM&&!raf)raf=requestAnimationFrame(frame)});
-addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;if(!RM)cv.style.transform=`translate(${-mx*14}px,${-my*14}px)`},{passive:true});
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5;if(!RM&&!window.__pq){window.__pq=1;requestAnimationFrame(()=>{window.__pq=0;cv.style.transform=`translate(${-mx*14}px,${-my*14}px)`})}},{passive:true});
 let lx=innerWidth/2,ly=innerHeight/3;addEventListener('pointerdown',e=>{lx=e.clientX;ly=e.clientY},true);
 /* ===== атрибуты вселенной на body ===== */
 function applyKit(){const id=document.body.dataset.theme,k=K[id],u=UN.find(x=>x.id===id),b=document.body.dataset;if(!k||!u){['font','deco','prog','win','hov'].forEach(a=>delete b[a]);cur=null;if(!lock)setScene(null);return}if(cur===id)return;cur=id;b.font=k.f;b.deco=k.d;b.prog=k.p;b.win=k.w;b.hov=k.h;if(!lock)setScene(u)}
@@ -9947,6 +9948,54 @@ $('dbReset').onclick=()=>{S=Object.assign({},D0);try{LS.removeItem('rs_db_img')}
 $('dbBtn').onclick=()=>P.classList.toggle('open');$('dbClose').onclick=()=>P.classList.remove('open');
 new MutationObserver(()=>{if(!B.classList.contains('zen-mode'))P.classList.remove('open');apply()}).observe(B,{attributes:true,attributeFilter:['class','data-theme']});
 draw();apply();setTimeout(()=>{draw();apply()},1200);
+})();
+</script>
+
+<!-- ==================== REALITY SYSTEM: PERFORMANCE LAYER (Safari / WebKit tuned) ==================== -->
+<style id="rsPerfCss">
+/* слои фона — отдельные композитные слои, чтобы скролл не перерисовывал их */
+#rsWall,#rsFx,#auroraCanvas,#rsScene,#dbBg{transform:translateZ(0);backface-visibility:hidden}
+/* кибер-сканлайны: чёрные линии + multiply == обычный альфа-слой, но без полноэкранного blend на каждый кадр */
+body[data-theme="cyber"]::after{mix-blend-mode:normal!important}
+/* blur обоев + дрейф одновременно = перерасчёт фильтра каждый кадр → дрейф ставим на паузу */
+body.rs-wblur.rs-drift #rsWallImg{animation:none}
+/* WebKit-профиль: стекло только на крупных панелях, без saturate, радиус ≤14px */
+html.rs-wk body.rs-glass :is(.card,.topbar,.hud,.quick-bar,.campaign-banner,.rank-banner,.timer-box,.trophy-shelf,.claimed-shelf,.modal,#cmdk .box,#aiPanel,#themeMenu){-webkit-backdrop-filter:blur(min(var(--glass-blur),14px))!important;backdrop-filter:blur(min(var(--glass-blur),14px))!important}
+html.rs-wk body.rs-glass :is(.nav-tab,.kpi,.ach,.goal,.rbox,.snd){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.rs-wk body.rs-glass :is(.nav-tab:not(.active),.kpi,.ach,.goal,.rbox,.snd){background:linear-gradient(var(--glass-tint),var(--glass-tint)),color-mix(in srgb,var(--bg-card) max(var(--glass-pct),80%),transparent)!important}
+/* бесконечные декоративные перерисовки без композитора отключаем в WebKit */
+html.rs-wk :is(body)[data-prog=glow] :is(.progress-fill,.mp-fill){animation:none}
+html.rs-wk #rsPortal::before{animation:none}
+html.rs-wk :is(.rp-sym,.rp-tag,.rp-name,.rp-sub,.rp-line){animation-name:rpIn2}
+@keyframes rpIn2{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* во время прокрутки/жеста анимации-декор не конкурируют с ней */
+html.rs-scroll :is(.mvp::before,.mvp::after){animation-play-state:paused}
+</style>
+<script id="rsPerfJs">
+(function(){
+const UA=navigator.userAgent,WK=/iP(hone|ad|od)/.test(UA)||(/^((?!chrome|chromium|android|edg).)*safari/i.test(UA));
+if(WK)document.documentElement.classList.add('rs-wk');
+/* 1. сигнал «идёт прокрутка» — фоновые canvas на это время не рисуют */
+let st=0;const H=document.documentElement;
+addEventListener('scroll',()=>{window.__rsBusy=true;H.classList.add('rs-scroll');clearTimeout(st);st=setTimeout(()=>{window.__rsBusy=false;H.classList.remove('rs-scroll')},150)},{passive:true,capture:true});
+/* 2. сохранение: склеиваем серии persist() в одну запись, гарантированный сброс при уходе со страницы */
+const P0=window.persist;
+if(typeof P0==='function'){let t=0,dirty=false;
+ const flush=()=>{clearTimeout(t);t=0;if(dirty){dirty=false;try{P0()}catch(e){}}};
+ window.persist=function(){dirty=true;if(!t)t=setTimeout(flush,180);return true};
+ window.rsFlush=flush;
+ addEventListener('pagehide',flush);addEventListener('beforeunload',flush);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+ window.addEventListener('freeze',flush)}
+/* 3. перерисовка: первый вызов сразу, всплеск повторов схлопывается в один финальный */
+const R0=window.render;
+if(typeof R0==='function'){let last=0,tm=0,args=null,self=null;
+ window.render=function(){const n=performance.now();if(n-last>=45&&!tm){last=n;return R0.apply(this,arguments)}
+  args=arguments;self=this;if(!tm)tm=setTimeout(()=>{tm=0;last=performance.now();try{R0.apply(self,args)}catch(e){console.error(e)}},Math.max(0,45-(n-last)))}}
+/* 4. размытие обоев → класс (отключает дрейф/параллакс, где они дороги) */
+const A0=window.applyUi;
+if(typeof A0==='function'){window.applyUi=function(){const r=A0.apply(this,arguments);try{document.body.classList.toggle('rs-wblur',parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--wall-blur'))>0)}catch(e){}return r};window.applyUi()}
+/* 5. вкладка скрыта → все rAF и так стоят; возвращаемся — один свежий кадр интерфейса без лавины тиков */
 })();
 </script>
 
