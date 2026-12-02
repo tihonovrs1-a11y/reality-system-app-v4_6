@@ -9953,6 +9953,8 @@ draw();apply();setTimeout(()=>{draw();apply()},1200);
 
 <!-- ==================== REALITY SYSTEM: PERFORMANCE LAYER (Safari / WebKit tuned) ==================== -->
 <style id="rsPerfCss">
+/* Safari: overflow:hidden + border-radius не обрезает анимированные/blend-слои → круглый шар «протекал» прямоугольником. clip-path обрезает надёжно */
+.orb>i{-webkit-clip-path:circle(50% at 50% 50%);clip-path:circle(50% at 50% 50%);isolation:isolate}
 /* слои фона — отдельные композитные слои, чтобы скролл не перерисовывал их */
 #rsWall,#rsFx,#auroraCanvas,#rsScene,#dbBg{transform:translateZ(0);backface-visibility:hidden}
 /* кибер-сканлайны: чёрные линии + multiply == обычный альфа-слой, но без полноэкранного blend на каждый кадр */
