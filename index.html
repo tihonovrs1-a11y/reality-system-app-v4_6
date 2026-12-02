@@ -2462,8 +2462,8 @@ html.rl-pcforce body{min-width:1280px}
     if (!Array.isArray(m.catOrder)) m.catOrder = [];
     if (!Array.isArray(m.zenNotes)) m.zenNotes = [];
     if (!m.zenInk || !Array.isArray(m.zenInk.strokes)) m.zenInk = { strokes: [] };
-    m.zenZones = (Array.isArray(m.zenZones) ? m.zenZones : []).filter(z => z && typeof z.id === 'string' && [z.x, z.y, z.w, z.h].every(Number.isFinite)).map(z => ({ id: z.id, title: String(z.title || '').slice(0, 80), color: /^#[0-9a-f]{6}$/i.test(z.color) ? z.color : '#06b6d4', alpha: Math.max(0.03, Math.min(0.9, Number.isFinite(z.alpha) ? z.alpha : 0.16)), x: Math.max(0, z.x), y: Math.max(38, z.y), w: Math.max(140, z.w), h: Math.max(70, z.h), collapsed: !!z.collapsed, mem: Array.isArray(z.mem) ? z.mem.filter(k => typeof k === 'string') : undefined }));
-    ['catCollapsed', 'catHidden', 'zenPos'].forEach(k => { if (!m[k] || typeof m[k] !== 'object') m[k] = {}; });
+    m.zenZones = (Array.isArray(m.zenZones) ? m.zenZones : []).filter(z => z && typeof z.id === 'string' && [z.x, z.y, z.w, z.h].every(Number.isFinite)).map(z => ({ id: z.id, title: String(z.title || '').slice(0, 80), color: /^#[0-9a-f]{6}$/i.test(z.color) ? z.color : '#06b6d4', alpha: Math.max(0.03, Math.min(0.9, Number.isFinite(z.alpha) ? z.alpha : 0.16)), x: Math.max(0, z.x), y: Math.max(38, z.y), w: Math.max(140, z.w), h: Math.max(70, z.h), collapsed: !!z.collapsed, mem: Array.isArray(z.mem) ? z.mem.filter(k => typeof k === 'string') : undefined, smem: Array.isArray(z.smem) ? z.smem.filter(k => typeof k === 'string') : undefined, par: typeof z.par === 'string' ? z.par : undefined }));
+    ['catCollapsed', 'catHidden', 'zenPos', 'zenTray'].forEach(k => { if (!m[k] || typeof m[k] !== 'object') m[k] = {}; });
     Object.keys(m.zenPos).forEach(k => { const p = m.zenPos[k]; if (p && typeof p === 'object') { if (!(p.w >= 120)) p.w = 340; if ('h' in p && !(p.h >= 40)) delete p.h; } });
     m.rewards = (m.rewards || []).map(r => ({ ...r, photo: r.photo || '', emoji: r.emoji || '🎁', boughtCount: r.boughtCount || 0 }));
     m.quests = (m.quests || []).map(q => ({ ...q, subtasks: Array.isArray(q.subtasks) ? q.subtasks : [] }));
@@ -2848,8 +2848,9 @@ html.rl-pcforce body{min-width:1280px}
       if (free) state.freeCafeCoupons -= 1; else { state.gold -= cost; paid = cost; }
       rr.boughtCount = (rr.boughtCount || 0) + 1;
       state.collapsedBlocks['block_claimed_rewards'] = false;
+      const newClaimId = 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
       state.claimedRewards.unshift({
-        claimId: 'cl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        claimId: newClaimId,
         sourceRewardId: rr.id,
         name: rr.name, emoji: rr.emoji || '🎁', photo: rr.photo || '', costPaid: paid,
         claimedAt: new Date().toLocaleDateString('ru-RU') + ' ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
@@ -2857,7 +2858,8 @@ html.rl-pcforce body{min-width:1280px}
       playSound('levelup');
       logChronicle(`Забрана награда и отправлена на Полку: «${rr.name}» (${paid} 🪙)`);
       saveState();
-      openModal('🎉', `Награда улетела на Полку: ${rr.name}!`, `Списано ${paid} 🪙.\nОна лежит в «Полке полученных наград» ниже в этой же вкладке.`);
+      if (window.rsProofOpen) rsProofOpen(newClaimId, rr.name, paid);
+      else openModal('🎉', `Награда улетела на Полку: ${rr.name}!`, `Списано ${paid} 🪙.\nОна лежит в «Полке полученных наград» ниже в этой же вкладке.`);
     };
     const card = document.querySelector(`[data-reward-id="${id}"]`);
     if (card) { card.classList.add('flying'); setTimeout(commit, 560); } else commit();
@@ -4158,10 +4160,10 @@ html.rl-pcforce body{min-width:1280px}
     const st = (pos ? `left:${pos.x}px;top:${pos.y}px;width:${pos.w || 340}px;${pos.h && !col ? `height:${pos.h}px;` : ''}` : '') + (sc ? zenSwatchStyle(sc) + ';' : '');
     const ed = `<div class="zs-ed" contenteditable="true" spellcheck="false" data-id="${n.id}" data-ph="${n.type === 'sticker' ? 'Пишите…' : 'Просто пишите…'}" oninput="zenNoteInput(this)" onpaste="zenPaste(event)">${zenClean(n.html)}</div>`;
     if (n.type === 'sticker') {
-      const cls = 'zs zs-sticker' + (sc.light ? ' zs-light' : '') + (fx.includes('flow') ? ' zs-flow' : '') + (fx.includes('shine') ? ' zs-shine' : '');
+      const cls = 'zs zs-sticker' + (sc.light ? ' zs-light' : '') + (fx.includes('flow') ? ' zs-flow' : '') + (fx.includes('shine') ? ' zs-shine' : '') + (col ? ' zs-collapsed' : '');
       return `<div class="${cls}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
         <button type="button" class="zs-palbtn" style="margin-right:auto" onclick="zenOpenPal('${n.id}', this)" title="Цветовая схема">🎨</button>
-        <button type="button" onclick="zenDeleteNote('${n.id}')" title="Удалить стикер">✕</button></div>${ed}</div>`;
+        <button type="button" onclick="zenDeleteNote('${n.id}')" title="Удалить стикер">✕</button></div>${col ? '' : ed}</div>`;
     }
     return `<div class="zs zs-note${col ? ' zs-collapsed' : ''}" data-key="${k}" style="${st}"><div class="zs-head"><span class="zs-grip">⋮⋮</span>
       <input class="zs-title" data-id="${n.id}" value="${esc(n.title || '')}" placeholder="📝 Заметка" oninput="zenNoteTitle(this)">
@@ -4292,7 +4294,7 @@ html.rl-pcforce body{min-width:1280px}
     const sh = [...c.querySelectorAll('.zs')].filter(e => e.offsetParent !== null); if (!sh.length && !state.zenZones.length) { zenZoomTo(1, 0, 0, 0, 0); return; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     sh.forEach(e => { x0 = Math.min(x0, e.offsetLeft); y0 = Math.min(y0, e.offsetTop); x1 = Math.max(x1, e.offsetLeft + e.offsetWidth); y1 = Math.max(y1, e.offsetTop + e.offsetHeight); });
-    state.zenZones.forEach(z => { x0 = Math.min(x0, z.x); y0 = Math.min(y0, z.y); x1 = Math.max(x1, z.x + z.w); y1 = Math.max(y1, z.y + zenZoneH(z)); y0 = Math.min(y0, z.y - 38); });
+    state.zenZones.forEach(z => { if (!zenZoneShown(z)) return; x0 = Math.min(x0, z.x); y0 = Math.min(y0, z.y); x1 = Math.max(x1, z.x + z.w); y1 = Math.max(y1, z.y + zenZoneH(z)); y0 = Math.min(y0, z.y - 38); });
     (state.zenInk.strokes || []).forEach(st => st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }));
     const pad = 24, bar = el.querySelector('.zs-bar'), bh = bar && bar.offsetParent !== null ? bar.offsetHeight : 0;
     const vw = el.clientWidth, vh = el.clientHeight - bh - 56;
@@ -4954,7 +4956,7 @@ html.rl-pcforce body{min-width:1280px}
     const cv = zenInkCv, S = state.zenInk.strokes;
     let W = el.clientWidth, H = Math.max(canvas.offsetHeight, el.clientHeight);
     sheetsEl.forEach(sh => { W = Math.max(W, sh.offsetLeft + sh.offsetWidth + 120); });
-    state.zenZones.forEach(z => { W = Math.max(W, z.x + z.w + 120); H = Math.max(H, z.y + zenZoneH(z) + 200); });
+    state.zenZones.forEach(z => { if (!zenZoneShown(z)) return; W = Math.max(W, z.x + z.w + 120); H = Math.max(H, z.y + zenZoneH(z) + 200); });
     S.forEach(st => st.p.forEach(a => { W = Math.max(W, a[0] + 120); H = Math.max(H, a[1] + 260); }));
     canvas.style.minHeight = H + 'px'; canvas.style.minWidth = W + 'px';
     zenExt = { W, H };
@@ -4967,19 +4969,32 @@ html.rl-pcforce body{min-width:1280px}
   /* ---------- ZONES: big areas that group sheets, stickers, pictures and lines under one theme ---------- */
   const ZEN_ZONE_COLORS = ['#06b6d4', '#8b5cf6', '#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#94a3b8'];
   const ZEN_ZONE_HEAD = 38;
-  const zenZoneH = z => (z.collapsed ? 0 : z.h);
+  const zenZoneH = z => z.h;
   function zenZoneById(id) { return state.zenZones.find(z => z.id === id); }
   function zenHexRgb(h) { h = String(h).replace('#', ''); const n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function zenZoneVars(z) { const c = zenHexRgb(z.color), a = Math.max(0.03, Math.min(0.9, z.alpha)); return `--zbg:rgba(${c},${a});--zbd:rgba(${c},${Math.min(1, a + 0.45)});`; }
-  function zenZoneHiddenSet() { const s = new Set(); state.zenZones.forEach(z => { if (z.collapsed && z.mem) z.mem.forEach(k => s.add(k)); }); return s; }
+  /* Свёрнутая зона больше не рисуется на холсте (никакой «длинной полоски»): она живёт в трее.
+     Всё, что она спрятала, записано явно: листы/стикеры/зоны — в mem, линии — в smem (по id). */
+  function zenStrokeId(st) { if (!st.id) st.id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); return st.id; }
+  function zenStrokeById(id) { return state.zenInk.strokes.find(s => s.id === id); }
+  function zenZoneMigrate(z) { /* зона свёрнута старой версией: линии, центр которых лежал в рамке, запоминаем явно */
+    z.smem = [];
+    state.zenInk.strokes.forEach(st => { if (!st.p || !st.p.length) return; const c = zenStrokeCenter(st); if (c[0] >= z.x && c[0] <= z.x + z.w && c[1] >= z.y && c[1] <= z.y + z.h) z.smem.push(zenStrokeId(st)); });
+  }
+  function zenZoneHiddenSet() {
+    const s = new Set();
+    state.zenZones.forEach(z => { if (!z.collapsed) return; if (!Array.isArray(z.smem)) zenZoneMigrate(z); (z.mem || []).forEach(k => s.add(k)); z.smem.forEach(k => s.add('s:' + k)); });
+    return s;
+  }
+  function zenZoneShown(z) { return !z.collapsed && !zenZoneHiddenSet().has('z:' + z.id); }
   function zenZonesHtml(hid) {
-    return state.zenZones.slice().sort((a, b) => b.w * b.h - a.w * a.h).map(z => {
-      const col = !!z.collapsed, id = esc(z.id), n = col && z.mem ? z.mem.length : 0;
-      const st = `left:${z.x}px;top:${z.y}px;width:${z.w}px;${col ? '' : `height:${z.h}px;`}${zenZoneVars(z)}${hid.has('z:' + z.id) ? 'display:none;' : ''}`;
-      return `<div class="zn${col ? ' zn-col' : ''}" data-zid="${id}" style="${st}"><div class="zn-head"><span class="zs-grip">⋮⋮</span>
-        <input class="zs-title zn-title" value="${esc(z.title || '')}" placeholder="▭ Тема зоны" oninput="zenZoneTitle('${id}', this)"><span style="flex:1;align-self:stretch"></span>${col && n ? `<span class="zn-cnt" title="Скрыто внутри">${n}</span>` : ''}
+    return state.zenZones.filter(z => !z.collapsed).sort((a, b) => b.w * b.h - a.w * a.h).map(z => {
+      const id = esc(z.id);
+      const st = `left:${z.x}px;top:${z.y}px;width:${z.w}px;height:${z.h}px;${zenZoneVars(z)}${hid.has('z:' + z.id) ? 'display:none;' : ''}`;
+      return `<div class="zn" data-zid="${id}" style="${st}"><div class="zn-head"><span class="zs-grip">⋮⋮</span>
+        <input class="zs-title zn-title" value="${esc(z.title || '')}" placeholder="▭ Тема зоны" oninput="zenZoneTitle('${id}', this)"><span style="flex:1;align-self:stretch"></span>
         <button type="button" onclick="zenZonePop('${id}', this)" title="Цвет и прозрачность">🎨</button>
-        <button type="button" onclick="zenZoneToggle('${id}')" title="${col ? 'Развернуть зону' : 'Свернуть зону вместе с содержимым'}">${col ? '▸' : '▾'}</button>
+        <button type="button" onclick="zenZoneToggle('${id}')" title="Свернуть зону в трей вместе с содержимым">▾</button>
         <button type="button" onclick="zenZoneDelete('${id}')" title="Убрать зону (содержимое останется на месте)">✕</button></div>
         <i class="zn-rs e" data-m="e"></i><i class="zn-rs s" data-m="s"></i><i class="zn-rs se" data-m="se"></i></div>`;
     }).join('');
@@ -4992,31 +5007,71 @@ html.rl-pcforce body{min-width:1280px}
     return [(x0 + x1) / 2, (y0 + y1) / 2];
   }
   function zenInkHidden(st) {
-    if (!state.zenZones.some(z => z.collapsed)) return false;
-    const c = zenStrokeCenter(st);
-    return state.zenZones.some(z => z.collapsed && c[0] >= z.x && c[0] <= z.x + z.w && c[1] >= z.y && c[1] <= z.y + z.h);
+    if (!st.id) return false;
+    return state.zenZones.some(z => { if (!z.collapsed) return false; if (!Array.isArray(z.smem)) zenZoneMigrate(z); return z.smem.includes(st.id); });
   }
-  function zenZoneMembers(z) {
+  /* Владение: элемент принадлежит САМОЙ МАЛЕНЬКОЙ из развёрнутых зон, в чьей рамке лежит его центр.
+     Зона «содержит» элемент, если она — этот владелец либо его родитель по цепочке вложенности.
+     Свёрнутые зоны и всё, что они спрятали, в расчёт не входят — пересечение с ними ничего не захватывает. */
+  const zenZoneArea = q => q.w * q.h;
+  const zenZoneHas = (q, cx, cy) => cx >= q.x && cx <= q.x + q.w && cy >= q.y && cy <= q.y + q.h;
+  const zenBoxIn = (q, b) => b.x >= q.x - 2 && b.y >= q.y - 2 && b.x + b.w <= q.x + q.w + 2 && b.y + b.h <= q.y + q.h + 2;
+  /* сначала зона, которая ЦЕЛИКОМ содержит элемент (самая маленькая), и только если такой нет — зона, в чьей рамке лежит его центр.
+     Зона вкладывается в другую зону только если лежит в ней целиком: частичное пересечение ничего не объединяет. */
+  function zenZoneOwner(b, conts, minArea, fullOnly) {
+    let full = null, cen = null; const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    conts.forEach(q => {
+      if (minArea != null && zenZoneArea(q) <= minArea) return;
+      if (zenBoxIn(q, b) && (!full || zenZoneArea(q) < zenZoneArea(full))) full = q;
+      if (!fullOnly && zenZoneHas(q, cx, cy) && (!cen || zenZoneArea(q) < zenZoneArea(cen))) cen = q;
+    });
+    return full || cen;
+  }
+  function zenZoneParent(q, conts) { return zenZoneOwner({ x: q.x, y: q.y, w: q.w, h: q.h }, conts.filter(p => p !== q), zenZoneArea(q), true); }
+  function zenStrokeBox(st) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }); return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }; }
+  function zenZoneInChain(o, z, conts) { for (let g = 0; o && g < 60; g++) { if (o === z) return true; o = zenZoneParent(o, conts); } return false; }
+  function zenZoneMembers(z, shallow) {
     const canvas = zenCanvasEl(), out = { keys: [], zones: [], strokes: [] };
-    const inside = (cx, cy) => cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h;
-    if (z.collapsed && z.mem) {
-      z.mem.forEach(k => { if (k.startsWith('z:')) { const o = zenZoneById(k.slice(2)); if (o) out.zones.push(o); } else out.keys.push(k); });
-    } else if (canvas) {
-      canvas.querySelectorAll('.zs').forEach(sh => {
-        const p = state.zenPos[sh.dataset.key]; if (!p) return;
-        if (inside(p.x + (sh.offsetWidth || p.w || 340) / 2, p.y + (sh.offsetHeight || p.h || 100) / 2)) out.keys.push(sh.dataset.key);
-      });
-      state.zenZones.forEach(o => { if (o !== z && o.w * o.h < z.w * z.h && inside(o.x + o.w / 2, o.y + zenZoneH(o) / 2)) out.zones.push(o); });
+    const hid = zenZoneHiddenSet(), conts = state.zenZones.filter(q => !q.collapsed && !hid.has('z:' + q.id));
+    const mine = b => zenZoneInChain(zenZoneOwner(b, conts), z, conts);
+    if (z.collapsed) {
+      (z.mem || []).forEach(k => { if (k.startsWith('z:')) { const o = zenZoneById(k.slice(2)); if (o) out.zones.push(o); } else out.keys.push(k); });
+      (z.smem || []).forEach(id => { const st = zenStrokeById(id); if (st) out.strokes.push(st); });
+      return out;
     }
-    state.zenInk.strokes.forEach(st => { if (st.p.length) { const c = zenStrokeCenter(st); if (inside(c[0], c[1])) out.strokes.push(st); } });
+    if (canvas) {
+      canvas.querySelectorAll('.zs').forEach(sh => {
+        const k = sh.dataset.key; if (hid.has(k)) return; const p = state.zenPos[k]; if (!p) return;
+        if (mine({ x: p.x, y: p.y, w: sh.offsetWidth || p.w || 340, h: sh.offsetHeight || p.h || 100 })) out.keys.push(k);
+      });
+      state.zenZones.forEach(q => { if (q === z || hid.has('z:' + q.id)) return; if (q.collapsed ? q.par === z.id : zenZoneInChain(zenZoneParent(q, conts), z, conts)) out.zones.push(q); });
+    }
+    state.zenInk.strokes.forEach(st => { if (!st.p || !st.p.length || zenInkHidden(st)) return; if (mine(zenStrokeBox(st))) out.strokes.push(st); });
+    if (!shallow) { /* при перемещении вместе с зоной едут и вложенные свёрнутые зоны вместе с их скрытым содержимым */
+      const seen = new Set([z.id]), q2 = out.zones.slice();
+      while (q2.length) {
+        const q = q2.pop(); if (seen.has(q.id) || !q.collapsed) continue; seen.add(q.id);
+        (q.mem || []).forEach(k => { if (k.startsWith('z:')) { const o = zenZoneById(k.slice(2)); if (o && !out.zones.includes(o)) { out.zones.push(o); q2.push(o); } } else if (!out.keys.includes(k)) out.keys.push(k); });
+        (q.smem || []).forEach(id => { const st = zenStrokeById(id); if (st && !out.strokes.includes(st)) out.strokes.push(st); });
+      }
+    }
     return out;
   }
   function zenZoneToggle(id) {
     const z = zenZoneById(id); if (!z) return;
     zenFreeze(); zenUndoPush(zenSnap(true));
-    if (!z.collapsed) { const m = zenZoneMembers(z); z.mem = m.keys.concat(m.zones.map(o => 'z:' + o.id)); z.collapsed = true; }
-    else { z.collapsed = false; delete z.mem; }
+    if (!z.collapsed) {
+      const m = zenZoneMembers(z, true), hid0 = zenZoneHiddenSet(), pr = zenZoneParent(z, state.zenZones.filter(q => q !== z && !q.collapsed && !hid0.has('z:' + q.id)));
+      z.mem = m.keys.concat(m.zones.map(o => 'z:' + o.id)); z.smem = m.strokes.map(zenStrokeId); z.par = pr ? pr.id : undefined; z.collapsed = true;
+      showToast('Зона убрана в трей (🗂 слева сверху)', '#22d3ee');
+    } else {
+      /* страховка от старых «двойных» записей: то, что возвращается сейчас, не должно оставаться спрятанным за другой зоной */
+      const back = new Set(z.mem || []), backS = new Set(z.smem || []);
+      state.zenZones.forEach(o => { if (o === z || !o.collapsed) return; if (o.mem) o.mem = o.mem.filter(k => !back.has(k)); if (o.smem) o.smem = o.smem.filter(k => !backS.has(k)); });
+      z.collapsed = false; delete z.mem; delete z.smem; delete z.par;
+    }
     zenZoneClosePop(); zenSave();
+    if (!z.collapsed) setTimeout(() => { const el = document.querySelector(`#zenCanvas .zn[data-zid="${CSS.escape(id)}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 60);
   }
   function zenZoneDelete(id) {
     const z = zenZoneById(id); if (!z) return;
@@ -5108,7 +5163,7 @@ html.rl-pcforce body{min-width:1280px}
     document.addEventListener('pointerdown', zenZonePopOutside, true);
   }
   function zenZoneFit(z) {
-    const m = zenZoneMembers(z), canvas = zenCanvasEl(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const m = zenZoneMembers(z, true), canvas = zenCanvasEl(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     m.keys.forEach(k => { const el = canvas.querySelector(`.zs[data-key="${CSS.escape(k)}"]`), p = state.zenPos[k]; if (!el || !p) return; x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + (el.offsetWidth || p.w || 340)); y1 = Math.max(y1, p.y + (el.offsetHeight || p.h || 100)); });
     m.zones.forEach(q => { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + q.w); y1 = Math.max(y1, q.y + zenZoneH(q)); });
     m.strokes.forEach(st => st.p.forEach(a => { x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]); }));
@@ -5314,7 +5369,7 @@ html.rl-pcforce body{min-width:1280px}
       h = document.createElement('div'); h.id = 'zenHelp';
       const R = (k, t) => `<div class="zh-r"><kbd>${k}</kbd><span>${t}</span></div>`;
       h.innerHTML = `<div class="zh-box"><h3>⌨ Горячие клавиши дашборда</h3>
-        <div class="zh-g">Инструменты</div>${R('P', 'Перо (повторно — выключить)')}${R('A', 'Стрелка')}${R('E', 'Ластик')}${R('Z', 'Зона: растянуть рамку вокруг листов, стикеров, картинок')}${R('S', 'Новый стикер')}${R('H', 'Спрятать / показать кнопки')}
+        <div class="zh-g">Инструменты</div>${R('P', 'Перо (повторно — выключить)')}${R('A', 'Стрелка')}${R('E', 'Ластик')}${R('Z', 'Зона: растянуть рамку вокруг листов, стикеров, картинок')}${R('S', 'Новый стикер')}${R('T', 'Трей: открыть / закрыть панель свёрнутого')}${R('H', 'Спрятать / показать кнопки')}
         <div class="zh-g">Масштаб</div>${R('1', '25%')}${R('2', '50%')}${R('3', '75%')}${R('4', '100%')}${R('5', '150%')}${R('6', '200%')}${R('0', 'Вписать всё в экран')}${R('+ / −', 'Приблизить / отдалить')}
         <div class="zh-g">Выделение</div>${R('мышь', 'Протяните рамку по пустому месту: выделятся листы, стикеры, зоны, линии')}${R('Shift+клик', 'Добавить лист / зону в выделение или убрать из него')}${R('Shift+рамка', 'Добавить ещё элементы к выделенным')}${R('перетащить', 'Потяните за заголовок любого выделенного листа: двигается вся группа')}
         <div class="zh-g">Прочее</div>${R('Ctrl+Z', 'Отменить последнее действие (перемещение, зона, линия)')}${R('Ctrl+A', 'Выделить всё')}${R('Esc', 'Выйти из инструмента / закрыть окно')}${R('?', 'Эта подсказка')}
@@ -5419,25 +5474,14 @@ html.rl-pcforce body{min-width:1280px}
     el.innerHTML = `<div class="zs-bar${zenBarClass()}">
         <button class="btn" type="button" onclick="openNewMissionModal()">＋ Миссия</button>
         <button class="btn" type="button" onclick="addCat()">＋ Лист</button>
-        <button class="btn" type="button" onclick="openSync()" title="Синхронизация между устройствами">☁️ <span class="zsyncst">${esc((document.getElementById('syncSt') || {}).textContent || 'выкл')}</span></button>
-        <button class="btn${state.zenSets ? ' active' : ''}" id="zenBtnSets" type="button" onclick="zenToggleSets()" title="Показать / убрать виджет «Подходы дня»">🧱 Подходы</button>
-        <button class="btn" type="button" onclick="zenAddNote('note')">📝 Заметка</button>
         <button class="btn" type="button" onclick="zenAddNote('sticker')" title="Новый стикер (S)">🟨 Стикер</button>
-        <button class="btn${zenZoneUI.draw ? ' active' : ''}" type="button" onclick="zenZoneDrawToggle()" title="Нарисовать зону: объединяет листы, стикеры, стрелки и картинки одной темой (Z)">▭ Зона</button>
-        <button class="btn" type="button" onclick="zenAddTimer()" title="Флип-таймер Помодоро с настраиваемыми сетами">⏱ Таймер</button>
-        <button class="btn" type="button" onclick="WG.zenAdd('dart')" title="Мишень с главной целью и дедлайном">🎯 Цель</button>
-        <button class="btn" type="button" onclick="WG.zenAdd('fx')" title="Гифки и звуки-награды за каждую галочку">🎬 Награды</button>
-        <button class="btn" type="button" onclick="zenAddDraw()">✏️ Рисунок</button>
-        <button class="btn" type="button" onclick="zenPickImg(null)">🖼 Картинка</button>
-        <button class="btn${zenInkUI.on ? ' active' : ''}" type="button" onclick="zenInkToggle()" title="Рисовать линии и стрелки поверх всего дашборда (P — перо, A — стрелка)">🖊 Линии</button>
-        <button class="btn" type="button" onclick="zenAutoAll()" title="Автоматически определить сферу (STR/INT/CHA/PRO) и очки для целей">⚖ Авто-сферы</button>
-        <span class="zs-bal" title="Доля набранного XP по сферам">${zenBalanceText()}</span>
-        <button class="btn${state.zenPosBackup ? ' active' : ''}" type="button" onclick="zenResetLayout()" title="${state.zenPosBackup ? 'Вернуть листы на прежние места' : 'Расставить листы автоматически (можно вернуть как было)'}">${state.zenPosBackup ? '↩ Вернуть как было' : '⟲ Расставить'}</button>${hidHtml}${zenInkUI.on ? zenInkToolbar() : ''}</div>
+        <button class="btn rs-cloud" type="button" onclick="openSync()" title="Синхронизация между устройствами"><span class="rs-cl-i">☁️</span><i class="rs-cl-b"></i><span class="zsyncst" hidden>${esc((document.getElementById('syncSt') || {}).textContent || 'выкл')}</span></button>
+        <span class="zs-bal" title="Доля набранного XP по сферам">${zenBalanceText()}</span>${zenInkUI.on ? zenInkToolbar() : ''}</div>
       <div id="zenCanvas">${zonesHtml}${sheets}</div>`;
     zenApplyScale();
     zenAttachSets();
     zenMountMedia(el);
-    el.querySelectorAll('#zenCanvas .zs').forEach(sh => { if (zHid.has(sh.dataset.key)) sh.style.display = 'none'; });
+    el.querySelectorAll('#zenCanvas .zs').forEach(sh => { if (zHid.has(sh.dataset.key) || (state.zenTray && state.zenTray[sh.dataset.key])) sh.style.display = 'none'; });
     fcMarkStyles();
     Object.keys(drafts).forEach(k => { const sh = [...el.querySelectorAll('.zs')].find(x => x.dataset.key === k); const t = sh && sh.querySelector('.zs-add'); if (t) { t.value = drafts[k]; zenGrow(t); if (k === focusKey) t.focus(); } });
     // auto-place sheets without a saved position (masonry)
@@ -5461,7 +5505,7 @@ html.rl-pcforce body{min-width:1280px}
       hs[c] += sh.offsetHeight + G;
     });
     let bottom = 0; sheetsEl.forEach(sh => { if (sh.style.display !== 'none') bottom = Math.max(bottom, sh.offsetTop + sh.offsetHeight); });
-    state.zenZones.forEach(z => { bottom = Math.max(bottom, z.y + zenZoneH(z)); });
+    state.zenZones.forEach(z => { if (zenZoneShown(z)) bottom = Math.max(bottom, z.y + zenZoneH(z)); });
     canvas.style.minHeight = (bottom + 160) + 'px';
     zenMountInk(el, canvas, sheetsEl);
     zenMountZoneDraw(canvas);
@@ -5960,6 +6004,7 @@ html.rl-pcforce body{min-width:1280px}
                 <div style="font-size:15px; font-weight:800; color:#ecfdf5;">${esc(cl.name)}</div>
                 <div style="font-size:11px; color:#6ee7b7; margin-top:2px;">Получено: ${esc(cl.claimedAt)} • ${cl.costPaid} 🪙</div>
               </div>
+              ${window.rsProofHtml ? rsProofHtml(cl) : ''}
               <div style="display:flex; gap:6px; margin-top:auto; flex-wrap:wrap;">
                 <button class="btn-mini" type="button" onclick="returnClaimedRewardToShop('${cl.claimId}')">↩️ В Лавку (вернуть 🪙)</button>
                 <button class="btn-mini" type="button" onclick="deleteClaimedReward('${cl.claimId}')">✕</button>
@@ -6491,7 +6536,7 @@ CMDS.push(['📊 Показать итоги недели','',()=>showDigest()])
 </div></div>
 <script>
 (function(){
-const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun','zenMode','simpleList','zenPos','zenSets','zenPosBackup','zenInk','zenZones'];
+const $=id=>document.getElementById(id),KEY='rs_sync_v1',FN='reality-system.json',EXC=['sfx','remLast','workRun','zenMode','simpleList','zenPos','zenSets','zenPosBackup','zenInk','zenZones','zenTray'];
 let cfg={};try{cfg=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
 let applying=false,busy=false,timer=0;
@@ -6499,7 +6544,7 @@ const pack=()=>{const o=JSON.parse(JSON.stringify(state));EXC.forEach(k=>delete 
 const sig=()=>JSON.stringify(pack(),(k,v)=>k==='updatedAt'?undefined:v);
 let lastSig=sig();
 function fmt(t){return t?new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}
-function setSt(t){const e=$('syncSt');if(e)e.textContent=t;document.querySelectorAll('.zsyncst').forEach(x=>x.textContent=t);const s=$('syStat');if(s)s.innerHTML=cfg.token?`Статус: ${t}${cfg.last?' · проверено '+new Date(cfg.last).toLocaleTimeString().slice(0,5):''}<br>Версия на этом устройстве: <b>${fmt(state.updatedAt)}</b> · в облаке: <b>${fmt(cfg.rt)}</b><br>Ваш Gist ID: <b style="user-select:all">${cfg.gist||'—'}</b> (нужен для подключения других устройств)`:'Синхронизация выключена.'}
+function setSt(t){try{window.rsCloudSet&&window.rsCloudSet(t)}catch(_){}const e=$('syncSt');if(e)e.textContent=t;document.querySelectorAll('.zsyncst').forEach(x=>x.textContent=t);const s=$('syStat');if(s)s.innerHTML=cfg.token?`Статус: ${t}${cfg.last?' · проверено '+new Date(cfg.last).toLocaleTimeString().slice(0,5):''}<br>Версия на этом устройстве: <b>${fmt(state.updatedAt)}</b> · в облаке: <b>${fmt(cfg.rt)}</b><br>Ваш Gist ID: <b style="user-select:all">${cfg.gist||'—'}</b> (нужен для подключения других устройств)`:'Синхронизация выключена.'}
 /* ---------- локальная история копий (IndexedDB, до 20 штук) ---------- */
 const HMAX=20;let hdb=null;
 const hopen=()=>hdb||(hdb=new Promise((res,rej)=>{try{const q=indexedDB.open('rs_hist',1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
@@ -6510,7 +6555,7 @@ function snapAdd(why){let data;try{data=JSON.stringify(pack())}catch(e){return P
  return hreq('readwrite',s=>s.add(rec)).then(()=>hreq('readonly',s=>s.getAllKeys())).then(k=>{if(k&&k.length>HMAX)return hreq('readwrite',s=>{k.slice(0,k.length-HMAX).forEach(x=>s.delete(x))})}).catch(()=>{try{localStorage.setItem('rs_sync_backup',data)}catch(e){}})}
 const snapList=()=>hreq('readonly',s=>s.getAll()).then(a=>(a||[]).reverse()).catch(()=>[]);
 function applyState(o,why){applying=true;try{snapAdd(why||'Перед загрузкой из облака');
- const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun,zenMode:state.zenMode,simpleList:state.simpleList,zenPos:state.zenPos,zenSets:state.zenSets,zenPosBackup:state.zenPosBackup,zenInk:state.zenInk,zenZones:state.zenZones},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
+ const keep={sfx:state.sfx,remLast:state.remLast,theme:state.theme,workRun:state.workRun,zenMode:state.zenMode,simpleList:state.simpleList,zenPos:state.zenPos,zenSets:state.zenSets,zenPosBackup:state.zenPosBackup,zenInk:state.zenInk,zenZones:state.zenZones,zenTray:state.zenTray},n=normalizeState(o);Object.assign(n,keep);n.updatedAt=o.updatedAt||Date.now();state=n;saveState();lastSig=sig()}finally{applying=false}}
 /* Автоматические правки при запуске (пересчёты, очистка, новые поля) не считаются «новой версией»:
    иначе телефон со старыми данными выглядел «свежее» облака и затирал его. */
 let touched=false;const t0=Date.now();['pointerdown','keydown','touchstart'].forEach(e=>addEventListener(e,()=>{touched=true},{capture:true,passive:true}));
@@ -6561,7 +6606,7 @@ window.syPasteGo=async()=>{const v=($('syPaste').value||'').trim();if(!v)return 
  const m=v.match(/#connect=([A-Za-z0-9+/=_-]+)/);
  if(m){try{const o=JSON.parse(atob(m[1]));if(!o.t||!o.g)throw 0;return askConfirm('Подключиться к облаку и принудительно загрузить данные на это устройство? Текущие данные сохранятся в истории версий.',()=>{cfg={token:o.t,gist:o.g,ro:cfg.ro};store();$('syPaste').value='';sync(true,true)},'Подключить и загрузить')}catch(e){}}
  showToast('Не похоже на ссылку подключения или код','var(--accent-red)')};
-document.querySelector('.hud-right').insertAdjacentHTML('afterbegin','<button class="btn" onclick="openSync()">☁️ <span id="syncSt">'+(cfg.token?'…':'выкл')+'</span></button>');
+document.querySelector('.hud-right').insertAdjacentHTML('afterbegin','<button class="btn rs-cloud" onclick="openSync()"><span class="rs-cl-i">☁️</span><i class="rs-cl-b"></i><span id="syncSt" hidden>'+(cfg.token?'…':'выкл')+'</span></button>');
 CMDS.push(['☁️ Синхронизация между устройствами','',()=>openSync()],['🔄 Синхронизировать сейчас','',()=>cfg.token?sync(true):openSync()],['⬇️ Принудительно загрузить из облака','',()=>syncForce()],['🕘 История версий синхронизации','',()=>{openSync();syHist()}]);
 setInterval(()=>{if(cfg.token&&!document.hidden)sync()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg.token)sync()});window.addEventListener('focus',()=>{if(cfg.token)sync()});window.addEventListener('online',()=>{if(cfg.token)sync()});
 window.syncLink=()=>{if(!cfg.token||!cfg.gist)return showToast('Сначала подключите синхронизацию','var(--accent-red)');
@@ -10026,5 +10071,410 @@ if(typeof A0==='function'){window.applyUi=function(){const r=A0.apply(this,argum
 })();
 
 </script>
+<style id="rsV7Css">
+/* ===== v7: облачко-статус ===== */
+.rs-cloud{position:relative;min-width:42px;padding-left:12px!important;padding-right:12px!important}
+.rs-cloud .rs-cl-i{font-size:18px;line-height:1;display:inline-block}
+.rs-cloud .rs-cl-b{position:absolute;right:3px;top:2px;min-width:15px;height:15px;border-radius:99px;font-style:normal;font-size:10px;line-height:15px;font-weight:900;text-align:center;color:#fff;display:none;box-shadow:0 0 0 2px var(--bg-card,#0f131f)}
+.rs-cloud[data-st="ok"] .rs-cl-b{display:block;background:#10b981}
+.rs-cloud[data-st="ok"] .rs-cl-b::before{content:"✓"}
+.rs-cloud[data-st="err"] .rs-cl-b{display:block;background:#f59e0b;color:#1a1100;animation:rsPulse 1.4s ease-in-out infinite}
+.rs-cloud[data-st="err"] .rs-cl-b::before{content:"⚠"}
+.rs-cloud[data-st="off"] .rs-cl-b{display:block;background:#64748b}
+.rs-cloud[data-st="off"] .rs-cl-b::before{content:"!"}
+.rs-cloud[data-st="off"] .rs-cl-i{opacity:.55}
+.rs-cloud[data-st="busy"] .rs-cl-i{animation:rsBob 1s ease-in-out infinite}
+.rs-cloud[data-st="busy"] .rs-cl-b{display:block;background:#3b82f6}
+.rs-cloud[data-st="busy"] .rs-cl-b::before{content:"…"}
+@keyframes rsPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+@keyframes rsBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+
+/* ===== v7: трей (кнопка в верхнем углу, панель выезжает слева направо) ===== */
+#rsTrayBtn,#rsFab{display:none}
+body.zen-mode #rsTrayBtn{display:flex}
+body.zen-mode #rsFab{display:flex}
+body.zen-mode.rs-ui-off #rsTrayBtn,body.zen-mode.rs-ui-off #rsFab,body.zen-mode.rs-ui-off #rsTray{display:none!important}
+body.zen-mode .zs-bar{padding-left:62px}
+#rsTrayBtn{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:5600;width:42px;height:42px;border-radius:14px;align-items:center;justify-content:center;background:rgba(15,19,31,.94);border:1px solid #2b364f;color:#e2e8f0;font-size:20px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.5);transition:border-color .2s,background .2s}
+#rsTrayBtn:hover,#rsTrayBtn.on{border-color:var(--accent-cyan,#06b6d4);background:rgba(6,182,212,.22)}
+#rsTrayBtn b{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;border-radius:99px;background:var(--accent-cyan,#06b6d4);color:#04141a;font-size:11px;line-height:18px;text-align:center;font-weight:900;padding:0 4px}
+#rsTrayBtn b:empty{display:none}
+#rsTray{position:fixed;z-index:5590;left:10px;top:calc(60px + env(safe-area-inset-top,0px));max-width:calc(100vw - 20px);pointer-events:none}
+#rsTray .rst-in{display:flex;align-items:flex-start;gap:0;overflow:auto;scrollbar-width:thin;max-height:calc(100vh - 84px - env(safe-area-inset-top,0px));background:#0f131f;border:1px solid var(--accent-cyan,#06b6d4);border-radius:16px;box-shadow:0 16px 44px rgba(0,0,0,.6);padding:10px 6px;opacity:0;transform:translateX(-115%);transition:opacity .2s ease,transform .32s cubic-bezier(.2,.9,.3,1.05)}
+#rsTray.open{pointer-events:auto}
+#rsTray.open .rst-in{opacity:1;transform:none}
+.rst-g{display:flex;flex-direction:column;gap:7px;flex:0 0 auto;width:196px;padding:0 10px;border-left:1px solid #2b364f;opacity:0;transform:translateX(-22px);transition:opacity .22s ease,transform .26s ease;transition-delay:calc(var(--i,0)*70ms + 80ms)}
+.rst-g:first-child{border-left:0}
+#rsTray.open .rst-g{opacity:1;transform:none}
+.rst-l{display:flex;align-items:center;font-size:12px;font-weight:800;color:#cbd5e1;letter-spacing:.03em;white-space:nowrap;padding-bottom:6px;border-bottom:1px solid #2b364f}
+.rst-l b{margin-left:auto;background:rgba(6,182,212,.22);color:var(--accent-cyan,#06b6d4);border-radius:99px;padding:0 8px;font-size:11px;line-height:18px}
+.rst-c{display:flex;flex-direction:column;gap:6px}
+.rst-chip{display:block;width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid rgba(255,255,255,.28);background:#1e293b;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;text-shadow:0 1px 3px rgba(0,0,0,.55);opacity:0;transform:translateX(-14px);transition:opacity .2s ease,transform .24s ease,filter .15s;transition-delay:calc(var(--i,0)*70ms + var(--j,0)*40ms + 130ms)}
+#rsTray.open .rst-chip{opacity:1;transform:none}
+#rsTray.open .rst-chip:hover{filter:brightness(1.18);transition-delay:0s}
+.rst-chip small{float:right;margin-left:6px;opacity:.9;font-size:10px;background:rgba(0,0,0,.32);border-radius:99px;padding:1px 7px}
+.rst-chip.lt{color:#111827;text-shadow:none}
+.rst-empty{color:#94a3b8;font-size:12px;padding:6px 12px;max-width:230px;white-space:normal;line-height:1.5}
+#rsTrayBtn i{position:absolute;right:-4px;bottom:-5px;font-style:normal;font-size:10px;font-weight:900;line-height:15px;min-width:15px;text-align:center;border-radius:5px;background:#334155;color:#e2e8f0;border:1px solid #475569}
+@media (max-width:600px){#rsTray .rst-in{flex-direction:column;width:calc(100vw - 20px)}.rst-g{width:auto;border-left:0;border-top:1px solid #2b364f;padding:10px 8px 4px}.rst-g:first-child{border-top:0}}
+
+/* ===== v7: плавающая кнопка внизу справа, кнопки выплывают снизу вверх ===== */
+#rsFab{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:5600;flex-direction:column-reverse;align-items:flex-end;gap:0;pointer-events:none}
+#rsFabBtn{pointer-events:auto;width:54px;height:54px;border-radius:50%;border:0;cursor:pointer;color:#fff;font-size:28px;line-height:1;background:linear-gradient(135deg,var(--accent-blue,#3b82f6),var(--accent-cyan,#06b6d4));box-shadow:0 8px 26px rgba(6,182,212,.45),0 2px 8px rgba(0,0,0,.5);transition:transform .28s cubic-bezier(.2,.9,.3,1.2)}
+#rsFab.open #rsFabBtn{transform:rotate(135deg)}
+#rsFabList{display:flex;flex-direction:column-reverse;align-items:flex-end;gap:7px;margin-bottom:10px;pointer-events:none}
+.rsf-i{pointer-events:none;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #2b364f;background:rgba(15,19,31,.96);color:#e2e8f0;border-radius:99px;padding:8px 14px 8px 11px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 18px rgba(0,0,0,.5);opacity:0;transform:translateY(26px) scale(.85);transition:opacity .18s ease,transform .26s cubic-bezier(.2,.9,.3,1.15),border-color .15s,background .15s;transition-delay:calc((var(--n,0) - var(--i,0))*26ms)}
+.rsf-i span{font-size:17px;line-height:1}
+#rsFab.open .rsf-i{pointer-events:auto;opacity:1;transform:none;transition-delay:calc(var(--i,0)*32ms)}
+.rsf-i:hover{border-color:var(--accent-cyan,#06b6d4)}
+.rsf-i.on{border-color:var(--accent-cyan,#06b6d4);background:rgba(6,182,212,.28)}
+.zs .rs-tb,.zs .rs-cb{background:rgba(8,12,22,.35);border:0;border-radius:8px;cursor:pointer;color:inherit;font-size:13px;padding:3px 7px}
+.zs .rs-tb:hover,.zs .rs-cb:hover{background:rgba(8,12,22,.7);color:#fff}
+
+/* ===== v7: подтверждение награды фото ===== */
+.rsp-back{position:fixed;inset:0;z-index:5900;background:rgba(3,6,12,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.rsp-back.open{display:flex}
+.rsp{width:min(460px,100%);background:var(--bg-card,#0f131f);border:1px solid var(--accent-cyan,#06b6d4);border-radius:18px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);color:var(--text-main,#f1f5f9)}
+.rsp-h{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.rsp-h .ic{font-size:34px}
+.rsp-h b{display:block;font-size:16px}
+.rsp-h small{color:var(--text-muted,#94a3b8);font-size:12px}
+.rsp-sec{border:1px dashed #2b364f;border-radius:14px;padding:12px;margin-bottom:12px}
+.rsp-t{font-weight:800;font-size:14px;margin-bottom:8px}
+.rsp-t i{font-weight:400;font-style:normal;color:var(--text-muted,#94a3b8);font-size:12px;margin-left:6px}
+.rsp-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rsp button,.rsp select,.rsp input{font-family:inherit}
+.rsp button{background:var(--bg-main,#07090e);border:1px solid var(--border-glow,#1e2942);color:var(--text-main,#f1f5f9);border-radius:10px;padding:9px 13px;font-size:13px;cursor:pointer;min-height:38px}
+.rsp button:hover:not(:disabled){border-color:var(--accent-cyan,#06b6d4)}
+.rsp button.pri{background:rgba(6,182,212,.28);border-color:var(--accent-cyan,#06b6d4);font-weight:800}
+.rsp button:disabled{opacity:.4;cursor:default}
+.rsp select,.rsp input[type=text],.rsp input[type=password],.rsp input[type=url]{background:var(--bg-main,#07090e);border:1px solid var(--border-glow,#1e2942);color:var(--text-main,#f1f5f9);border-radius:10px;padding:8px 10px;font-size:13px;min-width:0;width:100%}
+.rsp-prev{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;background:#000}
+.rsp-prev img{display:block;width:100%;max-height:240px;object-fit:contain}
+.rsp-prev button{position:absolute;right:6px;top:6px;min-height:30px;padding:3px 9px}
+.rsp-st{font-size:12px;color:var(--text-muted,#94a3b8);min-height:16px;line-height:1.45}
+.rsp-st.err{color:#fca5a5}.rsp-st.ok{color:#6ee7b7}
+.rsp-f{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.rsp label{display:block;font-size:12px;color:var(--text-muted,#94a3b8);margin:8px 0 3px}
+.rsp .hint{font-size:11px;color:var(--text-muted,#94a3b8);line-height:1.5;margin-top:6px}
+.rsp .hint code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;user-select:all}
+.rsp-proof{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:11px;flex-wrap:wrap}
+.rsp-th{width:46px;height:46px;border-radius:10px;object-fit:cover;cursor:pointer;border:1px solid rgba(255,255,255,.25)}
+.rsp-proof a{color:#6ee7b7}
+.rsp-proof .w{color:#fcd34d}
+</style>
+<script id="rsV7Js">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const toast=(m,c)=>{try{showToast(m,c)}catch(_){}};
+
+/* ---------------- облачко синхронизации ---------------- */
+let cloudTxt=null,cloudOkAt=0;
+window.rsCloudSet=function(t){if(t==='подключено'&&cloudTxt!=null)return;cloudTxt=t;if(/^✓/.test(t))cloudOkAt=Date.now();cloudApply()};
+function cloudState(){
+  const t=cloudTxt==null?(($('syncSt')||{}).textContent||'выкл'):cloudTxt;
+  if(/выкл/.test(t))return['off','Синхронизация выключена — нажмите, чтобы подключить'];
+  if(navigator.onLine===false)return['err','Нет сети — изменения пока не синхронизированы'];
+  if(/^✓/.test(t)){const tm=cloudOkAt?' · '+new Date(cloudOkAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';return['ok','Синхронизировано'+tm+(/получение/.test(t)?' (только получение)':'')]}
+  if(/^⚠/.test(t))return['err','Не синхронизировано: '+t.replace(/^⚠\s*/,'')];
+  if(/^(⏳|✎|…)/.test(t))return['busy','Синхронизация…'];
+  return['ok',t];
+}
+function cloudApply(){const r=cloudState();document.querySelectorAll('.rs-cloud').forEach(b=>{b.dataset.st=r[0];b.title=r[1];b.setAttribute('aria-label',r[1])})}
+addEventListener('online',cloudApply);addEventListener('offline',cloudApply);
+setTimeout(cloudApply,300);
+
+/* ---------------- трей ---------------- */
+let trayOpen=false,trayItems={};
+const plain=h=>String(h||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+function trayData(){
+  const hid=zenZoneHiddenSet(),tray=state.zenTray||{},o={zone:[],sticker:[],note:[],widget:[],sheet:[]};
+  state.zenZones.forEach(z=>{if(z.collapsed&&!hid.has('z:'+z.id))o.zone.push({t:z.title||'Зона',bg:z.color,n:(z.mem||[]).length+(z.smem||[]).length,tip:'Развернуть зону на прежнем месте',go:()=>zenZoneToggle(z.id),focus:'.zn[data-zid="'+z.id+'"]'})});
+  (state.zenNotes||[]).forEach(n=>{const k='n:'+n.id;if(!tray[k]||hid.has(k))return;
+    const it={go:()=>rsTrayGet(k),tip:'Вернуть на экран'};
+    if(n.type==='sticker'){let sc=null;try{sc=zenScheme(n.color)}catch(_){}it.t=(plain(n.html)||'Стикер').slice(0,28);if(sc){it.bg=sc.css;if(!sc.light)it.lt=1}o.sticker.push(it)}
+    else if(n.type==='timer'){it.t='⏱ Таймер';o.widget.push(it)}
+    else if(n.type==='dart'){it.t='🎯 Цель';o.widget.push(it)}
+    else if(n.type==='fx'){it.t='🎬 Награды';o.widget.push(it)}
+    else if(n.type==='draw'){it.t=n.img?'🖼 Картинка':'✏️ Рисунок';o.widget.push(it)}
+    else{it.t=n.title||'Заметка';o.note.push(it)}});
+  if(state.zenSets&&tray['__sets']&&!hid.has('__sets'))o.widget.push({t:'🧱 Подходы',go:()=>rsTrayGet('__sets'),tip:'Вернуть на экран'});
+  Object.keys(state.catHidden||{}).forEach(k=>{if(state.catHidden[k])o.sheet.push({t:k==='__quick'?'⚡ Быстрые задачи':k,go:()=>zenShowSheet(k),tip:'Показать лист'})});
+  return o;
+}
+const CATS=[['zone','▭ Зоны'],['sticker','🟨 Стикеры'],['note','📝 Заметки'],['widget','🧩 Виджеты'],['sheet','📄 Листы']];
+function ensureUI(){
+  if($('rsTrayBtn'))return;
+  const d=document.createElement('div');
+  d.innerHTML='<button id="rsTrayBtn" type="button" title="Трей (клавиша T): свёрнутые зоны, стикеры, виджеты, листы" aria-label="Трей">🗂<b></b><i>T</i></button><div id="rsTray"><div class="rst-in" id="rsTrayIn"></div></div><div id="rsFab"><button id="rsFabBtn" type="button" title="Функции" aria-label="Функции">＋</button><div id="rsFabList"></div></div>';
+  while(d.firstChild)document.body.appendChild(d.firstChild);
+  $('rsTrayBtn').onclick=()=>trayToggle();
+  $('rsTrayIn').addEventListener('click',e=>{const b=e.target.closest('.rst-chip');if(!b)return;const it=(trayItems[b.dataset.c]||[])[+b.dataset.i];if(!it)return;it.go();setTimeout(()=>{trayRender();if(it.focus){const el=document.querySelector('#zenCanvas '+it.focus);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})}},80)});
+  $('rsFabBtn').onclick=()=>fabToggle();
+  document.addEventListener('pointerdown',e=>{
+    if(trayOpen&&!e.target.closest('#rsTray,#rsTrayBtn'))trayToggle(false);
+    if($('rsFab').classList.contains('open')&&!e.target.closest('#rsFab'))fabToggle(false)},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(trayOpen)trayToggle(false);fabToggle(false)}});
+}
+document.addEventListener('keydown',e=>{
+  if(e.code!=='KeyT'||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.defaultPrevented)return;
+  if(!state.zenMode||document.body.classList.contains('rs-ui-off'))return;
+  const a=document.activeElement;if(a&&(a.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;
+  if(document.querySelector('.modal-backdrop.open,.rmodal.open,#rspBack.open'))return;
+  e.preventDefault();e.stopPropagation();trayToggle()});
+function trayToggle(f){trayOpen=f==null?!trayOpen:!!f;ensureUI();if(trayOpen){fabToggle(false);trayRender()}$('rsTray').classList.toggle('open',trayOpen);$('rsTrayBtn').classList.toggle('on',trayOpen)}
+function trayRender(){
+  ensureUI();const d=trayData();trayItems=d;let total=0,html='',gi=0;
+  CATS.forEach(c=>{const L=d[c[0]];if(!L.length)return;total+=L.length;
+    html+='<div class="rst-g" style="--i:'+(gi++)+'"><span class="rst-l">'+c[1]+'<b>'+L.length+'</b></span><div class="rst-c">'+L.map((x,i)=>'<button type="button" class="rst-chip'+(x.lt?' lt':'')+'" data-c="'+c[0]+'" data-i="'+i+'" style="--j:'+i+';'+(x.bg?'background:'+x.bg+';':'')+'" title="'+esc(x.tip||'')+'">'+esc(x.t)+(x.n?'<small>'+x.n+'</small>':'')+'</button>').join('')+'</div></div>'});
+  $('rsTrayIn').innerHTML=html||'<div class="rst-empty">Трей пуст — сверните зону (▾) или уберите стикер/виджет кнопкой ⤓</div>';
+  $('rsTrayBtn').querySelector('b').textContent=total||'';
+}
+window.rsTrayPut=function(k){state.zenTray=state.zenTray||{};state.zenTray[k]=true;zenSave();toast('Убрано в трей 🗂','#22d3ee')};
+window.rsTrayGet=function(k){if(state.zenTray)delete state.zenTray[k];zenSave();setTimeout(()=>{const el=document.querySelector('#zenCanvas .zs[data-key="'+k+'"]');if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})},80)};
+
+/* ---------------- плавающая кнопка ---------------- */
+function fabItems(){
+  const bk=!!state.zenPosBackup;
+  return[
+    ['🧱','Подходы','zenToggleSets()',!!state.zenSets],
+    ['📝','Заметка',"zenAddNote('note')"],
+    ['▭','Зона','zenZoneDrawToggle()',!!zenZoneUI.draw],
+    ['⏱','Таймер','zenAddTimer()'],
+    ['🎯','Цель',"WG.zenAdd('dart')"],
+    ['🎬','Награды',"WG.zenAdd('fx')"],
+    ['✏️','Рисунок','zenAddDraw()'],
+    ['🖼','Картинка','zenPickImg(null)'],
+    ['🖊','Линии','zenInkToggle()',!!zenInkUI.on],
+    ['⚖','Авто-сферы','zenAutoAll()'],
+    [bk?'↩':'⟲',bk?'Вернуть как было':'Расставить','zenResetLayout()',bk],
+    ['📸','Хранилище фото','rsPhotoCfgOpen()']
+  ];
+}
+function fabRender(){
+  ensureUI();const it=fabItems(),n=it.length;
+  $('rsFabList').innerHTML=it.map((x,i)=>'<button type="button" class="rsf-i'+(x[3]?' on':'')+'" style="--i:'+i+';--n:'+n+'" onclick="rsFabGo(this,\''+x[2].replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\')"><span>'+x[0]+'</span>'+x[1]+'</button>').join('');
+}
+window.rsFabGo=function(b,code){fabToggle(false);try{(0,eval)(code)}catch(e){console.error(e)}};
+function fabToggle(f){ensureUI();const el=$('rsFab'),o=f==null?!el.classList.contains('open'):!!f;el.classList.toggle('open',o);if(o)trayToggle(false)}
+
+/* ---------------- прячется той же кнопкой «🙈 Кнопки» / клавишей H ---------------- */
+function uiClass(){try{document.body.classList.toggle('rs-ui-off',!!zenBarHid)}catch(_){}}
+const _tb=window.zenToggleBar;
+window.zenToggleBar=function(){const r=_tb.apply(this,arguments);uiClass();return r};
+
+/* ---------------- кнопки «в трей» в шапках листов ---------------- */
+function decorate(){
+  document.querySelectorAll('#zenCanvas .zs').forEach(sh=>{
+    const k=sh.dataset.key;if(!(k.startsWith('n:')||k==='__sets'))return;
+    const head=sh.querySelector(':scope > .zs-head, :scope > [class*="head"]');if(!head||head.querySelector('.rs-tb'))return;
+    const last=head.lastElementChild,col=!!state.catCollapsed[k];
+    if(sh.classList.contains('zs-sticker')){const c=document.createElement('button');c.type='button';c.className='rs-cb';c.title='Свернуть / развернуть';c.textContent=col?'▸':'▾';c.onclick=()=>zenToggleSheet(k);head.insertBefore(c,last)}
+    const t=document.createElement('button');t.type='button';t.className='rs-tb';t.title='Убрать в трей';t.textContent='⤓';t.onclick=()=>rsTrayPut(k);head.insertBefore(t,last);
+  });
+}
+function afterRender(){try{ensureUI();decorate();fabRender();trayRender();uiClass();cloudApply()}catch(e){console.error('rsV7',e)}}
+const _rz=window.renderZen;
+window.renderZen=function(){const r=_rz.apply(this,arguments);afterRender();return r};
+setTimeout(afterRender,0);
+
+/* ================= Фото-подтверждение наград ================= */
+const PK='rs_photo_cfg';
+const pcfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(PK)||'{}')}catch(_){}c.provider=c.provider||'local';c.gdrive=c.gdrive||{};c.dropbox=c.dropbox||{};c.webdav=c.webdav||{};return c};
+const psave=c=>{try{localStorage.setItem(PK,JSON.stringify(c))}catch(_){}};
+const PROV={local:'💾 Только на этом устройстве',gdrive:'🟢 Google Диск',dropbox:'🔵 Dropbox',webdav:'☁️ Nextcloud / WebDAV / свой сервер'};
+const PNAME={local:'на устройстве',gdrive:'Google Диск',dropbox:'Dropbox',webdav:'облако'};
+/* локальное хранилище фото (IndexedDB) */
+let pdb=null;
+const popen=()=>pdb||(pdb=new Promise((res,rej)=>{try{const q=indexedDB.open('rs_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}));
+const pio=(mode,fn)=>popen().then(db=>new Promise((res,rej)=>{const t=db.transaction('p',mode),r=fn(t.objectStore('p'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const pput=(k,v)=>pio('readwrite',s=>s.put(v,k)),pget=k=>pio('readonly',s=>s.get(k)),pdel=k=>pio('readwrite',s=>s.delete(k));
+/* обработка снимка */
+function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('не удалось прочитать фото'))};im.src=u})}
+async function shrink(f,max,q){const im=await loadImg(f),k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('не удалось сжать фото')),'image/jpeg',q))}
+/* одно декодирование: полноразмерный снимок (до 1600 px) + крошечная миниатюра из того же холста */
+async function processPhoto(f){const im=await loadImg(f),k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  const kt=Math.min(1,120/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(c.width*kt));t.height=Math.max(1,Math.round(c.height*kt));t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+  const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('не удалось сжать фото')),'image/jpeg',.82));return{blob,thumb:t.toDataURL('image/jpeg',.6)}}
+const safe=s=>String(s||'').replace(/[\\/:*?"<>|#%]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'награда';
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())};
+const asciiJson=o=>JSON.stringify(o).replace(/[\u007f-\uffff]/g,c=>'\\u'+('0000'+c.charCodeAt(0).toString(16)).slice(-4));
+/* --- Google Диск (OAuth через Google Identity Services, доступ только к файлам, созданным этим приложением) --- */
+let gTok=null,gExp=0,gisP=null;
+function loadGis(){return gisP||(gisP=new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();s.onerror=()=>{gisP=null;rej(new Error('не удалось загрузить вход Google (нет сети?)'))};document.head.appendChild(s)}))}
+async function gToken(c){
+  if(gTok&&Date.now()<gExp-60000)return gTok;
+  if(!c.gdrive.clientId)throw new Error('не указан Client ID Google');
+  await loadGis();
+  return new Promise((res,rej)=>{const tc=google.accounts.oauth2.initTokenClient({client_id:c.gdrive.clientId.trim(),scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>{if(r.error)return rej(new Error('Google: '+(r.error_description||r.error)));gTok=r.access_token;gExp=Date.now()+(r.expires_in||3600)*1000;res(gTok)},
+    error_callback:e=>rej(new Error('Google: '+((e&&e.type)||'окно входа закрыто')))});
+    tc.requestAccessToken({prompt:c.gdrive.granted?'':'consent'})});
+}
+async function gFolder(tok,c){
+  if(c.gdrive.folderId)return c.gdrive.folderId;
+  const name='Reality System — подтверждения наград',H={Authorization:'Bearer '+tok};
+  let r=await fetch('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='"+name+"' and mimeType='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id)',{headers:H}),j=await r.json(),id=j.files&&j.files[0]&&j.files[0].id;
+  if(!id){r=await fetch('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder'})});j=await r.json();id=j.id}
+  if(!id)throw new Error('Google Диск: не удалось создать папку');
+  c.gdrive.folderId=id;c.gdrive.granted=true;psave(c);return id;
+}
+async function gUpload(c,blob,fname){
+  const tok=await gToken(c),fid=await gFolder(tok,c),fd=new FormData();
+  fd.append('metadata',new Blob([JSON.stringify({name:fname,parents:[fid]})],{type:'application/json'}));fd.append('file',blob);
+  const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',{method:'POST',headers:{Authorization:'Bearer '+tok},body:fd});
+  if(!r.ok){if(r.status===401)gTok=null;throw new Error('Google Диск: HTTP '+r.status)}
+  const j=await r.json();return{url:j.webViewLink||'https://drive.google.com/file/d/'+j.id+'/view'};
+}
+/* --- Dropbox (вход PKCE с обновляемым токеном либо вставленный токен) --- */
+async function dbxToken(c){
+  const d=c.dropbox;
+  if(d.access&&(!d.exp||Date.now()<d.exp-60000))return d.access;
+  if(d.refresh&&d.appKey){const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:d.refresh,client_id:d.appKey})}),j=await r.json();
+    if(!r.ok)throw new Error('Dropbox: '+(j.error_description||j.error||r.status));d.access=j.access_token;d.exp=Date.now()+(j.expires_in||14400)*1000;psave(c);return d.access}
+  if(d.access)return d.access;
+  throw new Error('Dropbox не подключён');
+}
+async function dbxUpload(c,blob,fname){
+  const tok=await dbxToken(c),dir=(c.dropbox.folder||'/Reality System/Подтверждения').replace(/\/+$/,''),path=(dir.startsWith('/')?dir:'/'+dir)+'/'+fname;
+  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/octet-stream','Dropbox-API-Arg':asciiJson({path,mode:'add',autorename:true,mute:true})},body:blob});
+  if(!r.ok){let m='';try{m=(await r.text()).slice(0,120)}catch(_){}throw new Error('Dropbox: '+(r.status===401?'токен недействителен':m||r.status))}
+  const j=await r.json();let url='';
+  try{const r2=await fetch('https://api.dropboxapi.com/2/sharing/create_shared_link_with_settings',{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({path:j.path_lower})});if(r2.ok)url=(await r2.json()).url||''}catch(_){}
+  return{url,path:j.path_display};
+}
+const b64url=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+window.rsDbxConnect=async function(){
+  const c=pcfg(),key=(($('rspDbxKey')||{}).value||c.dropbox.appKey||'').trim();
+  if(!key)return toast('Введите App key приложения Dropbox','var(--accent-red)');
+  if(!/^https:/.test(location.protocol))return toast('Вход Dropbox работает только когда приложение открыто по https://','var(--accent-red)');
+  c.dropbox.appKey=key;psave(c);
+  const ver=b64url(crypto.getRandomValues(new Uint8Array(48))),ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  localStorage.setItem('rs_dbx_pkce',JSON.stringify({v:ver,k:key}));
+  location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:key,response_type:'code',code_challenge:ch,code_challenge_method:'S256',token_access_type:'offline',redirect_uri:location.origin+location.pathname});
+};
+(async function dbxReturn(){
+  const q=new URLSearchParams(location.search),code=q.get('code');let p=null;
+  try{p=JSON.parse(localStorage.getItem('rs_dbx_pkce')||'null')}catch(_){}
+  if(!code||!p)return;
+  localStorage.removeItem('rs_dbx_pkce');history.replaceState(null,'',location.pathname+location.hash);
+  try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,client_id:p.k,code_verifier:p.v,redirect_uri:location.origin+location.pathname})}),j=await r.json();
+    if(!r.ok)throw new Error(j.error_description||j.error||r.status);
+    const c=pcfg();c.provider='dropbox';c.dropbox={...c.dropbox,appKey:p.k,refresh:j.refresh_token,access:j.access_token,exp:Date.now()+(j.expires_in||14400)*1000};psave(c);toast('✅ Dropbox подключён','#10b981')}
+  catch(e){toast('Dropbox: '+e.message,'var(--accent-red)')}
+})();
+/* --- WebDAV / Nextcloud / любой сервер, принимающий PUT --- */
+async function davUpload(c,blob,fname){
+  const w=c.webdav;if(!w.url)throw new Error('не указан адрес папки');
+  const base=w.url.replace(/\/+$/,''),h={'Content-Type':'image/jpeg'};
+  if(w.user)h.Authorization='Basic '+btoa(unescape(encodeURIComponent(w.user+':'+(w.pass||''))));
+  const u=base+'/'+encodeURIComponent(fname),r=await fetch(u,{method:'PUT',headers:h,body:blob});
+  if(!r.ok)throw new Error('сервер ответил '+r.status);return{url:u};
+}
+async function doUpload(c,blob,fname){const p=c.provider;if(p==='gdrive')return gUpload(c,blob,fname);if(p==='dropbox')return dbxUpload(c,blob,fname);if(p==='webdav')return davUpload(c,blob,fname);return{url:''}}
+const claimById=id=>state.claimedRewards.find(x=>x.claimId===id);
+/* загрузка снимка одной награды; фото сначала кладётся на устройство, поэтому не пропадёт при сбое сети */
+async function storeProof(claim,file,onSt){
+  const c=pcfg(),pp=await processPhoto(file),blob=pp.blob,thumb=pp.thumb;
+  await pput(claim.claimId,blob);
+  claim.proof={provider:c.provider,at:Date.now(),thumb,st:c.provider==='local'?'ok':'pending',url:''};saveState();
+  if(c.provider==='local')return claim.proof;
+  return uploadStored(claim,onSt);
+}
+async function uploadStored(claim,onSt){
+  const c=pcfg(),p=claim.proof;if(!p)throw new Error('нет фото');
+  const blob=await pget(claim.claimId);if(!blob)throw new Error('фото не найдено на этом устройстве (оно было сделано на другом)');
+  if(c.provider==='local'){p.st='ok';p.provider='local';saveState();return p}
+  onSt&&onSt('⏳ Загружаю в '+PNAME[c.provider]+'…');
+  try{const r=await doUpload(c,blob,stamp()+' '+safe(claim.name)+'.jpg');p.provider=c.provider;p.url=r.url||'';p.path=r.path||'';p.st='ok';delete p.err;saveState();try{await pdel(claim.claimId)}catch(_){}return p}
+  catch(e){p.provider=c.provider;p.st='err';p.err=String(e.message||e).slice(0,120);saveState();throw e}
+}
+window.rsProofHtml=function(cl){
+  const id=esc(cl.claimId),p=cl.proof;
+  if(!p)return '<div class="rsp-proof"><button class="btn-mini" type="button" onclick="rsProofOpen(\''+id+'\')">📸 Подтвердить фото</button></div>';
+  const th=/^data:image\/jpeg;base64,/.test(p.thumb||'')?'<img class="rsp-th" src="'+p.thumb+'" alt="фото" title="Открыть фото" onclick="rsProofView(\''+id+'\')">':'';
+  let st;
+  if(p.st==='ok')st=p.url&&/^https?:\/\//.test(p.url)?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">✓ '+esc(PNAME[p.provider]||'облако')+'</a>':'<span>✓ на этом устройстве</span>';
+  else st='<span class="w">'+(p.st==='err'?'⚠ не загружено'+(p.err?' ('+esc(p.err)+')':''):'⏳ ожидает загрузки')+'</span><button class="btn-mini" type="button" onclick="rsProofRetry(\''+id+'\',this)">🔁 Повторить</button>';
+  return '<div class="rsp-proof">'+th+st+'<button class="btn-mini" type="button" title="Заменить фото" onclick="rsProofOpen(\''+id+'\')">📸</button></div>';
+};
+window.rsProofView=async function(id){const cl=claimById(id);if(!cl||!cl.proof)return;const p=cl.proof;
+  if(p.url&&/^https?:\/\//.test(p.url))return void window.open(p.url,'_blank','noopener');
+  try{const b=await pget(id);if(b)return void window.open(URL.createObjectURL(b),'_blank')}catch(_){}
+  toast('Полный снимок хранится на другом устройстве','#f59e0b')};
+window.rsProofRetry=async function(id,btn){const cl=claimById(id);if(!cl)return;if(btn)btn.disabled=true;
+  try{await uploadStored(cl);toast('✅ Фото загружено','#10b981')}catch(e){toast('Не удалось загрузить: '+e.message,'var(--accent-red)')}};
+/* окно «награда получена + подтверждение фото» */
+let cur=null;
+function modalEl(){let m=$('rspBack');if(!m){m=document.createElement('div');m.id='rspBack';m.className='rsp-back';document.body.appendChild(m);m.addEventListener('pointerdown',e=>{if(e.target===m&&cur&&cur.canClose)rspClose()})}return m}
+function rspClose(){const m=$('rspBack');if(m)m.classList.remove('open');cur=null}
+window.rsProofOpen=function(claimId,title,paid){
+  const cl=claimById(claimId);if(!cl)return;const c=pcfg(),fresh=title!=null,m=modalEl();
+  cur={id:claimId,file:null,busy:false,canClose:true};
+  m.innerHTML='<div class="rsp"><div class="rsp-h"><span class="ic">'+(fresh?'🎉':'📸')+'</span><div><b>'+esc(fresh?'Награда забрана: '+title:'Фото-подтверждение: '+cl.name)+'</b><small>'+(fresh?'Списано '+paid+' 🪙 · лежит на Полке полученных наград':'Прикрепите снимок к этой награде')+'</small></div></div>'
+   +'<div class="rsp-sec"><div class="rsp-t">📸 Подтвердить фото<i>необязательно</i></div>'
+   +'<div class="rsp-row"><button type="button" data-a="cam">📷 Сделать фото</button><button type="button" data-a="gal">🖼 Выбрать из галереи</button></div>'
+   +'<input type="file" accept="image/*" capture="environment" hidden id="rspCam"><input type="file" accept="image/*" hidden id="rspGal">'
+   +'<div class="rsp-prev" id="rspPrev" hidden><img alt=""><button type="button" data-a="clr">✕</button></div>'
+   +'<label>Куда сохранить</label><div class="rsp-row" style="margin:0"><select id="rspDst" style="flex:1 1 200px">'+Object.keys(PROV).map(k=>'<option value="'+k+'"'+(k===c.provider?' selected':'')+'>'+PROV[k]+'</option>').join('')+'</select><button type="button" data-a="cfg">⚙ Настроить</button></div>'
+   +'<div class="rsp-st" id="rspSt"></div></div>'
+   +'<div class="rsp-f"><button type="button" data-a="skip">'+(fresh?'Пропустить':'Закрыть')+'</button><button type="button" class="pri" data-a="go" disabled>Подтвердить и загрузить</button></div></div>';
+  m.classList.add('open');
+  if(c.provider==='gdrive')loadGis().catch(()=>{});
+  const st=(t,k)=>{const e=$('rspSt');if(e){e.textContent=t;e.className='rsp-st'+(k?' '+k:'')}};
+  const pick=f=>{if(!f)return;cur.file=f;const u=URL.createObjectURL(f),pv=$('rspPrev');pv.hidden=false;pv.querySelector('img').src=u;m.querySelector('[data-a=go]').disabled=false;st('')};
+  $('rspCam').onchange=e=>pick(e.target.files[0]);$('rspGal').onchange=e=>pick(e.target.files[0]);
+  $('rspDst').onchange=e=>{const c2=pcfg();c2.provider=e.target.value;psave(c2);if(c2.provider==='gdrive')loadGis().catch(()=>{});const miss=needCfg(c2);st(miss?'⚠ '+miss+' — нажмите «Настроить»':'',miss?'err':'')};
+  m.querySelector('.rsp').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b||!cur)return;const a=b.dataset.a;
+    if(a==='cam')$('rspCam').click();else if(a==='gal')$('rspGal').click();
+    else if(a==='clr'){cur.file=null;$('rspPrev').hidden=true;m.querySelector('[data-a=go]').disabled=true}
+    else if(a==='cfg'){rspClose();rsPhotoCfgOpen(()=>rsProofOpen(claimId,fresh?title:undefined,paid))}
+    else if(a==='skip'){if(!cur.busy)rspClose()}
+    else if(a==='go'&&!cur.busy){
+      const c2=pcfg(),miss=needCfg(c2);if(miss){st('⚠ '+miss+' — нажмите «Настроить»','err');return}
+      cur.busy=true;cur.canClose=false;b.disabled=true;st('⏳ Обрабатываю фото…');
+      try{const p=await storeProof(cl,cur.file,t=>st(t));st(p.url?'✅ Загружено: '+PNAME[p.provider]:'✅ Фото сохранено','ok');playSoundSafe();const tk=cur;setTimeout(()=>{if(cur===tk)rspClose()},1100)}
+      catch(er){st('⚠ Не удалось загрузить: '+er.message+'. Фото сохранено на устройстве — повторить можно на Полке (🔁).','err');cur.busy=false;cur.canClose=true;b.disabled=false;b.textContent='Повторить загрузку';
+        if(cur.file&&cl.proof){cur.file=null}
+        b.dataset.a='retry'}
+    }else if(a==='retry'&&!cur.busy){cur.busy=true;b.disabled=true;try{await uploadStored(cl,t=>st(t));st('✅ Загружено','ok');const tk2=cur;setTimeout(()=>{if(cur===tk2)rspClose()},900)}catch(er){st('⚠ '+er.message,'err');cur.busy=false;b.disabled=false}}
+  };
+};
+function playSoundSafe(){try{playSound('ach')}catch(_){}}
+function needCfg(c){const p=c.provider;
+  if(p==='gdrive'&&!c.gdrive.clientId)return'Для Google Диска нужен Client ID';
+  if(p==='dropbox'&&!(c.dropbox.access||c.dropbox.refresh))return'Dropbox ещё не подключён';
+  if(p==='webdav'&&!c.webdav.url)return'Не указан адрес папки';return''}
+/* окно настроек хранилища */
+window.rsPhotoCfgOpen=function(back){
+  const c=pcfg(),m=modalEl();cur={canClose:true,back};
+  const f=(id,lab,val,type,ph)=>'<label>'+lab+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val||'')+'" placeholder="'+esc(ph||'')+'" autocomplete="off">';
+  m.innerHTML='<div class="rsp"><div class="rsp-h"><span class="ic">📸</span><div><b>Куда сохранять фото-подтверждения</b><small>Ключи хранятся только на этом устройстве и не уходят в синхронизацию</small></div></div>'
+   +'<div class="rsp-sec"><label style="margin-top:0">Хранилище</label><select id="rscP">'+Object.keys(PROV).map(k=>'<option value="'+k+'"'+(k===c.provider?' selected':'')+'>'+PROV[k]+'</option>').join('')+'</select>'
+   +'<div id="rscBody"></div></div><div class="rsp-f"><button type="button" data-a="close">Готово</button></div></div>';
+  m.classList.add('open');
+  const body=()=>{const p=$('rscP').value,cc=pcfg();let h='';
+    if(p==='local')h='<div class="hint">Снимок хранится в памяти браузера этого устройства, в списке наград остаётся миниатюра. На другие устройства через синхронизацию полный снимок не попадёт.</div>';
+    else if(p==='gdrive')h=f('rscGid','OAuth Client ID (тип «Веб-приложение»)',cc.gdrive.clientId,'text','123…apps.googleusercontent.com')+'<div class="hint">1) console.cloud.google.com → создайте проект, включите <b>Google Drive API</b>. 2) «Учётные данные» → OAuth client ID → Веб-приложение, в «Разрешённые источники JavaScript» добавьте адрес этого приложения (<code>'+esc(location.origin)+'</code>). 3) Вставьте Client ID сюда. При первой загрузке Google попросит доступ — только к файлам, которые создаст приложение, в папку «Reality System — подтверждения наград».</div>';
+    else if(p==='dropbox')h=f('rspDbxKey','App key приложения Dropbox',cc.dropbox.appKey,'text','abc123…')+f('rscDfold','Папка в Dropbox',cc.dropbox.folder,'text','/Reality System/Подтверждения')+'<div class="rsp-row" style="margin-top:8px"><button type="button" data-a="dbx">🔗 Подключить Dropbox</button></div>'+(cc.dropbox.refresh?'<div class="rsp-st ok">✓ Подключено (токен обновляется автоматически)</div>':'')+'<div class="hint">dropbox.com/developers/apps → Create app (Scoped access, App folder) → вкладка Permissions: <code>files.content.write</code>, <code>sharing.write</code>. В Redirect URIs добавьте <code>'+esc(location.origin+location.pathname)+'</code>. Либо вставьте готовый токен:</div>'+f('rscDtok','Токен доступа (необязательно)',cc.dropbox.refresh?'':cc.dropbox.access,'password','sl.…');
+    else h=f('rscWu','Адрес папки (WebDAV)',cc.webdav.url,'url','https://cloud.example.com/remote.php/dav/files/ИМЯ/Reality')+f('rscWl','Логин',cc.webdav.user)+f('rscWp','Пароль / пароль приложения',cc.webdav.pass,'password')+'<div class="hint">Подходит Nextcloud, ownCloud, Synology, Яндекс Диск (webdav.yandex.ru), pCloud и любой сервер, принимающий HTTP PUT. Сервер должен разрешать запросы с адреса приложения (CORS).</div>';
+    $('rscBody').innerHTML=h;if(p==='gdrive')loadGis().catch(()=>{})};
+  body();
+  const save=()=>{const cc=pcfg();cc.provider=$('rscP').value;const g=id=>$(id)?$(id).value.trim():null;
+    if(g('rscGid')!=null){if(cc.gdrive.clientId!==g('rscGid')){cc.gdrive.folderId='';cc.gdrive.granted=false;gTok=null}cc.gdrive.clientId=g('rscGid')}
+    if(g('rspDbxKey')!=null)cc.dropbox.appKey=g('rspDbxKey');if(g('rscDfold')!=null)cc.dropbox.folder=g('rscDfold');
+    if(g('rscDtok')){cc.dropbox.access=g('rscDtok');delete cc.dropbox.exp;cc.dropbox.refresh=''}
+    if(g('rscWu')!=null){cc.webdav.url=g('rscWu');cc.webdav.user=g('rscWl');cc.webdav.pass=$('rscWp').value}
+    psave(cc)};
+  m.querySelector('.rsp').addEventListener('input',save);
+  $('rscP').onchange=()=>{save();body()};
+  m.querySelector('.rsp').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;save();
+    if(b.dataset.a==='dbx')rsDbxConnect();else if(b.dataset.a==='close'){const bk=cur&&cur.back;rspClose();if(bk)bk()}});
+};
+try{CMDS.push(['📸 Хранилище фото-подтверждений наград','',()=>rsPhotoCfgOpen()])}catch(_){}
+})();
+</script>
+
 </body>
 </html>
