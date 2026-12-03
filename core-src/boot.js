@@ -11,13 +11,13 @@
  const bind=()=>{
   const cv=UI.canvas; if(!cv||!cv.addEventListener) return;
   cv.addEventListener('pointermove',e=>onPointer(e,cv,'move'));
-  cv.addEventListener('pointerdown',e=>{ onPointer(e,cv,'down'); ptr.down=true; try{cv.setPointerCapture(e.pointerId);}catch(_){} probe(); if(ptr.inside) poke(); else if(S.mode==='mini') UI.open(); });
+  cv.addEventListener('pointerdown',e=>{ onPointer(e,cv,'down'); ptr.down=true; try{cv.setPointerCapture(e.pointerId);}catch(_){} probe(); if(ptr.inside){ const g=onDown(); if(!g) poke(); } else if(S.mode==='mini') UI.open(); });
   const up=()=>{ptr.down=false;}; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
   cv.addEventListener('pointerleave',()=>{ptr.inside=false;});
  };
  if(gl) bind();
  /* звук включается первым касанием страницы (правило браузеров) */
- const unlock=()=>{ Aud.ensure(); syncVol(); if(C().drone) Aud.setDrone(true); };
+ const unlock=()=>{ Aud.ensure(); syncVol(); if(C().drone) Aud.setDrone(true); motionPerm(); };
  document.addEventListener('pointerdown',unlock,{once:true,capture:true});
  document.addEventListener('keydown',unlock,{once:true,capture:true});
  /* состояние приложения */
@@ -26,10 +26,14 @@
  const c=C(), nowMs=Date.now();
  let startMood=MB[c.mood]&&c.mood!=='transform'?c.mood:'curious', hello=null;
  if(c.seen){ const h=(nowMs-c.seen)/3600000;
-  if(h>48){ startMood='sad'; hello='Тебя не было '+Math.round(h/24)+' дн. Я успело заскучать.'; }
-  else if(h>6){ startMood='sad'; hello='Тебя не было '+Math.round(h)+' ч. Я ждало.'; }
-  else if(h>.03){ startMood='joy'; hello=pick(SAY.greet); } }
+  /* возвращение без упрёков: просто тёплое приветствие */
+  if(h>48){ startMood='tender'; hello=fmt(pick(POOL.ret2),{d:Math.round(h/24)}); if(h>72) setTimeout(()=>unlock('return3'),2500); }
+  else if(h>6){ startMood='joy'; hello=pick(POOL.ret1); }
+  else if(h>.03){ startMood='joy'; hello=pick(POOL.ret0); } }
+ else hello=pick(POOL.first_ever);
  if(!hello) hello=timeLine();
+ LF.eV=Math.max(EN_FLOOR,c.energy);
+ if(hour()<5) setTimeout(()=>unlock('night'),2500);
  Object.assign(cur,MB[startMood].p); Object.assign(tgt,MB[startMood].p);
  Object.assign(lvCur,{fil:stage().fil,bris:stage().bris,part:stage().part,win:stage().win,irid:stage().irid,gal:stage().gal,cage:stage().cage,rings:stage().rings});
  S.mood=startMood; applyColors(); c1=t1.slice(); c2=t2.slice(); c3=t3.slice(); UI.colors(rgb2hex(c2),rgb2hex(c3),c2);
@@ -46,7 +50,8 @@
   setMood:(k,o)=>setMood(k,Object.assign({hold:20,voice:true,say:true},o)),
   say:t=>sayWith(t), joke:tellJoke, laugh:laughNow, sing:k=>sing(k), stopSinging:()=>Sing.stop(),
   playMusic:g=>playMusic(g), stopMusic, pulse, transform:()=>transform(S.stage,false), previewStage,
-  react, open:()=>UI.open(), close:()=>UI.close(), getState, onChange:f=>S.listeners.push(f),
+  react, event:(n,d)=>lifeEvent(n,d), addXP:(n,k)=>addXP(n,k), setInitiative:k=>setInit(k), setVolume:v=>{ C().vol=clamp(+v,0,1); syncVol(); saveSoon(); UI.syncControls(); },
+  ask:q=>ask(q), advice:advise, mission:startMission, stats:()=>stats(), open:()=>UI.open(), close:()=>UI.close(), getState, onChange:f=>S.listeners.push(f),
   level:()=>Aud.level(), genres:GENRES.map(g=>g.k), moods:MOODS.filter(m=>m.key!=='transform').map(m=>m.key), stages:STAGES.map(s=>s.n)
  };
 })();

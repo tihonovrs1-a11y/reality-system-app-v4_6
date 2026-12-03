@@ -165,6 +165,24 @@ void main(){
   float g=pow(1.0-d,2.0);
   gl_FragColor=vec4(mix(uC3,uC2,smoothstep(0.0,0.9,vR))*1.5,g*uAlpha);
 }`;
+SH.torVS=`attribute vec4 aSeed; uniform mat4 uMV,uP; uniform float uPh,uPp,uPx,uR,uTwist; varying float vH; varying float vG;
+void main(){
+  float th=aSeed.x*6.28318+uPh*(0.6+aSeed.w*0.8);
+  float q=aSeed.y*6.28318+th*uTwist+uPp*(0.5+aSeed.w);
+  float rr=uR*0.34*(0.35+0.65*aSeed.z);
+  float cr=uR+rr*cos(q);
+  vec3 pos=vec3(cr*cos(th),rr*sin(q),cr*sin(th));
+  vec4 mv=uMV*vec4(pos,1.0);
+  gl_Position=uP*mv;
+  gl_PointSize=clamp((0.016+aSeed.w*0.026)*uPx/(-mv.z),1.0,12.0);
+  vH=aSeed.w; vG=0.5+0.5*sin(th*3.0-uPp*2.0);
+}`;
+SH.torFS=`uniform vec3 uC2,uC3; uniform float uAlpha; varying float vH; varying float vG;
+void main(){
+  float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;
+  float g=pow(1.0-d,1.8);
+  gl_FragColor=vec4(mix(uC2,uC3,vG*0.6+vH*0.4)*1.15,g*uAlpha*(0.4+0.6*vG));
+}`;
 SH.haloVS=`attribute vec3 aPos; uniform mat4 uMV,uP; varying vec2 vUv;
 void main(){vUv=aPos.xy*0.5+0.5;gl_Position=uP*uMV*vec4(aPos,1.0);}`;
 SH.haloFS=`uniform vec3 uC; uniform float uG; varying vec2 vUv;
@@ -257,7 +275,7 @@ const GLR=(function(){
   if(!gl) return false;
   try{
    prog('shell',SH.shellVS,SH.shellFS); prog('core',SH.coreVS,SH.coreFS); prog('part',SH.partVS,SH.partFS);
-   prog('gal',SH.galVS,SH.galFS); prog('halo',SH.haloVS,SH.haloFS); prog('star',SH.starVS,SH.starFS); prog('flat',SH.flatVS,SH.flatFS);
+   prog('gal',SH.galVS,SH.galFS); prog('halo',SH.haloVS,SH.haloFS); prog('star',SH.starVS,SH.starFS); prog('flat',SH.flatVS,SH.flatFS); prog('tor',SH.torVS,SH.torFS);
   }catch(e){ console.warn('LivingCore shader error:',e.message); gl=null; return false; }
   /* сфера */
   const Wd=opt.coarse?96:136, Hd=opt.coarse?64:92, vs=new Float32Array((Wd+1)*(Hd+1)*3), ix=new Uint16Array(Wd*Hd*6);
@@ -275,6 +293,8 @@ const GLR=(function(){
   for(let i=0;i<NG;i++){const r=Math.pow(Math.random(),.65),arm=i%3;
    gp[i*3]=r; gp[i*3+1]=r*5.2+arm*Math.PI*2/3+(Math.random()-.5)*.55*(1-r*.4); gp[i*3+2]=(Math.random()-.5)*.14*(1-r*.6); gr[i]=Math.random();}
   B.gal=buf(gp); B.galR=buf(gr); B.NG=NG;
+  /* тор */
+  B.NT=opt.coarse?1500:2600; const ts=new Float32Array(B.NT*4); for(let i=0;i<ts.length;i++) ts[i]=Math.random(); B.tor=buf(ts);
   /* звёзды */
   const NS=520, sp=new Float32Array(NS*3), ss=new Float32Array(NS);
   for(let i=0;i<NS;i++){const u=Math.random()*2-1,a=Math.random()*6.2832,s=Math.sqrt(1-u*u),r=8+Math.random()*12;
@@ -328,6 +348,11 @@ const GLR=(function(){
    use('gal',{uP:Pm,uMV:M4.mul(V,Mg),uPh:R.galPh,uPx:px*R.bodyS,uSize:.62,uC2:c2,uC3:c3,uAlpha:R.galAlpha});
    attr(B.gal,0,3); attr(B.galR,1,1); gl.drawArrays(gl.POINTS,0,B.NG);
   }
+  if(R.torAlpha>.01){
+   const Mt=M4.mul(M4.mul(Mb,M4.Rx(R.torRx)),M4.Rz(R.torRz));
+   use('tor',{uP:Pm,uMV:M4.mul(V,Mt),uPh:R.torPh,uPp:R.torPp,uPx:px*R.bodyS,uR:R.torR,uTwist:R.torTwist,uC2:c2,uC3:c3,uAlpha:R.torAlpha});
+   attr(B.tor,0,4); gl.drawArrays(gl.POINTS,0,B.NT);
+  }
   lanes(1);
   use('core',{uP:Pm,uMV:MVb,uNM:NM,uPulse:R.corePulse,uPh:R.ph,uAmt:R.coreAmt,uC2:c2,uC3:c3});
   attr(B.sphere,0,3); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.sphereIdx); gl.drawElements(gl.TRIANGLES,B.sphereN,gl.UNSIGNED_SHORT,0);
@@ -367,7 +392,7 @@ const GLR=(function(){
   if(disc<=0) return {inside:false,dist:Math.sqrt(Math.max(0,cc))/R};
   const t=-b-Math.sqrt(disc), h=[oc[0]+d[0]*t,oc[1]+d[1]*t,oc[2]+d[2]*t], hl=Math.hypot(h[0],h[1],h[2]); h[0]/=hl;h[1]/=hl;h[2]/=hl;
   const n=M4.nm(last.body); /* столбцы = оси тела в мире; локальные координаты = проекции на оси */
-  return {inside:true,dist:0,dir:[h[0]*n[0]+h[1]*n[1]+h[2]*n[2], h[0]*n[3]+h[1]*n[4]+h[2]*n[5], h[0]*n[6]+h[1]*n[7]+h[2]*n[8]]};
+  return {inside:true,dist:0,rad:Math.min(1,Math.hypot(h[0],h[1])),dir:[h[0]*n[0]+h[1]*n[1]+h[2]*n[2], h[0]*n[3]+h[1]*n[4]+h[2]*n[5], h[0]*n[6]+h[1]*n[7]+h[2]*n[8]]};
  }
  return {init,resize,draw,setArcs,hit,ok:()=>ok,CAMZ,FOV,get NP(){return B.NP;}};
 })();

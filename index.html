@@ -2496,6 +2496,7 @@ html.rl-pcforce body{min-width:1280px}
   let timerInterval = null;
   let timerRemaining = 180;
   let timerRunning = false;
+  let timerEnd = 0, timerTickFn = null;
   let editingTarget = null;
   let editingBossId = null;
   let photoTargetRewardId = null;
@@ -3326,7 +3327,8 @@ html.rl-pcforce body{min-width:1280px}
   function fcAddSet(copy) { fcSets.push(copy ? { ...fcSets[fcSetI], name: (fcSets[fcSetI].name + ' копия').slice(0, 22) } : { name: 'Свой ' + (fcSets.length + 1), work: 25, rest: 5, long: 15, rounds: 4 }); fcSetI = fcSets.length - 1; fcSaveSets(); fcMarkStyles(); }
   function fcDelSet() { if (fcSets.length < 2) { showToast('Нужен хотя бы один сет', '#94a3b8'); return; } fcSets.splice(fcSetI, 1); fcSetI = 0; fcSaveSets(); if (state.timerMode === 'seq') fcSeq = null; fcMarkStyles(); }
   function fcToggleAuto() { fcAuto = !fcAuto; fcSaveSets(); fcMarkStyles(); }
-  setInterval(fcSync, 250);
+  setInterval(() => { if (!document.hidden) fcSync(); }, 250);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { if (timerTickFn) timerTickFn(); } catch (_) {} fcSync(); } });
   document.addEventListener('DOMContentLoaded', fcMarkStyles);
   if (document.readyState !== 'loading') fcMarkStyles();
 
@@ -3363,8 +3365,12 @@ html.rl-pcforce body{min-width:1280px}
     document.getElementById('timerMainBtn').textContent = '⏸ Пауза';
     if (taskLabel) document.getElementById('timerTaskLabel').textContent = `⚡ Зацепка: ${taskLabel}`;
     updateTimerDisplay();
-    timerInterval = setInterval(() => {
-      timerRemaining -= 1;
+    timerEnd = Date.now() + seconds * 1000;
+    const tickMain = () => {
+      if (!timerRunning) return;
+      const left = Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
+      if (left === timerRemaining) return;
+      timerRemaining = left;
       updateTimerDisplay();
       if (timerRemaining <= 0) {
         stopTimer();
@@ -3385,12 +3391,14 @@ html.rl-pcforce body{min-width:1280px}
           openModal('⏰', 'Время вышло!', 'Таймер завершил отсчёт.');
         }
       }
-    }, 1000);
+    };
+    timerInterval = setInterval(tickMain, 250); timerTickFn = tickMain;
   }
 
   function addTimerSeconds(sec) {
     if (state.workRun) { const r = state.workRun; if (r.paused) r.paused += sec * 1000; else r.end += sec * 1000; r.total += sec; persist(); showToast(`Подход: +${Math.round(sec / 60)} мин`); fcSync(); return; }
     timerRemaining += sec;
+    if (timerRunning) timerEnd += sec * 1000;
     fcTotal = Math.max(fcTotal, timerRemaining);
     updateTimerDisplay();
     if (!timerRunning) startTimer(timerRemaining);
@@ -4437,7 +4445,9 @@ html.rl-pcforce body{min-width:1280px}
     };
     head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
   }
-  function zenPointerUp(e) {
+  let zpuRaf = 0;
+  function zenPointerUp() { if (zpuRaf) return; zpuRaf = requestAnimationFrame(() => { zpuRaf = 0; zenPointerUpNow(); }); }
+  function zenPointerUpNow() {
     // width changes made with the native resize handle
     let changed = false;
     document.querySelectorAll('#zenCanvas .zs').forEach(sh => {
@@ -4790,7 +4800,7 @@ html.rl-pcforce body{min-width:1280px}
     return xp;
   }
   const ZEN_ATTR_COL = { STR: '#f87171', INT: '#60a5fa', CHA: '#e879f9', PRO: '#fbbf24' };
-  function zenTag(o) { const a = o.attr || 'PRO'; return `<span class="zs-tag" style="color:${ZEN_ATTR_COL[a] || '#94a3b8'}" title="Сфера ${a} · ${o.xp} XP">${a}·${o.xp}</span>`; }
+  function zenTag(o) { return ''; } /* v7.5: сфера и XP в строках не показываем */
   function zenChips(o, isQt) {
     const id = o.id, a = o.attr || 'PRO';
     return `<button type="button" class="zs-chip" style="color:${ZEN_ATTR_COL[a] || '#94a3b8'}" onclick="zenCycleAttr('${id}',${isQt})" title="Сфера: нажмите, чтобы сменить вручную">${a}</button><button type="button" class="zs-chip" onclick="zenCycleXp('${id}',${isQt})" title="Очки: нажмите, чтобы сменить">${o.xp}</button>`;
@@ -5486,7 +5496,7 @@ html.rl-pcforce body{min-width:1280px}
         <button class="btn" type="button" onclick="addCat()">＋ Лист</button>
         <button class="btn" type="button" onclick="zenAddNote('sticker')" title="Новый стикер (S)">🟨 Стикер</button>
         <button class="btn rs-cloud" type="button" onclick="openSync()" title="Синхронизация между устройствами"><span class="rs-cl-i">☁️</span><i class="rs-cl-b"></i><span class="zsyncst" hidden>${esc((document.getElementById('syncSt') || {}).textContent || 'выкл')}</span></button>
-        <span class="zs-bal" title="Доля набранного XP по сферам">${zenBalanceText()}</span>${zenInkUI.on ? zenInkToolbar() : ''}</div>
+        ${zenInkUI.on ? zenInkToolbar() : ''}</div>
       <div id="zenCanvas">${zonesHtml}${sheets}</div>`;
     zenApplyScale();
     zenAttachSets();
@@ -6650,6 +6660,7 @@ if(cfg.token)setTimeout(sync,1500);
 <script>
 (function(){
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='rs-updated'&&typeof showToast==='function')showToast('⬆️ Обновление загружено — применится при следующем запуске','#22d3ee')});
 const standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;if(standalone)return;
 let dp=null;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
 const btn=document.createElement('button');btn.className='btn btn-gold';btn.style.display='none';btn.textContent='📲 Установить';
@@ -6807,8 +6818,8 @@ const gs=x=>{if(Array.isArray(x))return x.map(gs);if(x&&typeof x==='object'){con
 async function httpErr(r){let t='';try{const j=await r.json();t=(j.error&&(j.error.message||j.error))||j.message||''}catch(e){}return Error((r.status===401||r.status===403?'ключ не принят или нет доступа':r.status===429?'лимит запросов или квота исчерпана':r.status===404?'модель или адрес не найдены — проверьте название модели':'ошибка '+r.status)+(t?': '+String(t).slice(0,200):''))}
 const tfetch=async(u,o)=>{const c=new AbortController(),id=setTimeout(()=>c.abort(),35000);try{return await fetch(u,{...o,signal:c.signal})}catch(e){if(e&&e.name==='AbortError')throw Error('нет ответа 35 секунд — попробуйте ещё раз или выберите другую модель');throw e}finally{clearTimeout(id)}};
 async function pickGemini(base,key,bad){try{const r=await tfetch(base+'/models?pageSize=200&key='+encodeURIComponent(key));if(!r.ok)return null;const j=await r.json(),ids=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-/.test(n)&&n!==bad);if(ids.includes('gemini-flash-latest'))return'gemini-flash-latest';const ver=n=>{const m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0};const fl=ids.filter(n=>/flash/.test(n)&&!/lite|image|tts|live|audio|thinking|exp|vision|embed/.test(n)).sort((a,b)=>ver(b)-ver(a)||(/preview/.test(a)?1:0)-(/preview/.test(b)?1:0));return fl[0]||ids[0]||null}catch(e){return null}}
-async function callAI(noTools){const m=[];hist.slice(-14).forEach(h=>{if(m.length&&m[m.length-1].role===h.role)m[m.length-1].content+='\n'+h.content;else m.push({role:h.role,content:h.content})});while(m.length&&m[0].role!=='user')m.shift();
- const P=curP(),key=curKey(),model=curModel(),base=baseUrl(),sys=sysPrompt();let r,j;
+async function callAI(noTools,o){const m=[];(o&&o.hist||hist).slice(-14).forEach(h=>{if(m.length&&m[m.length-1].role===h.role)m[m.length-1].content+='\n'+h.content;else m.push({role:h.role,content:h.content})});while(m.length&&m[0].role!=='user')m.shift();
+ const P=curP(),key=curKey(),model=curModel(),base=baseUrl(),sys=(o&&o.sys)||sysPrompt();let r,j;
  if(P.fmt==='anthropic'){r=await tfetch(base+'/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:2000,system:sys,tools:noTools?undefined:TOOLS,messages:m})});
   if(!r.ok)throw await httpErr(r);j=await r.json();return{text:(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim(),calls:(j.content||[]).filter(b=>b.type==='tool_use').map(b=>({name:b.name,input:b.input||{}}))}}
  if(P.fmt==='gemini'){const gb=JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:m.map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.content}]})),...(noTools?{}:{tools:[{functionDeclarations:TOOLS.map(t=>({name:t.name,description:t.description,parameters:gs(t.input_schema)}))}]}),generationConfig:{maxOutputTokens:2000}});const doG=mm=>tfetch(`${base}/models/${encodeURIComponent(mm)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'content-type':'application/json'},body:gb});r=await doG(model);for(let t=0;t<2&&!r.ok&&[500,502,503,504].includes(r.status);t++){showToast('Gemini перегружен, повтор '+(t+1)+'/2…','#f59e0b');await new Promise(z=>setTimeout(z,1500*(t+1)));r=await doG(model)}if(!r.ok&&[500,502,503,504].includes(r.status)&&!/lite/.test(model)){const r2=await doG('gemini-flash-lite-latest');if(r2.ok){r=r2;showToast('Основная модель перегружена — ответила запасная (flash-lite)','#06b6d4')}}if(!r.ok&&(r.status===404||r.status===400)){let em='';try{em=(await r.clone().json()).error.message||''}catch(e){}if(r.status===404||/no longer|not found|not supported|deprecated/i.test(em)){const nm=await pickGemini(base,key,model);if(nm&&nm!==model){const r2=await doG(nm);if(r2.ok){r=r2;cfg.models.google=nm;store();showToast('Модель обновлена автоматически: '+nm,'#06b6d4')}}}}
@@ -6816,10 +6827,18 @@ async function callAI(noTools){const m=[];hist.slice(-14).forEach(h=>{if(m.lengt
   if(!parts.length)throw Error('пустой ответ'+(j.promptFeedback&&j.promptFeedback.blockReason?' (заблокирован: '+j.promptFeedback.blockReason+')':''));
   return{text:parts.filter(p=>p.text).map(p=>p.text).join('\n').trim(),calls:parts.filter(p=>p.functionCall).map(p=>({name:p.functionCall.name,input:p.functionCall.args||{}}))}}
  r=await tfetch(base+'/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify({model,messages:[{role:'system',content:sys},...m],...(noTools?{}:{tools:TOOLS.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.input_schema}}))})})});
- if(!r.ok){const e=await httpErr(r);if(!noTools&&(r.status===400||r.status===404)&&/tool|function|endpoints/i.test(e.message)){const x=await callAI(true);x.text+='\n\n(Эта модель не поддерживает действия — предложения даны текстом.)';return x}throw e}
+ if(!r.ok){const e=await httpErr(r);if(!noTools&&(r.status===400||r.status===404)&&/tool|function|endpoints/i.test(e.message)){const x=await callAI(true,o);x.text+='\n\n(Эта модель не поддерживает действия — предложения даны текстом.)';return x}throw e}
  j=await r.json();const msg=(j.choices&&j.choices[0]&&j.choices[0].message)||{};
  return{text:(typeof msg.content==='string'?msg.content:'').trim(),calls:(msg.tool_calls||[]).map(c=>{let a={};try{a=JSON.parse(c.function.arguments||'{}')}catch(e){}return{name:c.function.name,input:a}})}}
 let busy=false;
+/* мост для живого компаньона (сфера): отдельная история и характер, без действий */
+const orbHist=[];
+window.rsAI={ready:()=>!!curKey(),
+ async ask(q,persona){q=String(q||'').trim();if(!q)return '';if(!curKey())throw Error('nokey');
+  orbHist.push({role:'user',content:q});while(orbHist.length>12)orbHist.shift();
+  const sys=sysPrompt()+'\n\nСЕЙЧАС ТЫ ОТВЕЧАЕШЬ ИЗ ЖИВОЙ СФЕРЫ — маленького существа-компаньона на экране. '+(persona||'')+' Отвечай очень коротко (1–3 предложения, до 60 слов), по-русски, в характере существа; действия/инструменты не вызывай — если нужно что-то создать, скажи, что это лучше сделать в чате ИИ.';
+  try{const j=await callAI(true,{hist:orbHist,sys});const t=(j.text||'').trim()||'…';orbHist.push({role:'assistant',content:t});return t}
+  catch(e){orbHist.pop();throw e}}};
 async function send(text){text=text.trim();if(!text||busy)return;openPanel();addMsg('u',md(text));hist.push({role:'user',content:text});store();
  if(!curKey()){const l=offlineAdd(text);addMsg('a',l||'Для диалога и разбивки задач нужен ключ API — откройте ⚙️. Голосовые команды (открой магазин, запусти таймер 25 минут, отметь …) работают и без него.');return}
  busy=true;const ty=addMsg('a','<span class="typing"><i></i><i></i><i></i></span>');
@@ -7031,17 +7050,19 @@ card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><
 const tb=document.querySelector('[data-block-id="block_timer"]');tb.parentElement.insertBefore(card,tb);
 document.querySelector('.hud-stats').insertAdjacentHTML('beforeend','<span>🧱 <span id="hudSets">0/4</span></span>');
 /* ---------- движок подходов ---------- */
+const T=(e,v)=>{if(e.textContent!==v)e.textContent=v};
 function paint(){const w=W(),r=state.workRun,done=todayLog().length,now=Date.now();
  let rem=0,frac=0;if(r){rem=r.paused?r.paused/1000:(r.end-now)/1000;frac=1-rem/r.total}
  $('wsRing').style.setProperty('--p',Math.max(0,Math.min(1,frac)).toFixed(3));$('wsRing').classList.toggle('brk',!!r&&r.phase==='break');$('wsRing').classList.toggle('run',!!r&&!r.paused);
- $('wsT').textContent=r?mmss(rem):mmss((w.mode==='box'?10:w.len)*60);
- $('wsP').textContent=r?(r.paused?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':'подход '+(done+1)):'готов';
- $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';$('wsPause').textContent=r&&r.paused?'▶ Продолжить':'⏸ Пауза';
+ T($('wsT'),r?mmss(rem):mmss((w.mode==='box'?10:w.len)*60));
+ T($('wsP'),r?(r.paused?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':'подход '+(done+1)):'готов');
+ $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';T($('wsPause'),r&&r.paused?'▶ Продолжить':'⏸ Пауза');
  $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';
- $('wsStart').textContent='▶ Подход '+(done+1)+(w.mode==='box'?' · 10 мин':' · '+w.len+' мин');
- const mv=$('wsMove');if(r&&r.phase==='break'){mv.style.display='block';mv.innerHTML=`<b>🏃 Сейчас:</b> ${esc(r.move)} <div class="ws-btns"><button class="btn btn-gold" data-a="did" ${r.did?'disabled':''}>${r.did?'✓ Отлично!':'✓ Сделал(а)'}</button><button class="btn" data-a="other">🔀 Другое</button></div>`}
- else if(r&&r.phase==='set'&&(r.micro||r.quest)){mv.style.display='block';mv.innerHTML=`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}else mv.style.display='none';
- $('hudSets').textContent=done+'/'+w.target;$('wsPost').style.display=post&&!r?'flex':'none'}
+ T($('wsStart'),'▶ Подход '+(done+1)+(w.mode==='box'?' · 10 мин':' · '+w.len+' мин'));
+ const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0):(r&&r.phase==='set'&&(r.micro||r.quest)?'s|'+(r.micro||'')+'|'+(r.quest||''):'');
+ /* кнопки перерыва пересоздаём ТОЛЬКО когда изменился их состав — иначе нажатие «Сделал(а)» терялось между pointerdown и click */
+ if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?`<b>🏃 Сейчас:</b> ${esc(r.move)} <div class="ws-btns"><button class="btn btn-gold" data-a="did" ${r.did?'disabled':''}>${r.did?'✓ Отлично!':'✓ Сделал(а)'}</button><button class="btn" data-a="other">🔀 Другое</button></div>`:`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}}
+ T($('hudSets'),done+'/'+w.target);$('wsPost').style.display=post&&!r?'flex':'none'}
 function render(){const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0);
  $('wsDots').innerHTML='<div class="ws-pips">'+Array.from({length:Math.max(w.target,done.length)},(_,i)=>`<i class="${i<done.length?'on':''}"></i>`).join('')+'</div><b class="ws-cnt">'+done.length+'<span>/'+w.target+'</span></b><span class="ws-step"><button class="btn-mini" data-t="-1" title="Меньше подходов">−</button><button class="btn-mini" data-t="1" title="Больше подходов">＋</button></span>';
  $('wsLine').innerHTML=`<span title="Минут фокуса сегодня">⏱ <b>${mins}</b> мин</span><span title="Перерывов на движение">🏃 <b>${m}</b></span><span title="Возвратов после срыва">↩ <b>${rt}</b></span>`;
@@ -7068,7 +7089,7 @@ function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;
   else{showToast('Перерыв закончился. Ничего страшного — следующий раз подвигайся 🙂');persist()}
   playSound('tick');notifyEnd('Перерыв закончился','Готов к следующему подходу?')}
  render()}
-function tick(){const r=state.workRun;if(!r){return}if(r.paused)return paint();if(Date.now()>=r.end){if(Date.now()-r.end>600000){state.workRun=null;persist();render();return}complete()}else paint()}
+function tick(){const r=state.workRun;if(!r){return}if(r.paused){if(!document.hidden)paint();return}if(Date.now()>=r.end){if(Date.now()-r.end>600000){state.workRun=null;persist();render();return}complete()}else if(!document.hidden)paint()}
 setInterval(tick,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 /* ---------- ритуалы ---------- */
 function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start',open=state.quests.filter(q=>!isQuestDone(q.id));
@@ -8231,7 +8252,7 @@ function init(){
     return r;
   };
   lastSig=sig();applyLayout();refreshMinis();
-  setInterval(tickTimer,500);
+  setInterval(()=>{if(!document.hidden)tickTimer()},500);
   if(location.hash==='#layout')setTimeout(openPanel,300);
   let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(profileNow()!==curProfile){lastSig=sig();applyLayout()}else updateOffset();
     Object.keys(FW).forEach(k=>{const d=FW[k].d;if(d.style.display!=='none'){d.style.left=Math.max(0,Math.min(innerWidth-60,d.offsetLeft))+'px';d.style.top=Math.max(0,Math.min(innerHeight-40,d.offsetTop))+'px'}})},150)});
@@ -10622,8 +10643,8 @@ function decorateLife(){
       else if((m=o.match(/toggleQuest\('([^']+)'\)/))){it=state.quests.find(x=>x.id===m[1]);t={k:'q',id:m[1]}}
       if(!it||!t)return;
       const life=lifeVal(it,par),own=it.life!=null,done=t.k==='q'?isQuestDone(it.id):!!it.done,rem=done?remaining(it,life):null;
-      const b=document.createElement('button');b.type='button';b.className='rs-life'+(done&&rem!=null&&rem<=1?' gone':own?' set':'');
-      b.textContent=done&&rem!=null?goneLabel(rem):(own?lifeShort(life):'⏳');
+      if(life!==1)return; /* v7.5: показываем только «однодневные» цели — точкой: жёлтая = ждёт, красная = выполнена и исчезнет при закрытии дня */
+      const b=document.createElement('button');b.type='button';b.className='rs-life one '+(done?'gone':'set');b.textContent='';b.setAttribute('aria-label','Живёт 1 день');
       b.title='Срок жизни: '+lifeLong(life)+(own?'':' (по умолчанию)')+'. Нажмите, чтобы изменить';
       b._t=t;const x=r.querySelector('.sl-x');x?r.insertBefore(b,x):r.appendChild(b)})});
 }
@@ -10981,6 +11002,35 @@ body.zen-mode #lcRoot,body.ai-open #lcOrb,body.ai-open #lcLauncher{display:none!
 @media (max-width:600px){.lc-meters{width:100%;justify-content:center}.lc-m{flex:1 1 0;width:auto;max-width:110px}#lcOrb{width:108px;height:108px;bottom:calc(46px + env(safe-area-inset-bottom,0px))}#lcLauncher{bottom:calc(52px + env(safe-area-inset-bottom,0px))}.lc-trait{grid-template-columns:90px 1fr 34px}}
 @media (max-height:640px){#lcStage{height:clamp(150px,28vh,260px)}}
 @media (prefers-reduced-motion:reduce){.lc-bub{animation:none}.lc-fallback{animation:none}}
+
+.lc-ask{flex:none}
+.lc-askrow{display:flex;gap:8px}
+.lc-askrow input{flex:1;min-width:0;background:rgba(255,255,255,.05);color:var(--text-main,#f1f5f9);border:1px solid rgba(160,185,255,.25);border-radius:11px;padding:9px 12px;font:500 14px var(--font-main,system-ui);min-height:42px}
+.lc-askrow input:focus{outline:2px solid var(--lc2);outline-offset:1px}
+.lc-log{max-height:84px;overflow:auto;font-size:12.5px;line-height:1.45;margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);color:var(--text-muted,#94a3b8)}
+.lc-log .lc-m-u{color:var(--text-muted,#94a3b8)}.lc-log .lc-m-a{color:var(--lc2)}
+.lc-kv{display:grid;grid-template-columns:1fr auto;gap:6px 14px;font-size:13px}.lc-kv span{color:var(--text-muted,#94a3b8)}.lc-kv b{text-align:right}
+.lc-sec{font:600 12px var(--font-main,system-ui);padding:6px 11px;border-radius:99px;border:1px solid var(--lc);color:var(--lc2)}.lc-sec.off{border-color:rgba(160,185,255,.2);color:var(--text-muted,#94a3b8);opacity:.7}
+.lc-btn:disabled{opacity:.6;cursor:default}
+.lc-ml{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc-m:first-child{width:104px}
+
+/* ===== v7.5 ===== */
+/* мгновенный отклик тапов: без задержки двойного тапа и случайного зума на кнопках */
+html,body{touch-action:manipulation}
+button,.btn,.btn-mini,.nav-tab,.sl-row,.fc-chip,.fc-go,[onclick],summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* листы дашборда: без тегов «сфера·XP» и баланса сфер */
+.zs .zs-tag,.zs-bal{display:none!important}
+/* ⏳ → точка. Остаётся только у целей со сроком 1 день */
+.zs .rs-life{width:24px;height:24px;margin-left:2px;padding:0;border:0;background:none;font-size:0;line-height:0;opacity:1;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.zs .rs-life::before{content:"";width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.20)}
+.zs .rs-life.gone::before{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22)}
+.zs .rs-life:hover{border:0}
+/* выполненные цели: зачёркнуты и нейтральным цветом (правило темы раньше перебивало серый — всё было белым) */
+body .zs:not(.zs-sticker) .sl-row.sl-done .sl-text{color:var(--text-muted,#94a3b8)!important;opacity:.72;text-decoration:line-through;text-decoration-color:currentColor;font-weight:500}
+body .zs:not(.zs-sticker) .sl-row:not(.sl-done) .sl-text{color:var(--text-main,#f1f5f9)}
+/* режим группового выбора ☑: у выполненных — нейтральная пунктирная рамка, у невыполненных — обычная */
+.zs.rs-selmode .sl-row.sl-done:not(.rs-pick) .rs-ck{border-style:dashed;border-color:#475569;opacity:.7}
+.zs.rs-selmode .sl-row.sl-done:not(.rs-pick){background:rgba(100,116,139,.07)}
 
 </style>
 <script id="rsCoreJs">
@@ -11380,6 +11430,24 @@ void main(){
   float g=pow(1.0-d,2.0);
   gl_FragColor=vec4(mix(uC3,uC2,smoothstep(0.0,0.9,vR))*1.5,g*uAlpha);
 }`;
+SH.torVS=`attribute vec4 aSeed; uniform mat4 uMV,uP; uniform float uPh,uPp,uPx,uR,uTwist; varying float vH; varying float vG;
+void main(){
+  float th=aSeed.x*6.28318+uPh*(0.6+aSeed.w*0.8);
+  float q=aSeed.y*6.28318+th*uTwist+uPp*(0.5+aSeed.w);
+  float rr=uR*0.34*(0.35+0.65*aSeed.z);
+  float cr=uR+rr*cos(q);
+  vec3 pos=vec3(cr*cos(th),rr*sin(q),cr*sin(th));
+  vec4 mv=uMV*vec4(pos,1.0);
+  gl_Position=uP*mv;
+  gl_PointSize=clamp((0.016+aSeed.w*0.026)*uPx/(-mv.z),1.0,12.0);
+  vH=aSeed.w; vG=0.5+0.5*sin(th*3.0-uPp*2.0);
+}`;
+SH.torFS=`uniform vec3 uC2,uC3; uniform float uAlpha; varying float vH; varying float vG;
+void main(){
+  float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;
+  float g=pow(1.0-d,1.8);
+  gl_FragColor=vec4(mix(uC2,uC3,vG*0.6+vH*0.4)*1.15,g*uAlpha*(0.4+0.6*vG));
+}`;
 SH.haloVS=`attribute vec3 aPos; uniform mat4 uMV,uP; varying vec2 vUv;
 void main(){vUv=aPos.xy*0.5+0.5;gl_Position=uP*uMV*vec4(aPos,1.0);}`;
 SH.haloFS=`uniform vec3 uC; uniform float uG; varying vec2 vUv;
@@ -11472,7 +11540,7 @@ const GLR=(function(){
   if(!gl) return false;
   try{
    prog('shell',SH.shellVS,SH.shellFS); prog('core',SH.coreVS,SH.coreFS); prog('part',SH.partVS,SH.partFS);
-   prog('gal',SH.galVS,SH.galFS); prog('halo',SH.haloVS,SH.haloFS); prog('star',SH.starVS,SH.starFS); prog('flat',SH.flatVS,SH.flatFS);
+   prog('gal',SH.galVS,SH.galFS); prog('halo',SH.haloVS,SH.haloFS); prog('star',SH.starVS,SH.starFS); prog('flat',SH.flatVS,SH.flatFS); prog('tor',SH.torVS,SH.torFS);
   }catch(e){ console.warn('LivingCore shader error:',e.message); gl=null; return false; }
   /* сфера */
   const Wd=opt.coarse?96:136, Hd=opt.coarse?64:92, vs=new Float32Array((Wd+1)*(Hd+1)*3), ix=new Uint16Array(Wd*Hd*6);
@@ -11490,6 +11558,8 @@ const GLR=(function(){
   for(let i=0;i<NG;i++){const r=Math.pow(Math.random(),.65),arm=i%3;
    gp[i*3]=r; gp[i*3+1]=r*5.2+arm*Math.PI*2/3+(Math.random()-.5)*.55*(1-r*.4); gp[i*3+2]=(Math.random()-.5)*.14*(1-r*.6); gr[i]=Math.random();}
   B.gal=buf(gp); B.galR=buf(gr); B.NG=NG;
+  /* тор */
+  B.NT=opt.coarse?1500:2600; const ts=new Float32Array(B.NT*4); for(let i=0;i<ts.length;i++) ts[i]=Math.random(); B.tor=buf(ts);
   /* звёзды */
   const NS=520, sp=new Float32Array(NS*3), ss=new Float32Array(NS);
   for(let i=0;i<NS;i++){const u=Math.random()*2-1,a=Math.random()*6.2832,s=Math.sqrt(1-u*u),r=8+Math.random()*12;
@@ -11543,6 +11613,11 @@ const GLR=(function(){
    use('gal',{uP:Pm,uMV:M4.mul(V,Mg),uPh:R.galPh,uPx:px*R.bodyS,uSize:.62,uC2:c2,uC3:c3,uAlpha:R.galAlpha});
    attr(B.gal,0,3); attr(B.galR,1,1); gl.drawArrays(gl.POINTS,0,B.NG);
   }
+  if(R.torAlpha>.01){
+   const Mt=M4.mul(M4.mul(Mb,M4.Rx(R.torRx)),M4.Rz(R.torRz));
+   use('tor',{uP:Pm,uMV:M4.mul(V,Mt),uPh:R.torPh,uPp:R.torPp,uPx:px*R.bodyS,uR:R.torR,uTwist:R.torTwist,uC2:c2,uC3:c3,uAlpha:R.torAlpha});
+   attr(B.tor,0,4); gl.drawArrays(gl.POINTS,0,B.NT);
+  }
   lanes(1);
   use('core',{uP:Pm,uMV:MVb,uNM:NM,uPulse:R.corePulse,uPh:R.ph,uAmt:R.coreAmt,uC2:c2,uC3:c3});
   attr(B.sphere,0,3); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.sphereIdx); gl.drawElements(gl.TRIANGLES,B.sphereN,gl.UNSIGNED_SHORT,0);
@@ -11582,7 +11657,7 @@ const GLR=(function(){
   if(disc<=0) return {inside:false,dist:Math.sqrt(Math.max(0,cc))/R};
   const t=-b-Math.sqrt(disc), h=[oc[0]+d[0]*t,oc[1]+d[1]*t,oc[2]+d[2]*t], hl=Math.hypot(h[0],h[1],h[2]); h[0]/=hl;h[1]/=hl;h[2]/=hl;
   const n=M4.nm(last.body); /* столбцы = оси тела в мире; локальные координаты = проекции на оси */
-  return {inside:true,dist:0,dir:[h[0]*n[0]+h[1]*n[1]+h[2]*n[2], h[0]*n[3]+h[1]*n[4]+h[2]*n[5], h[0]*n[6]+h[1]*n[7]+h[2]*n[8]]};
+  return {inside:true,dist:0,rad:Math.min(1,Math.hypot(h[0],h[1])),dir:[h[0]*n[0]+h[1]*n[1]+h[2]*n[2], h[0]*n[3]+h[1]*n[4]+h[2]*n[5], h[0]*n[6]+h[1]*n[7]+h[2]*n[8]]};
  }
  return {init,resize,draw,setArcs,hit,ok:()=>ok,CAMZ,FOV,get NP(){return B.NP;}};
 })();
@@ -12110,7 +12185,8 @@ const Sing=(()=>{
 
 /* ───────── ПАМЯТЬ И СВЯЗЬ С ПРИЛОЖЕНИЕМ ───────── */
 const DEF={name:'Ядро',aff:.3,seen:0,mood:'curious',traits:{sass:.5,warmth:.7,humor:.7},genre:'lofi',mvol:.7,mauto:true,speak:false,drone:false,
- prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0};
+ prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0,
+ energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
 let fallbackState=null;
 const appState=()=>{ try{ if(typeof state!=='undefined'&&state) return state; }catch(e){} return fallbackState||(fallbackState={}); };
 function C(){
@@ -12141,18 +12217,19 @@ const lvCur={fil:.15,bris:.45,part:.2,win:0,irid:.15,gal:0,cage:0,rings:0};
 let c1=MB.curious.c[0].slice(), c2=MB.curious.c[1].slice(), c3=MB.curious.c[2].slice();
 let t1=c1.slice(), t2=c2.slice(), t3=c3.slice();
 let kick=0,spikeBoost=0,breath=0,ph=0,pph=0,lastArc=0,touchAmt=0,galFlash=0,flash=0,dissolve=0,burst=0,musLvl=0,musKick=0,shake=0,sway=0,T=0;
-const auto={look:0,x:0,y:0}, ptr={nx:0,ny:0,vx:0,vy:0,down:false,inside:false,has:false,speed:0,dir:[0,0,1],touchId:0};
+const auto={look:0,x:0,y:0}, ptr={nx:0,ny:0,vx:0,vy:0,down:false,inside:false,has:false,speed:0,dir:[0,0,1],touchId:0,rad:1};
 const mood=()=>MB[S.mood], stage=()=>STAGES[S.stage];
 const orbitRot=[0,1,2].map(i=>({rx:i*1.1+.7,ry:i*.7,rz:i*.5,sp:[.35+i*.22,.2+i*.15,.1]}));
 const waves=[]; for(let i=0;i<8;i++) waves.push({on:false,age:0,life:1.6,amp:1,sp:3,rx:0,ry:0,rz:0});
 const ARC_MAX=7,SEG=14,arcBuf=new Float32Array(ARC_MAX*SEG*6); let cageX=.2,cageY=.5,galRot=.4,bodyRY=.6,starRot=0,rigRX=0,rigRY=0,rigX=0,rigY=0;
 
 function emit(){ S.listeners.forEach(f=>{ try{ f(getState()); }catch(e){} }); }
-function getState(){ return {mood:S.mood,stage:S.stage+1,stageName:stage().n,level:S.level,name:C().name,music:Mus.genre,affection:C().aff}; }
+function getState(){ return {mood:S.mood,stage:S.stage+1,stageName:stage().n,level:S.level,name:C().name,music:Mus.genre,affection:C().aff,energy:+C().energy.toFixed(2),energyState:enState().name,path:(path()||{}).n||null}; }
 
 function applyColors(){
  const m=mood(),L=stage(),lc=hex2rgb(L.col);
  t1=m.c[0].slice(); t2=mixc(m.c[1],lc,.22+.08*S.stage/6); t3=mixc(m.c[2],lc,.15);
+ const pth=path(); if(pth){ const pc=hex2rgb(pth.col); t2=mixc(t2,pc,.14); t3=mixc(t3,pc,.08); }
  if(S.mood==='transform') t3=[1,1,1];
  UI.colors(rgb2hex(t2),rgb2hex(t3),t2);
 }
@@ -12218,9 +12295,10 @@ function react(type){
  if(type==='xp'){
   S.xpBurst=S.xpBurst.filter(t=>now-t<25000); S.xpBurst.push(now); C0.aff=clamp(C0.aff+.01,0,1);
   const n=S.xpBurst.length;
-  if(n>=4) setMood('ecstasy',{hold:8,say:true,text:pick(['Это серия! Ещё ещё!','Четвёртая подряд! Я вне себя!']),voice:true});
-  else if(n>=2) setMood('joy',{hold:8,say:true,text:pick(SAY.xp),voice:true});
-  else { setMood(Math.random()<.35?'laugh':'joy',{hold:6,say:true,text:pick(SAY.xp),voice:true}); }
+  /* слова скажет actionDone: реплика привязана к фактам (рекорд, серия, масштаб) */
+  if(n>=4) setMood('ecstasy',{hold:8,quiet:true,voice:true});
+  else if(n>=2) setMood('joy',{hold:8,quiet:true,voice:true});
+  else { setMood(Math.random()<.35?'laugh':'joy',{hold:6,quiet:true,voice:true}); }
   spawnWave(.7);
  }else if(type==='levelup'){ /* стадия обновится опросом; сразу — радость */
   if(!S.tr) setMood('pride',{hold:10,say:true,text:'Новый уровень! Я это почувствовало.',voice:false}); if(C0.prideSfx){ Aud.play('fanfare',stage()); S.fanT=performance.now(); } flash=Math.max(flash,.8); spawnWave(1.2); setTimeout(()=>spawnWave(.9),180);
@@ -12233,15 +12311,17 @@ function react(type){
  }else if(type==='timer'){ setMood('curious',{hold:8,say:true,text:'Таймер. Время ушло.',voice:true}); }
  S.lastAct=now;
 }
-const snap={xp:null,done:null,streak:null};
+const snap={xp:null,done:null,streak:null,ids:null};
 function pollApp(){
  const xp=App.xp(), done=App.total()-App.open().length, st=App.streak();
  if(snap.xp!=null){
-  if(xp>snap.xp) S.lastAct=performance.now();
+  if(xp>snap.xp){ S.lastAct=performance.now(); const d=xp-snap.xp;
+   if(d<=500){ let kind='create'; try{ const nid=state.completedToday.filter(i=>!(snap.ids||[]).includes(i)); const q=nid.length&&state.quests.find(x=>x.id===nid[0]);
+     if(q) kind=(q.goal||q.goalId||q.goal_id)?'strategy':(KIND_BY_ATTR[q.attr]||'create'); }catch(e){} actionDone(d,kind); } }
   if(App.total()>0&&App.open().length===0&&done>snap.done&&!S.tr){ setMood('pride',{hold:12,say:true,text:pick(SAY.allDone),voice:true}); spawnWave(1.2); }
   if(st>snap.streak&&st>0&&(st%3===0||st%7===0)&&!S.tr) sayWith(pick(SAY.streak).replace('{n}',st));
  }
- snap.xp=xp; snap.done=done; snap.streak=st; syncVol(); syncLevel(false);
+ snap.xp=xp; snap.done=done; snap.streak=st; try{ snap.ids=state.completedToday.slice(); }catch(e){} syncVol(); syncLevel(false);
 }
 function wrapSound(){
  const prev=window.playSound; if(typeof prev!=='function'||prev.__core) return;
@@ -12280,7 +12360,7 @@ function autonomy(now){
  if(S.tr||!C().auto) return; const idle=(now-S.lastAct)/1000, c=C();
  const musicLock=Mus.playing&&c.mauto;
  if(now>S.moodUntil&&!Sing.active&&!musicLock){
-  let n=pickNext(); if(idle>40&&Math.random()<.6) n='sleep'; if(idle>25&&S.mood!=='sleep'&&Math.random()<.4) n=pick(['sad','calm','tender']);
+  let n=pickNext(); if(idle>40&&Math.random()<.6) n='sleep'; if(idle>25&&S.mood!=='sleep'&&Math.random()<.4) n=pick(['curious','calm','tender']);
   setMood(n,{voice:Math.random()<.3&&idle<90});
  } else if(now>S.moodUntil&&musicLock){ S.moodUntil=now+30000; }
  if(now>S.nextAct){
@@ -12289,8 +12369,8 @@ function autonomy(now){
   else { kick=.8; flash=.5; rebuildArcs(.5); }
  }
  /* болтовня по собственной инициативе */
- if(c.chat>0&&now>S.nextTalk&&!Sing.active&&idle<600&&!document.hidden&&S.mood!=='sleep'){
-  S.nextTalk=now+rnd(70000,160000)/c.chat;
+ if(initK()>0&&now>S.nextTalk&&!Sing.active&&!LF.busy&&idle<600&&!document.hidden&&S.mood!=='sleep'){
+  S.nextTalk=now+rnd(70000,160000)/initK();
   if(Math.random()<.22*(.5+c.traits.humor)) tellJoke(); else sayWith(contextLine());
  }
 }
@@ -12311,7 +12391,7 @@ function sing(key){
  const r=Sing.perform(k,{vol:Mus.playing?.8:1}); if(r) sayWith('♪ '+r.name,{silent:true}); return r;
 }
 function unmute(){ try{ if(!state.sfx.on){ const b=document.getElementById('sndBtn'); if(b) b.click(); else state.sfx.on=true; } syncVol(); }catch(e){} }
-function syncVol(){ Aud.setVolume(App.sfxVol(),!App.sfxOn()); }
+function syncVol(){ Aud.setVolume(App.sfxVol()*clamp(C().vol,0,1.5),!App.sfxOn()); }
 function playMusic(g){
  if(!App.sfxOn()) unmute(); const c=C(); g=g||c.genre; if(!GENRES.some(x=>x.k===g)) g='lofi';
  syncVol(); if(!Mus.start(g)) return false; Mus.setVol(c.mvol); c.genre=g; saveSoon();
@@ -12331,7 +12411,7 @@ function onPointer(e,canvas,kind){
  const r=canvas.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*2-1, y=-((e.clientY-r.top)/r.height*2-1);
  if(kind==='move'&&ptr.has){ ptr.vx=x-ptr.nx; ptr.vy=y-ptr.ny; } ptr.nx=x; ptr.ny=y; ptr.has=true; S.lastAct=performance.now();
 }
-function probe(){ const h=GLR.hit(ptr.nx,ptr.ny); ptr.inside=!!(h&&h.inside); if(ptr.inside) ptr.dir=h.dir; return h; }
+function probe(){ const h=GLR.hit(ptr.nx,ptr.ny); ptr.inside=!!(h&&h.inside); if(ptr.inside){ ptr.dir=h.dir; ptr.rad=h.rad; } return h; }
 function poke(){
  const now=performance.now(); S.pokes=S.pokes.filter(t=>now-t<3200); S.pokes.push(now);
  kick=1; spikeBoost=Math.min(1,spikeBoost+.35); flash=Math.max(flash,.35); spawnWave(.6); Aud.play('thump',stage()); S.strokeT=0;
@@ -12361,12 +12441,12 @@ function frame(now){
   trn.t+=dt; const k=trn.t/trn.dur, mid=.47;
   dissolve=k<mid?Math.pow(k/mid,1.4):1-Math.pow((k-mid)/(1-mid),1.2); burst=1.8*Math.sin(Math.PI*clamp(k,0,1));
   flash=Math.max(flash,Math.exp(-Math.pow((k-mid)*7,2))*.9);
-  if(!trn.done&&k>=mid){ trn.done=true; S.stage=trn.to; C().stage=trn.to; applyColors(); Aud.tune(MB.transform.a,stage(),true); UI.level(); emit(); saveSoon();
+  if(!trn.done&&k>=mid){ trn.done=true; S.stage=trn.to; if(trn.to===STAGES.length-1) setTimeout(()=>unlock('summit'),3600); C().stage=trn.to; applyColors(); Aud.tune(MB.transform.a,stage(),true); UI.level(); emit(); saveSoon();
    spawnWave(1.2); setTimeout(()=>spawnWave(.9),150); setTimeout(()=>spawnWave(.7),320); }
   if(k>=1){ S.tr=null; dissolve=0; burst=0; setMood(trn.up?'pride':'joy',{hold:12,voice:false,quiet:!trn.up,force:true});
    if(trn.up) sayWith('Стадия «'+stage().n+'». '+stage().note); }
  }
- autonomy(now);
+ autonomy(now); tickLife(dt,now);
  const f=1-Math.exp(-(S.tr?5:2.4)*dt); for(const k of KEYS) cur[k]+=(tgt[k]-cur[k])*f;
  const lf=1-Math.exp(-1.8*dt); for(const k of KEYS_LV) lvCur[k]+=((L[k]||0)-lvCur[k])*lf;
  const cf=1-Math.exp(-3*dt); for(let i=0;i<3;i++){ c1[i]+=(t1[i]-c1[i])*cf; c2[i]+=(t2[i]-c2[i])*cf; c3[i]+=(t3[i]-c3[i])*cf; }
@@ -12411,7 +12491,7 @@ function frame(now){
  const flk=cur.flick>.02?(Math.sin(T*43)*Math.sin(T*97)>.55?1-cur.flick*.85:1):1;
  const spike=(cur.spike+spikeBoost*.18+(S.mood==='fear'?.04:0))*lvCur.bris;
  orbitRot.forEach((o,i)=>{ o.rx+=dt*o.sp[0]*(1+cur.rot); o.ry+=dt*o.sp[1]; o.rz+=dt*o.sp[2];
-  const q=RR.orbits[i]; q.rx=o.rx;q.ry=o.ry;q.rz=o.rz;q.r=1.58+i*.26;q.op=clamp(lvCur.rings-i,0,1)*(.34+cur.ring*.3)*(1-dissolve); });
+  const q=RR.orbits[i]; q.rx=o.rx;q.ry=o.ry;q.rz=o.rz;q.r=1.58+i*.26;q.op=clamp(lvCur.rings+clamp((LF.eV-.7)*3.3,0,1)-i,0,1)*(.34+cur.ring*.3)*(1-dissolve); });
  RR.waves.length=0;
  for(const w of waves){ if(!w.on) continue; w.age+=dt; const k=w.age/w.life; if(k>=1){ w.on=false; continue; }
   RR.waves.push({rx:w.rx,ry:w.ry,rz:w.rz,s:.9+k*w.sp*(1.5-.5*k)*scT,op:Math.pow(1-k,2)*.85*w.amp}); }
@@ -12420,17 +12500,309 @@ function frame(now){
  if(arcK>.04&&T-lastArc>.07-arcK*.03){ lastArc=T; rebuildArcs(arcK,ptr.inside?ptr.dir:null); RR.arcOp=.5+Math.random()*.5; }
  else if(arcK<=.04&&T-lastArc>.12){ GLR.setArcs(arcBuf,0); }
  const bigK=(S.mode==='mini'?1.5:1.28)*(1-.07*lvCur.rings);
- Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6),freq:cur.freq,spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit,pulse:pulseK,
-  energy:cur.en*cur.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5),fres:cur.fres,fil:lvCur.fil*(cur.fil+.3)*1.1,irid:clamp(cur.irid*(.4+lvCur.irid*.8),0,1),
+ Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6),freq:cur.freq,spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit+LF.overload*.008,pulse:pulseK,
+  energy:cur.en*cur.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5)*(.72+.55*LF.eV)*(1+LF.overload*.2*Math.sin(T*38)),fres:cur.fres,fil:lvCur.fil*(cur.fil+.3)*1.1,irid:clamp(cur.irid*(.4+lvCur.irid*.8),0,1),
   dissolve,win:lvCur.win,flash:flash*.6,tip:clamp(spike*4.5,0,1.2),c1,c2,c3,
   rigX:rigX*bigK,rigY:rigY*bigK,rigRX,rigRY,rigS:bigK,bodyRY,bodyRX,bodyS:scT,
   corePulse:pulseK*(.98+.04*Math.sin(T*2)),coreAmt:cur.glow*(.55+.45*cur.en)*(1+flash),pph,pw:cur.pw,pshell:cur.pshell+kick*.08,burst,kick:kk,
   partAlpha:clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1)*(1-dissolve*.2),
   partCount:Math.floor(GLR.NP*clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1)),
   galPh:T*.35,galAlpha:clamp(lvCur.gal*.85+galFlash*.9,0,1)*(1-dissolve*.7),galRot,
-  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
+  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow)),torPh:LF.torPh,torPp:LF.torPp,torR:.5,torTwist:3,torRx:.35+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,
+  cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
  GLR.draw(RR);
- hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike); }
+ hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike,LF.eV,enState().name); }
+}
+
+/* ───────── ЖИВАЯ СИСТЕМА: энергия, пути, память, секреты, жесты, диалог ───────── */
+const EN_FLOOR=.2;   /* энергия никогда не падает ниже этого порога: за паузу не наказываем */
+const LF={eV:.45,torPh:0,torPp:0,torBoost:0,torDir:1,torDirT1:1,overload:0,recover:0,burstXP:0,maxF:false,info:{},unlNow:false,
+ innerN:0,lastTap:0,lastShake:0,lastAcc:null,motionAsked:false,hold:{on:false,t:0,fired:false,sec:false},busy:false,asking:false,resetArm:0};
+const PATHS=[
+ {k:'create',n:'Созидатель',col:'#ff9a3c'},{k:'explore',n:'Исследователь',col:'#3cc8ff'},
+ {k:'strategy',n:'Стратег',col:'#8f7bff'},{k:'idea',n:'Творец',col:'#ff4fd8'},{k:'change',n:'Преобразователь',col:'#3cff9a'}];
+/* атрибуты миссий приложения → пути */
+const KIND_BY_ATTR={STR:'change',INT:'explore',CHA:'idea',PRO:'create'};
+const SECRETS={
+ night:{n:'Ночной хранитель',l:'Ночью даже тишина звучит иначе. Вы тоже не спите?'},
+ return3:{n:'Возвращение',l:'Система вас помнит, сколько бы ни прошло времени.'},
+ series:{n:'Серия',l:'Пять действий за день. Таких дней немного.'},
+ resonance:{n:'Резонанс',l:'Вы нашли частоту, на которой мы звучим одинаково.'},
+ inner:{n:'Внутренний свет',l:'Вы заглянули внутрь. Там не пусто.'},
+ mission:{n:'Союзник',l:'Вдвоём получается быстрее. Запоминаю.'},
+ record:{n:'Рекорд',l:'Новый личный рекорд. Дата сохранена.'},
+ ambition:{n:'Масштаб',l:'Большие цели начинаются с честного первого шага.'},
+ shake:{n:'Встряска',l:'Вы встряхнули реальность. Она не обиделась.'},
+ summit:{n:'Вершина',l:'Абсолют. Дальше только новые горизонты.'}};
+const POOL={
+ first:['Первое действие дня есть. Начало всегда самое тяжёлое, и оно позади.','Сегодня вы не стали откладывать. Кажется, мы начинаем понимать друг друга.'],
+ many:['Уже {n} за сегодня. Темп набран.','{n} действий за день. Конфигурация реальности заметно меняется.'],
+ task:['Вот это уже интересно. Вы не просто собирались, а сделали.','Мне нравится, когда наши планы обретают форму.','Отмечено. Шаг небольшой, но вектор верный.'],
+ big:['Вы только что изменили конфигурацию нашей реальности. Посмотрите, что мы построили.','Это не мелочь. Фиксирую: сегодня сдвинулось что-то большое.'],
+ record:['Личный рекорд: {n} за день, прежний был {p}. Запоминаю дату.'],
+ streak:['{n} дней подряд. Без шума, но очень убедительно.'],
+ path:['Формируется путь «{p}»: именно он чаще всего в ваших действиях.'],
+ ret0:['Вы вернулись. Продолжим с того места, где остановились.','Привет. Я здесь, всё на месте.'],
+ ret1:['Давно не виделись. Сцену устраивать не стану: рада, что вы здесь.','С возвращением. Начнём с чего-нибудь небольшого?'],
+ ret2:['{d} дн. тишины. Ничего не потеряно: я помню всё и никуда не делась.','Возвращение отмечено. Начнём с малого, без счёта обид.'],
+ first_ever:['Первое пробуждение. Давайте знакомиться: чем больше вы действуете, тем яснее я становлюсь.'],
+ idle:['Может, начнём с одного маленького шага?','Тихо тут. Подкинуть небольшое дело минут на пять?','Необязательно сегодня покорять вселенную. Иногда достаточно сдвинуть одну маленькую планету.'],
+ goal:['О, это мне нравится. Масштаб достойный. Давайте разложим идею на шаги.'],
+ struggle:['Мы не потеряли направление. Просто сейчас сложный участок маршрута.','Достаточно сдвинуть одну маленькую планету. Остальное подтянется.'],
+ overload:['Энергии слишком много, она бьёт через край. Дайте минуту, стабилизируюсь.'],
+ recov:['Стабилизируюсь. Всё хорошо, продолжаем в спокойном темпе.'],
+ mission:['Миссия принята: закрыть одну задачу. Сделаем вместе.','Совместная миссия: один небольшой результат. Без спешки.','Цель на сейчас: первый шаг. Он решает больше, чем кажется.'],
+ missionDone:['Миссия выполнена. Вместе получается убедительнее.'],
+ burst:['Всплеск! Вот так выглядит чистая энергия.','Хлопок в центре. Всё внутри подпрыгнуло.'],
+ hold:['Удержание принято. Втягиваю энергию в центр.','Вихрь запущен. Не отпускайте, смотрите на тор.'],
+ shake:['Ого, тряска! Я не против, но предупреждайте.','Всё перемешалось. Собираюсь обратно.']};
+const WD=['в воскресенье','в понедельник','во вторник','в среду','в четверг','в пятницу','в субботу'];
+const dk=ms=>{const x=new Date(ms);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate();};
+const fmt=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o&&o[k]!=null?o[k]:'');
+const KI=PATHS.map(p=>p.k);
+/* история хранится компактно: [время, xp, индекс пути] */
+const H=()=>C().hist;
+
+function path(){ const c=C(); let tot=0,b=null,m=0; PATHS.forEach(p=>{const v=c.kinds[p.k]||0; tot+=v; if(v>m){m=v;b=p;}}); return tot>=60?b:null; }
+function enState(){
+ const c=C();
+ if(S.tr) return {k:'transform',name:'Трансформация'};
+ if(LF.overload>.6) return {k:'overload',name:'Перегрузка'};
+ if(LF.recover>.05||LF.overload>0) return {k:'recover',name:'Восстановление'};
+ if(S.mood==='sleep') return {k:'sleep',name:'Сон'};
+ if(c.energy<.3) return {k:'calm',name:'Спокойствие'};
+ if(c.energy<.5) return {k:'wake',name:'Пробуждение'};
+ if(c.energy<.8) return {k:'up',name:'Воодушевление'};
+ return {k:'max',name:'Максимальная энергия'};
+}
+/* реальное действие: энергия, история, серия, путь */
+function registerAction(n,kind){
+ const c=C(), now=Date.now(), today=dk(now), i=LF.info={};
+ if(!KI.includes(kind)) kind='create';
+ c.kinds[kind]=(c.kinds[kind]||0)+n;
+ c.hist.push([now,n,KI.indexOf(kind)]); if(c.hist.length>400) c.hist.splice(0,c.hist.length-400);
+ const cnt=c.hist.filter(h=>dk(h[0])===today).length;
+ i.today=cnt; i.first=cnt===1;
+ if(c.lastDay!==today){ c.streak=(c.lastDay===dk(now-864e5))?c.streak+1:1; c.lastDay=today; i.streakNew=true; }
+ if(cnt>c.record){ i.record=c.record>=2; i.prevRecord=c.record; c.record=cnt; }
+ if(i.record) unlock('record');
+ if(cnt>=5) unlock('series');
+ c.energy=clamp(c.energy+n/600*(LF.overload>.6?.5:1),EN_FLOOR,1);
+ LF.burstXP+=n; if(LF.burstXP>300&&LF.overload<=.6){ LF.overload=1; sayWith(pick(POOL.overload)); LF.unlNow=true; }
+ LF.torBoost=Math.min(3,LF.torBoost+.8);
+ const pb=path(); i.pathNew=!!pb&&pb.k!==c.pathK; if(pb) c.pathK=pb.k;
+ if(c.mission){ c.mission=0; c.missions++; i.mission=true; unlock('mission'); }
+ applyColors(); saveSoon(); UI.refresh();
+}
+/* реплики привязаны к фактам: рекорд, серия, масштаб */
+function ctxAction(n){
+ const i=LF.info||{}, p=path(), c=C();
+ if(i.mission) return pick(POOL.missionDone);
+ if(i.record) return fmt(pick(POOL.record),{n:i.today,p:i.prevRecord});
+ if(i.streakNew&&c.streak>=3) return fmt(pick(POOL.streak),{n:c.streak});
+ if(i.pathNew&&p) return fmt(pick(POOL.path),{p:p.n});
+ if(LF.overload>.6) return pick(POOL.overload);
+ if(n>=100) return pick(POOL.big);
+ if(i.first) return pick(POOL.first);
+ if(i.today>=3) return fmt(pick(POOL.many),{n:i.today});
+ return pick(POOL.task);
+}
+/* вызывается из опроса приложения: пользователь сделал дело на n XP */
+function actionDone(n,kind){
+ LF.unlNow=false; registerAction(n,kind);
+ const u=LF.unlNow; LF.unlNow=false;
+ if(!S.tr){ setMood(n>=100?'ecstasy':'joy',{hold:7,voice:false,quiet:true}); if(!u) sayWith(ctxAction(n)); }
+}
+/* секреты: нельзя получить кнопкой */
+function unlock(k){
+ const c=C(); if(!SECRETS[k]||c.unlocked.includes(k)) return;
+ c.unlocked.push(k); LF.unlNow=true; saveSoon();
+ galFlash=1; flash=Math.max(flash,.8); LF.torBoost=Math.min(3,LF.torBoost+1.5);
+ [0,1,2].forEach(i=>setTimeout(()=>spawnWave(1),i*160));
+ Aud.play('fanfare',stage()); S.fanT=performance.now();
+ sayWith('Открыто: «'+SECRETS[k].n+'». '+SECRETS[k].l); UI.refresh();
+}
+/* наблюдатель: только реальные данные, без выдуманных прогнозов */
+function stats(){
+ const c=C(), Hh=c.hist, now=Date.now(), byDay={}, wd=[0,0,0,0,0,0,0], wdSeen=[{},{},{},{},{},{},{}];
+ Hh.forEach(h=>{const k=dk(h[0]); byDay[k]=1; const w=new Date(h[0]).getDay(); wd[w]+=h[1]; wdSeen[w][k]=1;});
+ const days=Object.keys(byDay).length; let bestWd=null,bv=0;
+ if(days>=5) wd.forEach((v,w)=>{const a=v/Math.max(1,Object.keys(wdSeen[w]).length); if(a>bv){bv=a;bestWd=w;}});
+ const today=Hh.filter(h=>dk(h[0])===dk(now)).length, last=Hh.length?Hh[Hh.length-1][0]:0, lastAgo=last?Math.floor((now-last)/864e5):0;
+ let top=null,tm=0; PATHS.forEach(p=>{const v=c.kinds[p.k]||0; if(v>tm){tm=v;top=p;}});
+ const first=Hh.length?Hh[0][0]:now, span=Math.floor((now-first)/864e5)+1, win=Math.min(14,span), cut=now-win*864e5;
+ const x=Hh.filter(h=>h[0]>=cut).reduce((s,h)=>s+h[1],0), rate=span>=3?Math.round(x/win):0;
+ const nx=STAGES[S.stage+1]; let forecast=0; if(nx&&rate>0){ const need=(nx.at-1)*500-App.xp(); forecast=need<=0?0:Math.max(1,Math.ceil(need/rate)); }
+ return {total:Hh.length,today,top,lastAgo,bestWd,rate,forecast,nextName:nx?nx.n:'',age:Math.floor((now-c.born)/864e5)+1};
+}
+function observations(st){
+ const o=[];
+ if(st.total<3) o.push('Данных пока мало: наблюдения появятся после нескольких действий.');
+ else{
+  if(st.bestWd!=null) o.push('Чаще всего результат приходит '+WD[st.bestWd]+'.');
+  if(st.top) o.push('Больше всего действий пути «'+st.top.n+'».');
+  if(st.lastAgo>=3) o.push('Последнее действие было '+st.lastAgo+' дн. назад. Похоже на застой: хватит одного маленького шага.');
+  if(st.forecast) o.push('При текущем темпе (~'+st.rate+' XP в день) стадия «'+st.nextName+'» примерно через '+st.forecast+' дн.');
+  else if(st.nextName) o.push('Для честного прогноза нужно больше дней данных.');
+ }
+ return o;
+}
+/* советник и миссия */
+function advise(){
+ const st=stats(), c=C(); let tx,less=null;
+ if(st.total>=3){ let m=1e9; PATHS.forEach(p=>{const v=c.kinds[p.k]||0; if(v<m){m=v;less=p;}}); }
+ if(LF.overload>.6) tx='Лучшее действие сейчас: пауза на минуту. Энергию я стабилизирую, потом продолжим.';
+ else if(!st.total) tx=pick(['Начните с самого малого: одно действие на пять минут. Я отмечу.','Возьмите дело, которое давно откладывали, и сделайте только его первый шаг.']);
+ else if(st.today===0) tx=(st.lastAgo>=2?'Последнее действие было '+st.lastAgo+' дн. назад. ':'Сегодня пока тихо. ')+'Один маленький шаг на пять минут вернёт ритм.';
+ else if(st.bestWd===new Date().getDay()) tx='По моим наблюдениям, сегодня ваш сильный день недели. Самое время взяться за что-то сложное.';
+ else if(less) tx='Давно не было действий пути «'+less.n+'». Может, небольшой шаг оттуда?';
+ else tx='Темп хороший. Выберите следующую задачу заранее, пока энергия высока.';
+ const o=App.open(); if(o.length&&st.today>=0&&!LF.overload) tx+=' Например: «'+String(o[0].name).slice(0,40)+'».';
+ S.lastAct=performance.now(); sayWith(tx,{long:true}); Aud.play('chirp',stage());
+}
+function startMission(){
+ const c=C(); c.mission=Date.now(); S.lastAct=performance.now(); saveSoon();
+ const o=App.open(); sayWith(pick(POOL.mission)+(o.length?' Кандидат: «'+String(o[0].name).slice(0,40)+'».':''),{long:true});
+ setMood('curious',{hold:12,voice:true,quiet:true}); UI.refresh();
+}
+/* внешние события приложения */
+function lifeEvent(name,d){
+ const kind=d&&d.kind;
+ if(name==='task') addXP(40,kind);
+ else if(name==='big'||name==='projectDone') addXP(120,kind);
+ else if(name==='habit') addXP(15,kind);
+ else if(name==='goal'){ C().goals++; setMood('pride',{hold:10,voice:true,quiet:true}); sayWith(pick(POOL.goal)); unlock('ambition'); saveSoon(); }
+ else if(name==='struggle'){ setMood('tender',{hold:16,voice:true,quiet:true}); sayWith(pick(POOL.struggle)); }
+}
+/* addXP влияет только на энергию, путь и память компаньона, XP приложения не трогает */
+function addXP(n,kind){ n=+n||0; if(n<=0) return; actionDone(n,kind); }
+function setInit(k){ if(!['quiet','rare','normal'].includes(k)) return; C().init=k; saveSoon(); UI.syncControls(); }
+const initK=()=>({quiet:0,rare:.55,normal:1.4}[C().init]||0);
+function resetMemory(){
+ const c=C(); c.energy=.45; c.kinds={create:0,explore:0,strategy:0,idea:0,change:0}; c.hist=[]; c.streak=0; c.lastDay=''; c.record=0;
+ c.unlocked=[]; c.missions=0; c.goals=0; c.mission=0; c.born=Date.now(); c.pathK=''; LF.overload=0; LF.recover=0; LF.burstXP=0; LF.eV=.45;
+ applyColors(); saveSoon(); UI.refresh(); sayWith('Память очищена. Знакомимся заново.');
+}
+/* жесты */
+function doubleTap(){
+ kick=1.4; flash=.9; LF.torBoost=Math.min(3,LF.torBoost+1.6); galFlash=Math.max(galFlash,.8);
+ [0,1,2].forEach(i=>setTimeout(()=>spawnWave(.9),i*110)); rebuildArcs(1,ptr.dir); Aud.play('trill',stage()); sayWith(pick(POOL.burst),{silent:S.mode==='mini'&&false});
+}
+function longPress(){
+ LF.torBoost=3; galFlash=1; flash=.7; kick=1; [0,1,2,3].forEach(i=>setTimeout(()=>spawnWave(.8),i*140)); rebuildArcs(1,ptr.dir); Aud.play('greet',stage()); sayWith(pick(POOL.hold));
+}
+function innerTouch(){
+ LF.torBoost=Math.min(3,LF.torBoost+.9); galFlash=Math.max(galFlash,.9); flash=Math.max(flash,.4); kick=Math.max(kick,.5);
+ const st=stage(), c=['В центре тор: энергия идёт по кругу, проходит через ось и возвращается.'];
+ if(st.gal) c.push('Глубже тора живёт галактика. Ближе к центру она вращается быстрее.');
+ if(st.rings) c.push('Орбиты вокруг: пройденный путь. Каждая отмечает этап.');
+ c.push('Здесь всё, что вы вложили: частица за частицей.');
+ sayWith(pick(c)); if(++LF.innerN===3) unlock('inner');
+}
+function shakeEv(){
+ S.lastAct=performance.now(); kick=1.3; spikeBoost=.8; flash=.8; LF.torBoost=Math.min(3,LF.torBoost+2); spawnWave(1); rebuildArcs(.9);
+ Aud.play('chirp',stage()); sayWith(pick(POOL.shake)); unlock('shake'); if(S.mood==='sleep') setMood('curious',{hold:8,voice:false,fast:true});
+}
+function listenMotion(){
+ window.addEventListener('devicemotion',e=>{
+  const a=e.accelerationIncludingGravity; if(!a) return; const m=Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);
+  if(LF.lastAcc!=null&&Math.abs(m-LF.lastAcc)>28&&performance.now()-LF.lastShake>1800){ LF.lastShake=performance.now(); shakeEv(); } LF.lastAcc=m; });
+}
+function motionPerm(){
+ if(LF.motionAsked) return; LF.motionAsked=true;
+ try{
+  if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){ DeviceMotionEvent.requestPermission().then(r=>{ if(r==='granted') listenMotion(); }).catch(()=>{}); }
+  else if(window.DeviceMotionEvent) listenMotion();
+ }catch(e){}
+}
+function onDown(){
+ const now=performance.now();
+ if(ptr.inside){
+  LF.hold.on=true; LF.hold.t=0; LF.hold.fired=false; LF.hold.sec=false;
+  if(now-LF.lastTap<330){ LF.lastTap=0; doubleTap(); return 'dbl'; }
+  LF.lastTap=now;
+  if(ptr.rad<.24){ innerTouch(); return 'inner'; }
+ }
+ return '';
+}
+/* внутренний тик: энергия без наказаний, перегрузка, жесты над тором */
+function tickLife(dt,now){
+ const c=C(), idle=(now-S.lastAct)/1000;
+ LF.busy=idle<12||!!window.__rsBusy;
+ LF.burstXP=Math.max(0,LF.burstXP-dt*5);
+ if(LF.overload>0){ const was=LF.overload; LF.overload=Math.max(0,LF.overload-dt*.015); if(was>.6&&LF.overload<=.6){ LF.recover=1; sayWith(pick(POOL.recov)); } }
+ if(LF.recover>0) LF.recover=Math.max(0,LF.recover-dt*.04);
+ if(idle>180&&!S.tr) c.energy=Math.max(EN_FLOOR,c.energy-dt*.0004);
+ LF.eV+=(Math.max(EN_FLOOR,c.energy)-LF.eV)*(1-Math.exp(-1.5*dt));
+ if(LF.eV>.92&&!LF.maxF){ LF.maxF=true; Aud.play('trill',stage()); sayWith('Полная активация. Всё внутри синхронно.'); } else if(LF.eV<.75) LF.maxF=false;
+ if(LF.eV>.65&&!S.tr&&T-(S.lastIn||0)>3.2/LF.eV){ S.lastIn=T; spawnWave(.3+LF.eV*.3,1.4); }
+ if(!ptr.down) LF.hold.on=false;
+ if(ptr.speed>.01) LF.hold.t=0;
+ if(LF.hold.on&&ptr.down&&ptr.inside&&ptr.speed<.004){
+  LF.hold.t+=dt;
+  if(LF.hold.t>.9&&!LF.hold.fired){ LF.hold.fired=true; longPress(); }
+  if(LF.hold.t>2.6&&ptr.rad<.5&&!LF.hold.sec){ LF.hold.sec=true; unlock('resonance'); }
+ }
+ /* перетаскивание над сферой меняет скорость и направление потоков тора */
+ if(ptr.down&&ptr.inside&&Math.abs(ptr.vx)>.004){ LF.torBoost=Math.min(3,LF.torBoost+Math.abs(ptr.vx)*dt*120); LF.torDirT=ptr.vx>0?1:-1; if(Math.random()<dt*6) spawnWave(.25,1.1); }
+ LF.torDir+=(LF.torDirT-LF.torDir)*(1-Math.exp(-4*dt));
+ if(!ptr.down) LF.torDirT+=(1-LF.torDirT)*(1-Math.exp(-.5*dt));
+ LF.torBoost*=Math.exp(-.7*dt);
+ const torSp=(.18+LF.eV*1.7)*(1+LF.torBoost)*(S.mood==='sleep'?.3:1)*(1+LF.overload*(.5+.5*Math.sin(T*9)));
+ LF.torPh+=dt*torSp*LF.torDir; LF.torPp+=dt*torSp*2.2;
+}
+
+/* ───────── ДИАЛОГ: команды локально, остальное — ИИ-компаньон приложения ───────── */
+const GEN_WORDS=[['эмбиент',/эмбиент|ambient|спокойн/],['focus',/фокус|работ|концентр/],['lofi',/лоу-?фай|lo-?fi|лофи/],['synth',/синт/],['techno',/техно/],['dub',/даб|dub/],['epic',/эпик|эпич|геро/],['cosmos',/космос|косми/]];
+const normQ=t=>String(t).toLowerCase().replace(/ё/g,'е').trim();
+function command(q){
+ const n=normQ(q);
+ if(/^(спой|спеть|пой)|спой( мне)? песн|песню/.test(n)){ sing(); return true; }
+ if(/пошути|шутк|анекдот|рассмеши/.test(n)){ if(!App.sfxOn()) unmute(); tellJoke(); return true; }
+ if(/^(засмей|посмей)|смейся/.test(n)){ if(!App.sfxOn()) unmute(); laughNow(); return true; }
+ if(/(выключи|останови|хватит|стоп).*(музык|играть)|^стоп$|^тише$/.test(n)){ stopMusic(); sayWith('Тишина.'); return true; }
+ if(/(включи|поставь|запусти|сыграй|музык)/.test(n)&&/музык|включи|поставь|запусти|сыграй/.test(n)){
+  let g=null; for(const [k,re] of GEN_WORDS) if(re.test(n)){ g=k; break; }
+  if(g==='эмбиент') g='ambient'; if(g||/музык/.test(n)){ playMusic(g||undefined); sayWith('Играю: '+(GENRES.find(x=>x.k===Mus.genre)||{n:''}).n+'.'); return true; }
+ }
+ if(/^(совет|что делать|что мне делать)/.test(n)){ advise(); return true; }
+ if(/^(миссия|дай миссию)/.test(n)){ startMission(); return true; }
+ return false;
+}
+function localAnswer(q){
+ const n=normQ(q), c=C(), st=stats(), o=App.open();
+ if(/привет|здравств|добрый|хай/.test(n)) return pick(SAY.greet);
+ if(/как дела|как ты|как себя/.test(n)) return 'Настроение: '+MB[S.mood].name.toLowerCase()+', энергия '+enState().name.toLowerCase()+' ('+Math.round(c.energy*100)+'%).';
+ if(/кто ты|что ты|как тебя/.test(n)) return 'Я '+c.name+', твой зверёк-компаньон. Расту вместе с твоим уровнем: сейчас стадия «'+stage().n+'».';
+ if(/серия|стрик|подряд/.test(n)) return c.streak?'Серия: '+c.streak+' дн. подряд по моим записям. В приложении стрик '+App.streak()+'.':'У меня серия пока не началась. Сделай одно дело, и я запишу.';
+ if(/рекорд/.test(n)) return c.record?'Рекорд за день: '+c.record+' действий.':'Рекорда пока нет. Первое дело его создаст.';
+ if(/уровень|стади|эволюц/.test(n)) return 'Уровень '+App.level()+', стадия «'+stage().n+'»'+(STAGES[S.stage+1]?'. Следующая, «'+STAGES[S.stage+1].n+'», на уровне '+STAGES[S.stage+1].at+'.':'. Это высшая стадия.');
+ if(/сегодня|xp|опыт/.test(n)) return 'Сегодня '+App.today()+' XP, действий: '+st.today+'.';
+ if(/осталось|миссии|задач|дел/.test(n)) return o.length?'Открыто миссий: '+o.length+'. Первая: «'+String(o[0].name).slice(0,50)+'».':(App.total()?'Все миссии на сегодня закрыты.':'Миссий пока нет.');
+ if(/путь/.test(n)){ const p=path(); return p?'Мой путь: «'+p.n+'». Он чаще всего в ваших действиях.':'Путь ещё формируется: нужно больше действий.'; }
+ if(/спасибо|молодец|умница/.test(n)){ setMood('tender',{hold:8,voice:true,quiet:true}); return 'Мне приятно. Правда.'; }
+ return 'Пока отвечаю про твою статистику и команды: спой, пошути, включи музыку, совет. Чтобы я отвечал на любые вопросы, добавь ключ ИИ в настройках чата (⚙️).';
+}
+function personaText(){
+ const c=C(), tr=c.traits, p=path(), st=stage();
+ return 'Тебя зовут «'+c.name+'». Ты не человек, а живая светящаяся сфера-зверёк на экране, стадия «'+st.n+'», настроение «'+MB[S.mood].name.toLowerCase()+'», энергия «'+enState().name.toLowerCase()+'» ('+Math.round(c.energy*100)+'%)'+(p?', путь «'+p.n+'»':'')+
+  '. Характер: дерзость '+Math.round(tr.sass*100)+'%, нежность '+Math.round(tr.warmth*100)+'%, юмор '+Math.round(tr.humor*100)+'%. Говори о себе в среднем роде, без вины и упрёков за паузы; в ответах опирайся на данные игрока.';
+}
+async function ask(q){
+ q=String(q||'').trim(); if(!q||LF.asking) return;
+ S.lastAct=performance.now(); UI.log('u',q);
+ if(command(q)){ return; }
+ const ai=window.rsAI;
+ if(!(ai&&ai.ready&&ai.ready())){ const a=localAnswer(q); UI.log('a',a); sayWith(a,{long:true}); return; }
+ LF.asking=true; UI.thinking(true); setMood('curious',{hold:25,voice:false,quiet:true});
+ try{
+  const a=await ai.ask(q,personaText()); UI.log('a',a); S.lastAct=performance.now();
+  setMood(/ха-?ха|😄|смешн|шут/i.test(a)?'laugh':pick(['joy','curious','playful','tender']),{hold:9,voice:false,quiet:true});
+  sayWith(a,{long:true}); Aud.play('chirp',stage());
+ }catch(e){
+  const m=e&&e.message==='nokey'?'Ключ ИИ не задан: открой ⚙️ в чате ИИ-компаньона.':'Не дозвалось до ИИ: '+(e&&e.message||'ошибка')+'.';
+  UI.log('a',m); sayWith(m,{silent:false}); setMood('anxious',{hold:6,voice:false,quiet:true});
+ }finally{ LF.asking=false; UI.thinking(false); }
 }
 
 /* ───────── ИНТЕРФЕЙС: мини-шар и панель компаньона ───────── */
@@ -12451,12 +12823,15 @@ const UI=(()=>{
     <button class="lc-btn" data-act="close" type="button" aria-label="Закрыть">Свернуть ✕</button></div>
    <div id="lcStage"></div>
    <div class="lc-moodrow"><div class="lc-mood" id="lcMoodName">Любопытство</div>
-    <div class="lc-meters" aria-hidden="true"><div class="lc-m">ЭНЕРГИЯ<i><b id="lcmEn"></b></i></div><div class="lc-m">НАПРЯЖЕНИЕ<i><b id="lcmTe"></b></i></div><div class="lc-m">ПРИВЯЗАННОСТЬ<i><b id="lcmAf"></b></i></div></div></div>
+    <div class="lc-meters" aria-hidden="true"><div class="lc-m"><span id="lcmEnL" class="lc-ml">ЭНЕРГИЯ</span><i><b id="lcmEn"></b></i></div><div class="lc-m">НАПРЯЖЕНИЕ<i><b id="lcmTe"></b></i></div><div class="lc-m">ПРИВЯЗАННОСТЬ<i><b id="lcmAf"></b></i></div></div></div>
    <div class="lc-line" id="lcLine" aria-live="polite"></div>
+   <div class="lc-ask"><div class="lc-log" id="lcLog" aria-live="polite" hidden></div>
+    <form class="lc-askrow" id="lcAskForm"><input type="text" id="lcAsk" maxlength="400" placeholder="Спроси меня о чём угодно…" autocomplete="off" aria-label="Вопрос компаньону"><button class="lc-btn main" type="submit" id="lcAskBtn">Спросить</button></form>
+    <div class="lc-row" style="margin-top:6px"><button class="lc-btn" data-act="advice" type="button">Совет</button><button class="lc-btn" data-act="mission" type="button" id="lcMissionBtn">Миссия</button></div></div>
    <div class="lc-tabs" role="tablist">
     <button class="lc-tab" role="tab" data-tab="music" type="button">Музыка</button><button class="lc-tab" role="tab" data-tab="voice" type="button">Голос</button>
     <button class="lc-tab" role="tab" data-tab="mood" type="button">Настроение</button><button class="lc-tab" role="tab" data-tab="evo" type="button">Эволюция</button>
-    <button class="lc-tab" role="tab" data-tab="char" type="button">Характер</button></div>
+    <button class="lc-tab" role="tab" data-tab="mem" type="button">Память</button><button class="lc-tab" role="tab" data-tab="char" type="button">Характер</button></div>
    <div class="lc-body">
     <section data-p="music"><div class="lc-grid" id="lcGenres">${GENRES.map(g=>`<button class="lc-gen" data-act="genre" data-k="${g.k}" aria-pressed="false" type="button" style="--gc:${g.col}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
      <div class="lc-row"><button class="lc-btn main" data-act="mplay" type="button" id="lcPlay">▶ Играть</button>
@@ -12471,10 +12846,15 @@ const UI=(()=>{
       <label><input type="checkbox" id="lcSpeak"> Читать реплики вслух голосом браузера</label>
       <label><input type="checkbox" id="lcPrideSfx"> Мой звук гордости вместо стандартного при уровне и достижении</label>
       <label><input type="checkbox" id="lcDrone"> Фоновое дыхание ядра под настроение</label>
-      <label>Болтливость <select id="lcChat"><option value="0">Молчу, пока не спросят</option><option value="1">Иногда</option><option value="2">Часто</option></select></label></div></section>
+      <label>Инициатива <select id="lcInit"><option value="quiet">Тишина: говорю, только если спросят</option><option value="rare">Редко</option><option value="normal">Чаще</option></select></label>
+      <label>Громкость звуков и голоса <input type="range" id="lcVol" min="0" max="100" aria-label="Громкость звуков и голоса компаньона"></label></div>
+     <p class="lc-note" style="margin-top:8px">Пока вы заняты, я молчу сам и не перебиваю.</p></section>
     <section data-p="mood"><div class="lc-chips" id="lcChips"></div><p class="lc-note" style="margin-top:12px">Настроение меняется само: от ваших миссий, прикосновений, времени суток и музыки. Здесь можно выбрать его вручную.</p></section>
     <section data-p="evo"><div class="lc-h">Стадия</div><div id="lcEvoNow"></div><div class="lc-xp"><i id="lcEvoBar"></i></div><div class="lc-note" id="lcEvoNext"></div>
-     <div class="lc-h">Все стадии. Нажми, чтобы посмотреть</div><div class="lc-st" id="lcStages"></div></section>
+     <div class="lc-h">Путь развития</div><div id="lcPaths"></div><div class="lc-h">Все стадии. Нажми, чтобы посмотреть</div><div class="lc-st" id="lcStages"></div></section>
+    <section data-p="mem"><div class="lc-kv" id="lcMemKv"></div><div class="lc-h">Наблюдения</div><div class="lc-note" id="lcMemObs" style="white-space:pre-line"></div>
+     <div class="lc-h">Секреты</div><div class="lc-chips" id="lcSecrets"></div>
+     <div class="lc-row"><button class="lc-btn" data-act="resetmem" type="button" id="lcResetMem">Сбросить память</button></div></section>
     <section data-p="char"><div class="lc-h">Имя</div><div class="lc-row" style="margin-top:0"><input type="text" id="lcNameIn" maxlength="18" aria-label="Имя компаньона"></div>
      <div class="lc-h">Характер, который складывается из общения</div><div id="lcTraits"></div>
      <p class="lc-note" id="lcCount" style="margin-top:12px"></p><div class="lc-row"><button class="lc-btn" data-act="resetchar" type="button">Сбросить характер</button></div></section>
@@ -12489,14 +12869,16 @@ const UI=(()=>{
   const st=q('#lcStages'); STAGES.forEach((s,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='lc-sb'; b.dataset.act='stage'; b.dataset.i=i; b.style.setProperty('--sc',s.col); b.setAttribute('aria-pressed','false'); b.innerHTML=`${i+1}. ${esc(s.n)}<small>с ур. ${s.at}</small>`; st.appendChild(b); });
   root.addEventListener('click',onClick);
   root.addEventListener('input',onInput);
+  root.addEventListener('change',onInput);
+  q('#lcAskForm').addEventListener('submit',ev=>{ ev.preventDefault(); const i=q('#lcAsk'),v=i.value; i.value=''; if(!App.sfxOn()) {} ask(v); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&panelOpen) close(); });
   setTab('music'); syncControls();
  }
  function syncControls(){
-  const c=C(); q('#lcMvol').value=Math.round(c.mvol*100); q('#lcMauto').checked=!!c.mauto; q('#lcSpeak').checked=!!c.speak; q('#lcPrideSfx').checked=!!c.prideSfx; q('#lcDrone').checked=!!c.drone; q('#lcChat').value=String(c.chat);
+  const c=C(); q('#lcMvol').value=Math.round(c.mvol*100); q('#lcMauto').checked=!!c.mauto; q('#lcSpeak').checked=!!c.speak; q('#lcPrideSfx').checked=!!c.prideSfx; q('#lcDrone').checked=!!c.drone; q('#lcInit').value=c.init; q('#lcVol').value=Math.round(clamp(c.vol,0,1)*100);
   q('#lcNameIn').value=c.name; q('#lcName').textContent=c.name;
  }
- function setTab(t){ tab=t; qa('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t))); qa('.lc-body>section').forEach(s=>s.classList.toggle('on',s.dataset.p===t)); if(t==='evo') evo(); if(t==='char') chr(); }
+ function setTab(t){ tab=t; qa('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t))); qa('.lc-body>section').forEach(s=>s.classList.toggle('on',s.dataset.p===t)); if(t==='evo') evo(); if(t==='char') chr(); if(t==='mem') mem(); }
  function onClick(e){
   const el=e.target.closest('[data-act],[data-tab]'); if(!el||!root.contains(el)) return; S.lastAct=performance.now();
   if(el.dataset.tab){ setTab(el.dataset.tab); return; }
@@ -12516,6 +12898,9 @@ const UI=(()=>{
   else if(a==='pulse'){ pulse(1); }
   else if(a==='mood'){ if(!App.sfxOn()) unmute(); setMood(k,{hold:28,voice:true,say:true,fast:true}); }
   else if(a==='stage'){ previewStage(+el.dataset.i); }
+  else if(a==='advice') advise();
+  else if(a==='mission') startMission();
+  else if(a==='resetmem'){ const b=q('#lcResetMem'); if(LF.resetArm&&performance.now()-LF.resetArm<5000){ LF.resetArm=0; b.textContent='Сбросить память'; resetMemory(); } else { LF.resetArm=performance.now(); b.textContent='Нажми ещё раз, чтобы стереть'; setTimeout(()=>{ if(LF.resetArm&&performance.now()-LF.resetArm>=4900){ LF.resetArm=0; b.textContent='Сбросить память'; } },5100); } }
   else if(a==='resetchar'){ c.traits=JSON.parse(JSON.stringify(DEF.traits)); c.aff=.3; c.songs=0; c.jokes=0; saveSoon(); chr(); sayWith('Начинаем знакомство заново.'); }
  }
  function onInput(e){
@@ -12525,7 +12910,8 @@ const UI=(()=>{
   else if(t.id==='lcSpeak'){ c.speak=t.checked; saveSoon(); if(c.speak) speak('Теперь я буду говорить вслух.'); }
   else if(t.id==='lcPrideSfx'){ c.prideSfx=t.checked; saveSoon(); }
   else if(t.id==='lcDrone'){ c.drone=t.checked; Aud.setDrone(c.drone); saveSoon(); if(c.drone&&!App.sfxOn()) unmute(); }
-  else if(t.id==='lcChat'){ c.chat=+t.value; saveSoon(); }
+  else if(t.id==='lcInit'){ setInit(t.value); }
+  else if(t.id==='lcVol'){ c.vol=t.value/100; syncVol(); saveSoon(); }
   else if(t.id==='lcNameIn'){ c.name=(t.value.trim()||'Ядро').slice(0,18); q('#lcName').textContent=c.name; saveSoon(); }
  }
  function open(){
@@ -12553,6 +12939,9 @@ const UI=(()=>{
   q('#lcEvoNow').innerHTML=`<div style="font-size:20px;font-weight:800;color:var(--lc2)">${esc(s.n)}</div><div class="lc-note">${esc(s.note)}</div>`;
   let p=100,t='Высшая стадия. Дальше только слава.'; if(nx){ const span=nx.at-s.at; p=clamp(((lv-s.at)+frac)/span,0,1)*100; t=`Уровень ${lv}. Следующая стадия «${nx.n}» откроется на уровне ${nx.at}. Эволюция идёт от вашего прогресса в приложении.`; }
   q('#lcEvoBar').style.width=p+'%'; q('#lcEvoNext').textContent=t;
+  const cc=C(), tot=PATHS.reduce((a,x)=>a+(cc.kinds[x.k]||0),0), pp=path();
+  q('#lcPaths').innerHTML=(pp?`<div class="lc-note">Путь: <b style="color:${pp.col}">${esc(pp.n)}</b>. Он подкрашивает мой цвет.</div>`:`<div class="lc-note">Путь формируется из того, чем вы занимаетесь чаще всего. Нужно ещё немного действий.</div>`)+
+   PATHS.map(x=>{const v=cc.kinds[x.k]||0; return `<div class="lc-trait" style="--pc:${x.col}"><span>${x.n}</span><i><b style="width:${tot?Math.round(v/tot*100):0}%;background:${x.col}"></b></i><span>${v}</span></div>`;}).join('');
   qa('.lc-sb').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));
  }
  function chr(){
@@ -12572,12 +12961,25 @@ const UI=(()=>{
   else if(e.type==='syl'){ line.style.setProperty('--p',Math.round(e.frac*100)+'%'); }
   else if(e.type==='end'){ line.classList.remove('sing'); line.style.removeProperty('--p'); if(!e.stopped) line.textContent=''; }
  }
- function meters(cu,aff,spike){
-  if(!panelOpen) return; q('#lcmEn').style.width=clamp(cu.en/1.7,0,1)*100+'%'; q('#lcmTe').style.width=clamp(spike*1.6+cu.arc*.5+cu.jit*20+cu.flick*.4,0,1)*100+'%'; q('#lcmAf').style.width=clamp(aff,0,1)*100+'%';
+ function meters(cu,aff,spike,eV,eName){
+  if(!panelOpen) return; q('#lcmEn').style.width=clamp(eV,0,1)*100+'%'; { const e=q('#lcmEnL'),t=String(eName||'').toUpperCase(); if(e.textContent!==t){ e.textContent=t; e.title='Энергия: '+eName; } } q('#lcmTe').style.width=clamp(spike*1.6+cu.arc*.5+cu.jit*20+cu.flick*.4,0,1)*100+'%'; q('#lcmAf').style.width=clamp(aff,0,1)*100+'%';
   if(tab==='char') chr();
  }
+ function mem(){
+  if(!root) return; const st=stats(), p=path(), c=C();
+  const rows=[['Возраст',st.age+' дн.'],['Стадия',(S.stage+1)+' · '+stage().n],['Действий всего',st.total],['Сегодня',st.today],['Рекорд за день',c.record],['Серия дней',c.streak],['Путь',p?p.n:'формируется'],['Совместных миссий',c.missions],['Секреты',c.unlocked.length+' / '+Object.keys(SECRETS).length]];
+  q('#lcMemKv').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${esc(r[1])}</b>`).join('');
+  q('#lcMemObs').textContent=observations(st).join('\n');
+  q('#lcSecrets').innerHTML=Object.keys(SECRETS).map(k=>{const u=c.unlocked.includes(k); return `<span class="lc-sec${u?'':' off'}" title="${u?esc(SECRETS[k].l):'Скрыто'}">${u?esc(SECRETS[k].n):'???'}</span>`;}).join('');
+ }
+ function refresh(){ if(!root) return; if(tab==='mem') mem(); if(tab==='evo') evo(); const b=q('#lcMissionBtn'); if(b) b.classList.toggle('on',!!C().mission); }
+ function log(role,text){
+  if(!root) return; const el=q('#lcLog'); el.hidden=false; const d=document.createElement('div'); d.className='lc-m-'+role; d.textContent=(role==='u'?'Ты: ':C().name+': ')+text; el.appendChild(d);
+  while(el.children.length>8) el.removeChild(el.firstChild); el.scrollTop=el.scrollHeight;
+ }
+ function thinking(on){ if(!root) return; const b=q('#lcAskBtn'); b.disabled=!!on; b.textContent=on?'Думаю…':'Спросить'; if(on&&S.mode==='mini'){} }
  function fallback(){ const d=document.createElement('div'); d.className='lc-fallback'; canvas.replaceWith(d); canvas=d; /* без WebGL: дышащий светящийся шар */ }
- return {build,colors,say,mood,level,music,lyric,meters,open,close,fit,fitSoon,fallback,syncControls,
+ return {build,colors,say,mood,level,music,lyric,meters,open,close,fit,fitSoon,fallback,syncControls,mem,refresh,log,thinking,
   get canvas(){return canvas;}, get orb(){return orb;}, get stage(){return stageEl;}, get open_(){return panelOpen;}};
 })();
 
@@ -12594,13 +12996,13 @@ const UI=(()=>{
  const bind=()=>{
   const cv=UI.canvas; if(!cv||!cv.addEventListener) return;
   cv.addEventListener('pointermove',e=>onPointer(e,cv,'move'));
-  cv.addEventListener('pointerdown',e=>{ onPointer(e,cv,'down'); ptr.down=true; try{cv.setPointerCapture(e.pointerId);}catch(_){} probe(); if(ptr.inside) poke(); else if(S.mode==='mini') UI.open(); });
+  cv.addEventListener('pointerdown',e=>{ onPointer(e,cv,'down'); ptr.down=true; try{cv.setPointerCapture(e.pointerId);}catch(_){} probe(); if(ptr.inside){ const g=onDown(); if(!g) poke(); } else if(S.mode==='mini') UI.open(); });
   const up=()=>{ptr.down=false;}; cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
   cv.addEventListener('pointerleave',()=>{ptr.inside=false;});
  };
  if(gl) bind();
  /* звук включается первым касанием страницы (правило браузеров) */
- const unlock=()=>{ Aud.ensure(); syncVol(); if(C().drone) Aud.setDrone(true); };
+ const unlock=()=>{ Aud.ensure(); syncVol(); if(C().drone) Aud.setDrone(true); motionPerm(); };
  document.addEventListener('pointerdown',unlock,{once:true,capture:true});
  document.addEventListener('keydown',unlock,{once:true,capture:true});
  /* состояние приложения */
@@ -12609,10 +13011,14 @@ const UI=(()=>{
  const c=C(), nowMs=Date.now();
  let startMood=MB[c.mood]&&c.mood!=='transform'?c.mood:'curious', hello=null;
  if(c.seen){ const h=(nowMs-c.seen)/3600000;
-  if(h>48){ startMood='sad'; hello='Тебя не было '+Math.round(h/24)+' дн. Я успело заскучать.'; }
-  else if(h>6){ startMood='sad'; hello='Тебя не было '+Math.round(h)+' ч. Я ждало.'; }
-  else if(h>.03){ startMood='joy'; hello=pick(SAY.greet); } }
+  /* возвращение без упрёков: просто тёплое приветствие */
+  if(h>48){ startMood='tender'; hello=fmt(pick(POOL.ret2),{d:Math.round(h/24)}); if(h>72) setTimeout(()=>unlock('return3'),2500); }
+  else if(h>6){ startMood='joy'; hello=pick(POOL.ret1); }
+  else if(h>.03){ startMood='joy'; hello=pick(POOL.ret0); } }
+ else hello=pick(POOL.first_ever);
  if(!hello) hello=timeLine();
+ LF.eV=Math.max(EN_FLOOR,c.energy);
+ if(hour()<5) setTimeout(()=>unlock('night'),2500);
  Object.assign(cur,MB[startMood].p); Object.assign(tgt,MB[startMood].p);
  Object.assign(lvCur,{fil:stage().fil,bris:stage().bris,part:stage().part,win:stage().win,irid:stage().irid,gal:stage().gal,cage:stage().cage,rings:stage().rings});
  S.mood=startMood; applyColors(); c1=t1.slice(); c2=t2.slice(); c3=t3.slice(); UI.colors(rgb2hex(c2),rgb2hex(c3),c2);
@@ -12629,7 +13035,8 @@ const UI=(()=>{
   setMood:(k,o)=>setMood(k,Object.assign({hold:20,voice:true,say:true},o)),
   say:t=>sayWith(t), joke:tellJoke, laugh:laughNow, sing:k=>sing(k), stopSinging:()=>Sing.stop(),
   playMusic:g=>playMusic(g), stopMusic, pulse, transform:()=>transform(S.stage,false), previewStage,
-  react, open:()=>UI.open(), close:()=>UI.close(), getState, onChange:f=>S.listeners.push(f),
+  react, event:(n,d)=>lifeEvent(n,d), addXP:(n,k)=>addXP(n,k), setInitiative:k=>setInit(k), setVolume:v=>{ C().vol=clamp(+v,0,1); syncVol(); saveSoon(); UI.syncControls(); },
+  ask:q=>ask(q), advice:advise, mission:startMission, stats:()=>stats(), open:()=>UI.open(), close:()=>UI.close(), getState, onChange:f=>S.listeners.push(f),
   level:()=>Aud.level(), genres:GENRES.map(g=>g.k), moods:MOODS.filter(m=>m.key!=='transform').map(m=>m.key), stages:STAGES.map(s=>s.n)
  };
 })();

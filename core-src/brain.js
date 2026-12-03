@@ -1,6 +1,7 @@
 /* ───────── ПАМЯТЬ И СВЯЗЬ С ПРИЛОЖЕНИЕМ ───────── */
 const DEF={name:'Ядро',aff:.3,seen:0,mood:'curious',traits:{sass:.5,warmth:.7,humor:.7},genre:'lofi',mvol:.7,mauto:true,speak:false,drone:false,
- prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0};
+ prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0,
+ energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
 let fallbackState=null;
 const appState=()=>{ try{ if(typeof state!=='undefined'&&state) return state; }catch(e){} return fallbackState||(fallbackState={}); };
 function C(){
@@ -31,18 +32,19 @@ const lvCur={fil:.15,bris:.45,part:.2,win:0,irid:.15,gal:0,cage:0,rings:0};
 let c1=MB.curious.c[0].slice(), c2=MB.curious.c[1].slice(), c3=MB.curious.c[2].slice();
 let t1=c1.slice(), t2=c2.slice(), t3=c3.slice();
 let kick=0,spikeBoost=0,breath=0,ph=0,pph=0,lastArc=0,touchAmt=0,galFlash=0,flash=0,dissolve=0,burst=0,musLvl=0,musKick=0,shake=0,sway=0,T=0;
-const auto={look:0,x:0,y:0}, ptr={nx:0,ny:0,vx:0,vy:0,down:false,inside:false,has:false,speed:0,dir:[0,0,1],touchId:0};
+const auto={look:0,x:0,y:0}, ptr={nx:0,ny:0,vx:0,vy:0,down:false,inside:false,has:false,speed:0,dir:[0,0,1],touchId:0,rad:1};
 const mood=()=>MB[S.mood], stage=()=>STAGES[S.stage];
 const orbitRot=[0,1,2].map(i=>({rx:i*1.1+.7,ry:i*.7,rz:i*.5,sp:[.35+i*.22,.2+i*.15,.1]}));
 const waves=[]; for(let i=0;i<8;i++) waves.push({on:false,age:0,life:1.6,amp:1,sp:3,rx:0,ry:0,rz:0});
 const ARC_MAX=7,SEG=14,arcBuf=new Float32Array(ARC_MAX*SEG*6); let cageX=.2,cageY=.5,galRot=.4,bodyRY=.6,starRot=0,rigRX=0,rigRY=0,rigX=0,rigY=0;
 
 function emit(){ S.listeners.forEach(f=>{ try{ f(getState()); }catch(e){} }); }
-function getState(){ return {mood:S.mood,stage:S.stage+1,stageName:stage().n,level:S.level,name:C().name,music:Mus.genre,affection:C().aff}; }
+function getState(){ return {mood:S.mood,stage:S.stage+1,stageName:stage().n,level:S.level,name:C().name,music:Mus.genre,affection:C().aff,energy:+C().energy.toFixed(2),energyState:enState().name,path:(path()||{}).n||null}; }
 
 function applyColors(){
  const m=mood(),L=stage(),lc=hex2rgb(L.col);
  t1=m.c[0].slice(); t2=mixc(m.c[1],lc,.22+.08*S.stage/6); t3=mixc(m.c[2],lc,.15);
+ const pth=path(); if(pth){ const pc=hex2rgb(pth.col); t2=mixc(t2,pc,.14); t3=mixc(t3,pc,.08); }
  if(S.mood==='transform') t3=[1,1,1];
  UI.colors(rgb2hex(t2),rgb2hex(t3),t2);
 }
@@ -108,9 +110,10 @@ function react(type){
  if(type==='xp'){
   S.xpBurst=S.xpBurst.filter(t=>now-t<25000); S.xpBurst.push(now); C0.aff=clamp(C0.aff+.01,0,1);
   const n=S.xpBurst.length;
-  if(n>=4) setMood('ecstasy',{hold:8,say:true,text:pick(['Это серия! Ещё ещё!','Четвёртая подряд! Я вне себя!']),voice:true});
-  else if(n>=2) setMood('joy',{hold:8,say:true,text:pick(SAY.xp),voice:true});
-  else { setMood(Math.random()<.35?'laugh':'joy',{hold:6,say:true,text:pick(SAY.xp),voice:true}); }
+  /* слова скажет actionDone: реплика привязана к фактам (рекорд, серия, масштаб) */
+  if(n>=4) setMood('ecstasy',{hold:8,quiet:true,voice:true});
+  else if(n>=2) setMood('joy',{hold:8,quiet:true,voice:true});
+  else { setMood(Math.random()<.35?'laugh':'joy',{hold:6,quiet:true,voice:true}); }
   spawnWave(.7);
  }else if(type==='levelup'){ /* стадия обновится опросом; сразу — радость */
   if(!S.tr) setMood('pride',{hold:10,say:true,text:'Новый уровень! Я это почувствовало.',voice:false}); if(C0.prideSfx){ Aud.play('fanfare',stage()); S.fanT=performance.now(); } flash=Math.max(flash,.8); spawnWave(1.2); setTimeout(()=>spawnWave(.9),180);
@@ -123,15 +126,17 @@ function react(type){
  }else if(type==='timer'){ setMood('curious',{hold:8,say:true,text:'Таймер. Время ушло.',voice:true}); }
  S.lastAct=now;
 }
-const snap={xp:null,done:null,streak:null};
+const snap={xp:null,done:null,streak:null,ids:null};
 function pollApp(){
  const xp=App.xp(), done=App.total()-App.open().length, st=App.streak();
  if(snap.xp!=null){
-  if(xp>snap.xp) S.lastAct=performance.now();
+  if(xp>snap.xp){ S.lastAct=performance.now(); const d=xp-snap.xp;
+   if(d<=500){ let kind='create'; try{ const nid=state.completedToday.filter(i=>!(snap.ids||[]).includes(i)); const q=nid.length&&state.quests.find(x=>x.id===nid[0]);
+     if(q) kind=(q.goal||q.goalId||q.goal_id)?'strategy':(KIND_BY_ATTR[q.attr]||'create'); }catch(e){} actionDone(d,kind); } }
   if(App.total()>0&&App.open().length===0&&done>snap.done&&!S.tr){ setMood('pride',{hold:12,say:true,text:pick(SAY.allDone),voice:true}); spawnWave(1.2); }
   if(st>snap.streak&&st>0&&(st%3===0||st%7===0)&&!S.tr) sayWith(pick(SAY.streak).replace('{n}',st));
  }
- snap.xp=xp; snap.done=done; snap.streak=st; syncVol(); syncLevel(false);
+ snap.xp=xp; snap.done=done; snap.streak=st; try{ snap.ids=state.completedToday.slice(); }catch(e){} syncVol(); syncLevel(false);
 }
 function wrapSound(){
  const prev=window.playSound; if(typeof prev!=='function'||prev.__core) return;
@@ -170,7 +175,7 @@ function autonomy(now){
  if(S.tr||!C().auto) return; const idle=(now-S.lastAct)/1000, c=C();
  const musicLock=Mus.playing&&c.mauto;
  if(now>S.moodUntil&&!Sing.active&&!musicLock){
-  let n=pickNext(); if(idle>40&&Math.random()<.6) n='sleep'; if(idle>25&&S.mood!=='sleep'&&Math.random()<.4) n=pick(['sad','calm','tender']);
+  let n=pickNext(); if(idle>40&&Math.random()<.6) n='sleep'; if(idle>25&&S.mood!=='sleep'&&Math.random()<.4) n=pick(['curious','calm','tender']);
   setMood(n,{voice:Math.random()<.3&&idle<90});
  } else if(now>S.moodUntil&&musicLock){ S.moodUntil=now+30000; }
  if(now>S.nextAct){
@@ -179,8 +184,8 @@ function autonomy(now){
   else { kick=.8; flash=.5; rebuildArcs(.5); }
  }
  /* болтовня по собственной инициативе */
- if(c.chat>0&&now>S.nextTalk&&!Sing.active&&idle<600&&!document.hidden&&S.mood!=='sleep'){
-  S.nextTalk=now+rnd(70000,160000)/c.chat;
+ if(initK()>0&&now>S.nextTalk&&!Sing.active&&!LF.busy&&idle<600&&!document.hidden&&S.mood!=='sleep'){
+  S.nextTalk=now+rnd(70000,160000)/initK();
   if(Math.random()<.22*(.5+c.traits.humor)) tellJoke(); else sayWith(contextLine());
  }
 }
@@ -201,7 +206,7 @@ function sing(key){
  const r=Sing.perform(k,{vol:Mus.playing?.8:1}); if(r) sayWith('♪ '+r.name,{silent:true}); return r;
 }
 function unmute(){ try{ if(!state.sfx.on){ const b=document.getElementById('sndBtn'); if(b) b.click(); else state.sfx.on=true; } syncVol(); }catch(e){} }
-function syncVol(){ Aud.setVolume(App.sfxVol(),!App.sfxOn()); }
+function syncVol(){ Aud.setVolume(App.sfxVol()*clamp(C().vol,0,1.5),!App.sfxOn()); }
 function playMusic(g){
  if(!App.sfxOn()) unmute(); const c=C(); g=g||c.genre; if(!GENRES.some(x=>x.k===g)) g='lofi';
  syncVol(); if(!Mus.start(g)) return false; Mus.setVol(c.mvol); c.genre=g; saveSoon();
@@ -221,7 +226,7 @@ function onPointer(e,canvas,kind){
  const r=canvas.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*2-1, y=-((e.clientY-r.top)/r.height*2-1);
  if(kind==='move'&&ptr.has){ ptr.vx=x-ptr.nx; ptr.vy=y-ptr.ny; } ptr.nx=x; ptr.ny=y; ptr.has=true; S.lastAct=performance.now();
 }
-function probe(){ const h=GLR.hit(ptr.nx,ptr.ny); ptr.inside=!!(h&&h.inside); if(ptr.inside) ptr.dir=h.dir; return h; }
+function probe(){ const h=GLR.hit(ptr.nx,ptr.ny); ptr.inside=!!(h&&h.inside); if(ptr.inside){ ptr.dir=h.dir; ptr.rad=h.rad; } return h; }
 function poke(){
  const now=performance.now(); S.pokes=S.pokes.filter(t=>now-t<3200); S.pokes.push(now);
  kick=1; spikeBoost=Math.min(1,spikeBoost+.35); flash=Math.max(flash,.35); spawnWave(.6); Aud.play('thump',stage()); S.strokeT=0;
@@ -251,12 +256,12 @@ function frame(now){
   trn.t+=dt; const k=trn.t/trn.dur, mid=.47;
   dissolve=k<mid?Math.pow(k/mid,1.4):1-Math.pow((k-mid)/(1-mid),1.2); burst=1.8*Math.sin(Math.PI*clamp(k,0,1));
   flash=Math.max(flash,Math.exp(-Math.pow((k-mid)*7,2))*.9);
-  if(!trn.done&&k>=mid){ trn.done=true; S.stage=trn.to; C().stage=trn.to; applyColors(); Aud.tune(MB.transform.a,stage(),true); UI.level(); emit(); saveSoon();
+  if(!trn.done&&k>=mid){ trn.done=true; S.stage=trn.to; if(trn.to===STAGES.length-1) setTimeout(()=>unlock('summit'),3600); C().stage=trn.to; applyColors(); Aud.tune(MB.transform.a,stage(),true); UI.level(); emit(); saveSoon();
    spawnWave(1.2); setTimeout(()=>spawnWave(.9),150); setTimeout(()=>spawnWave(.7),320); }
   if(k>=1){ S.tr=null; dissolve=0; burst=0; setMood(trn.up?'pride':'joy',{hold:12,voice:false,quiet:!trn.up,force:true});
    if(trn.up) sayWith('Стадия «'+stage().n+'». '+stage().note); }
  }
- autonomy(now);
+ autonomy(now); tickLife(dt,now);
  const f=1-Math.exp(-(S.tr?5:2.4)*dt); for(const k of KEYS) cur[k]+=(tgt[k]-cur[k])*f;
  const lf=1-Math.exp(-1.8*dt); for(const k of KEYS_LV) lvCur[k]+=((L[k]||0)-lvCur[k])*lf;
  const cf=1-Math.exp(-3*dt); for(let i=0;i<3;i++){ c1[i]+=(t1[i]-c1[i])*cf; c2[i]+=(t2[i]-c2[i])*cf; c3[i]+=(t3[i]-c3[i])*cf; }
@@ -301,7 +306,7 @@ function frame(now){
  const flk=cur.flick>.02?(Math.sin(T*43)*Math.sin(T*97)>.55?1-cur.flick*.85:1):1;
  const spike=(cur.spike+spikeBoost*.18+(S.mood==='fear'?.04:0))*lvCur.bris;
  orbitRot.forEach((o,i)=>{ o.rx+=dt*o.sp[0]*(1+cur.rot); o.ry+=dt*o.sp[1]; o.rz+=dt*o.sp[2];
-  const q=RR.orbits[i]; q.rx=o.rx;q.ry=o.ry;q.rz=o.rz;q.r=1.58+i*.26;q.op=clamp(lvCur.rings-i,0,1)*(.34+cur.ring*.3)*(1-dissolve); });
+  const q=RR.orbits[i]; q.rx=o.rx;q.ry=o.ry;q.rz=o.rz;q.r=1.58+i*.26;q.op=clamp(lvCur.rings+clamp((LF.eV-.7)*3.3,0,1)-i,0,1)*(.34+cur.ring*.3)*(1-dissolve); });
  RR.waves.length=0;
  for(const w of waves){ if(!w.on) continue; w.age+=dt; const k=w.age/w.life; if(k>=1){ w.on=false; continue; }
   RR.waves.push({rx:w.rx,ry:w.ry,rz:w.rz,s:.9+k*w.sp*(1.5-.5*k)*scT,op:Math.pow(1-k,2)*.85*w.amp}); }
@@ -310,15 +315,16 @@ function frame(now){
  if(arcK>.04&&T-lastArc>.07-arcK*.03){ lastArc=T; rebuildArcs(arcK,ptr.inside?ptr.dir:null); RR.arcOp=.5+Math.random()*.5; }
  else if(arcK<=.04&&T-lastArc>.12){ GLR.setArcs(arcBuf,0); }
  const bigK=(S.mode==='mini'?1.5:1.28)*(1-.07*lvCur.rings);
- Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6),freq:cur.freq,spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit,pulse:pulseK,
-  energy:cur.en*cur.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5),fres:cur.fres,fil:lvCur.fil*(cur.fil+.3)*1.1,irid:clamp(cur.irid*(.4+lvCur.irid*.8),0,1),
+ Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6),freq:cur.freq,spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit+LF.overload*.008,pulse:pulseK,
+  energy:cur.en*cur.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5)*(.72+.55*LF.eV)*(1+LF.overload*.2*Math.sin(T*38)),fres:cur.fres,fil:lvCur.fil*(cur.fil+.3)*1.1,irid:clamp(cur.irid*(.4+lvCur.irid*.8),0,1),
   dissolve,win:lvCur.win,flash:flash*.6,tip:clamp(spike*4.5,0,1.2),c1,c2,c3,
   rigX:rigX*bigK,rigY:rigY*bigK,rigRX,rigRY,rigS:bigK,bodyRY,bodyRX,bodyS:scT,
   corePulse:pulseK*(.98+.04*Math.sin(T*2)),coreAmt:cur.glow*(.55+.45*cur.en)*(1+flash),pph,pw:cur.pw,pshell:cur.pshell+kick*.08,burst,kick:kk,
   partAlpha:clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1)*(1-dissolve*.2),
   partCount:Math.floor(GLR.NP*clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1)),
   galPh:T*.35,galAlpha:clamp(lvCur.gal*.85+galFlash*.9,0,1)*(1-dissolve*.7),galRot,
-  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
+  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow)),torPh:LF.torPh,torPp:LF.torPp,torR:.5,torTwist:3,torRx:.35+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,
+  cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
  GLR.draw(RR);
- hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike); }
+ hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike,LF.eV,enState().name); }
 }

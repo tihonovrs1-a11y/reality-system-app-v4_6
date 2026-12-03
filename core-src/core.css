@@ -70,3 +70,32 @@ body.zen-mode #lcRoot,body.ai-open #lcOrb,body.ai-open #lcLauncher{display:none!
 @media (max-width:600px){.lc-meters{width:100%;justify-content:center}.lc-m{flex:1 1 0;width:auto;max-width:110px}#lcOrb{width:108px;height:108px;bottom:calc(46px + env(safe-area-inset-bottom,0px))}#lcLauncher{bottom:calc(52px + env(safe-area-inset-bottom,0px))}.lc-trait{grid-template-columns:90px 1fr 34px}}
 @media (max-height:640px){#lcStage{height:clamp(150px,28vh,260px)}}
 @media (prefers-reduced-motion:reduce){.lc-bub{animation:none}.lc-fallback{animation:none}}
+
+.lc-ask{flex:none}
+.lc-askrow{display:flex;gap:8px}
+.lc-askrow input{flex:1;min-width:0;background:rgba(255,255,255,.05);color:var(--text-main,#f1f5f9);border:1px solid rgba(160,185,255,.25);border-radius:11px;padding:9px 12px;font:500 14px var(--font-main,system-ui);min-height:42px}
+.lc-askrow input:focus{outline:2px solid var(--lc2);outline-offset:1px}
+.lc-log{max-height:84px;overflow:auto;font-size:12.5px;line-height:1.45;margin-bottom:6px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04);color:var(--text-muted,#94a3b8)}
+.lc-log .lc-m-u{color:var(--text-muted,#94a3b8)}.lc-log .lc-m-a{color:var(--lc2)}
+.lc-kv{display:grid;grid-template-columns:1fr auto;gap:6px 14px;font-size:13px}.lc-kv span{color:var(--text-muted,#94a3b8)}.lc-kv b{text-align:right}
+.lc-sec{font:600 12px var(--font-main,system-ui);padding:6px 11px;border-radius:99px;border:1px solid var(--lc);color:var(--lc2)}.lc-sec.off{border-color:rgba(160,185,255,.2);color:var(--text-muted,#94a3b8);opacity:.7}
+.lc-btn:disabled{opacity:.6;cursor:default}
+.lc-ml{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc-m:first-child{width:104px}
+
+/* ===== v7.5 ===== */
+/* мгновенный отклик тапов: без задержки двойного тапа и случайного зума на кнопках */
+html,body{touch-action:manipulation}
+button,.btn,.btn-mini,.nav-tab,.sl-row,.fc-chip,.fc-go,[onclick],summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* листы дашборда: без тегов «сфера·XP» и баланса сфер */
+.zs .zs-tag,.zs-bal{display:none!important}
+/* ⏳ → точка. Остаётся только у целей со сроком 1 день */
+.zs .rs-life{width:24px;height:24px;margin-left:2px;padding:0;border:0;background:none;font-size:0;line-height:0;opacity:1;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.zs .rs-life::before{content:"";width:9px;height:9px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.20)}
+.zs .rs-life.gone::before{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.22)}
+.zs .rs-life:hover{border:0}
+/* выполненные цели: зачёркнуты и нейтральным цветом (правило темы раньше перебивало серый — всё было белым) */
+body .zs:not(.zs-sticker) .sl-row.sl-done .sl-text{color:var(--text-muted,#94a3b8)!important;opacity:.72;text-decoration:line-through;text-decoration-color:currentColor;font-weight:500}
+body .zs:not(.zs-sticker) .sl-row:not(.sl-done) .sl-text{color:var(--text-main,#f1f5f9)}
+/* режим группового выбора ☑: у выполненных — нейтральная пунктирная рамка, у невыполненных — обычная */
+.zs.rs-selmode .sl-row.sl-done:not(.rs-pick) .rs-ck{border-style:dashed;border-color:#475569;opacity:.7}
+.zs.rs-selmode .sl-row.sl-done:not(.rs-pick){background:rgba(100,116,139,.07)}
