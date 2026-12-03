@@ -3998,8 +3998,6 @@ html.rl-pcforce body{min-width:1280px}
   function toggleFocus() { state.focusMode = !state.focusMode; saveState(); }
   function toggleSimpleList() { state.simpleList = !state.simpleList; saveState(); }
   function toggleZen() {
-    /* v7.5: пока страница перестраивается, WebGL-шар не композитим — иначе вход/выход из дашборда «думал» секундами */
-    try { const c = document.getElementById('lcCanvas'); if (c) { c.style.visibility = 'hidden'; clearTimeout(window.__lcT); window.__lcT = setTimeout(() => { c.style.visibility = ''; }, 700); } } catch (_) {}
     state.zenMode = !state.zenMode;
     if (state.zenMode) { try { switchTab('missions'); } catch (e) {} }
     closeTopMenu(); saveState();
@@ -7010,6 +7008,23 @@ window.aiRoute=route;
 .rbox label.st.ok{opacity:.55;text-decoration:line-through}.rbox input[type=text],.rbox select{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px}
 .rrow{display:flex;gap:6px;margin:5px 0}.rrow input[type=text]{flex:1}.rrow button,.rtabs button,.rbox .rb{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:12px}
 .rtabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.rtabs button.on{border-color:var(--accent-cyan);background:rgba(6,182,212,.25)}
+.ws-pips.dense i{width:13px}
+.ws-rh{margin:10px 0 4px;display:flex;flex-direction:column;gap:8px}
+.rh-st{font-size:13px;line-height:1.55;padding:9px 12px;border-radius:12px;border:1px solid var(--border-glow);background:rgba(255,255,255,.04)}
+.rh-st.ok{border-color:rgba(16,185,129,.5);background:rgba(16,185,129,.08)}
+.rh-st.lag{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
+.rh-st.day{border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.07)}
+.ws-rh svg{width:100%;height:auto;display:block}
+.ws-tm input,.rbox input[type=date],.rbox input[type=time],.rbox input[type=number],.rbox textarea{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+.rbox textarea{width:100%;min-height:90px;box-sizing:border-box}
+.hist-day{border:1px solid var(--border-glow);border-radius:12px;margin:6px 0;background:rgba(255,255,255,.03);padding:0 12px 10px}
+.hist-day summary{cursor:pointer;padding:10px 0 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;list-style:none;font-size:13px}.hist-day summary::-webkit-details-marker{display:none}
+.hist-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hist-c{font-size:12px;padding:3px 4px 3px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--border-glow)}
+.rh-time{font-size:13px;line-height:1.65;padding:9px 12px;border-radius:12px;border:1px solid var(--border-glow);background:rgba(255,255,255,.03)}
+.rh-tab summary{cursor:pointer;color:var(--text-muted);margin-top:6px;list-style:none;font-size:12px}.rh-tab summary::-webkit-details-marker{display:none}
+.rh-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 14px;margin-top:8px;font-size:12px}.rh-grid .cur{color:var(--accent-cyan);font-weight:700}
+.hist-c button{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:14px;padding:0 6px}
 </style>
 <div class="rmodal" id="ritRun"><div class="rbox" id="ritRunBox"></div></div>
 <div class="rmodal" id="ritEdit"><div class="rbox"><div style="display:flex;justify-content:space-between;align-items:center"><b>📋 Мои ритуалы</b><button class="rb" onclick="document.getElementById('ritEdit').classList.remove('open')">✕</button></div><div style="font-size:12px;color:#94a3b8;margin-top:4px">Меняйте названия, шаги и порядок как нужно. Ритуал «Движение на перерыве» — это список упражнений: на каждом перерыве система предлагает случайное из него.</div><div class="rtabs" id="reList"></div><div id="reBody"></div></div></div>
@@ -7025,16 +7040,24 @@ const DEF=()=>[
 {id:'r_end',name:'Закрытие дня',icon:'🌙',kind:'end',steps:['✍️ Записать итог дня одной строкой','🎯 Выбрать первый микрошаг на завтра','🗂 Подготовить среду: открыть нужный файл, убрать лишнее со стола','🔌 Поставить телефон на зарядку подальше от кровати','💧 Выпить воды, приглушить свет']}];
 const KINDS={start:'Вход в подход',return:'Возврат после срыва',move:'Движение на перерыве (список)',morning:'Утро',end:'Закрытие дня',custom:'Другое'};
 const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=5;w.target=w.target||4;w.mode=w.mode||'full';if(w.ritualOn===undefined)w.ritualOn=true;if(w.autoBreak===undefined)w.autoBreak=true;
- ['log','moves','returns','rits','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';return w};
+ ['log','moves','returns','rits','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';const h=w.rh=w.rh||{};h.start=h.start||'09:00';h.end=h.end||'19:00';if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const todayLog=()=>W().log[iso()]||[];
 let post=false,lastMove='';
+const toM=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?(+m[1])*60+(+m[2]):0};
+const hhmm=n=>{n=Math.round(n);return String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
+const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const tM=ts=>{const d=new Date(ts);return d.getHours()*60+d.getMinutes()};
+/* плавный разгон: первые N подходов дня короче и растут до обычной длины */
+const rampLen=i=>{const w=W(),n=w.rampN|0;if(!n||w.mode==='box'||i>=n)return w.len;return Math.min(w.len,Math.max(5,Math.round(w.len*(i+1)/(n+1)/5)*5))};
+const curLen=()=>{const w=W();return w.mode==='box'?10:rampLen(todayLog().length)};
+
 const SK=()=>'Стратегия и фокус';
 function reward(attr,skill,xp){const o=getLevel();applyDelta(attr,skill,xp);checkLevelUp(o)}
 /* ---------- карточка ---------- */
 const card=document.createElement('div');card.id='wsCard';
 card.className='card ws-card';
-card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><span class="ws-tools"><button class="btn-mini" id="wsHelp" title="Как это работает">❓</button><button class="btn-mini" id="wsAnchor" title="Внешний якорь: дедлайн, когда вас ждут">⚓ Якорь</button><button class="btn-mini" id="wsRit" title="Редактор ритуалов">📋 Ритуалы</button></span></div>
+card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><span class="ws-tools"><button class="btn-mini" id="wsHelp" title="Как это работает">❓</button><button class="btn-mini" id="wsHist" title="История подходов за всё время">🗂 История</button><button class="btn-mini" id="wsAnchor" title="Внешний якорь: дедлайн, когда вас ждут">⚓ Якорь</button><button class="btn-mini" id="wsRit" title="Редактор ритуалов">📋 Ритуалы</button></span></div>
 <div id="wsHelpBox" style="display:none;margin:8px 0 12px;padding:12px 14px;border:1px solid rgba(6,182,212,.35);border-radius:12px;background:rgba(6,182,212,.07);font-size:13px;line-height:1.55;color:#cbd5e1">
 <b>🧱 Подходы дня — как это работает</b><br>Система коротких рабочих отрезков, где нельзя «провалиться»: остановиться или сорваться можно без штрафа.
 <div style="margin-top:8px"><b>▶ Подход</b><br>1. «Начать подход» — если включён 🚪 Ритуал входа, сначала короткий чек-лист (вода, телефон подальше, вкладки, 3 вдоха), затем выбор миссии и «смехотворно маленького шага».<br>2. Идёт таймер: 10 / 15 / 25 мин (настраивается ниже).<br>3. По окончании: запись в ленту, XP (4–15, до 10 подходов в день), +2 очка ресурса, запись в хронику. При включённом ☕ Авто-перерыве сразу стартует перерыв.<br>4. Цель дня — точки ●●○○. Кнопки − / ＋ меняют цель (1–12). Выполнили цель: +10 XP, дальше только по желанию.</div>
@@ -7044,7 +7067,7 @@ card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><
 <div style="margin-top:8px"><b>⚓ Якорь</b> — внешний дедлайн: время и «кто или что ждёт результата». Создаёт напоминание на сегодня.<br><b>📋 Ритуалы</b> — редактор чек-листов (вход, быстрый вход за 30 сек, возврат после срыва, список движений, утро, закрытие дня).<br><b>Голос:</b> «начни подход» / «запусти подход». <b>Статистика:</b> график за 14 дней во вкладке «Инсайты».</div>
 <div style="text-align:right;margin-top:8px"><button class="btn-mini" id="wsHelpClose">Свернуть ▲</button></div></div><div class="ws-main"><div class="orb ws-orb" id="wsRing"><i class="orb-mist"></i><i class="orb-liq"><u></u><u></u></i><i class="orb-gloss"></i><div class="orb-c"><b id="wsT" style="display:none">15:00</b><div class="fc-host fc-ws" data-src="ws"></div><small id="wsP">готов</small></div></div>
 <div class="ws-side"><div class="ws-dots" id="wsDots"></div><div class="ws-chips" id="wsLine"></div><div class="ws-hint" id="wsHint"></div></div></div>
-<div class="ws-move" id="wsMove"></div>
+<div class="ws-rh" id="wsRh"></div><div class="ws-move" id="wsMove"></div>
 <div class="ws-btns"><button class="btn btn-primary ws-go" id="wsStart">▶ Начать подход</button><button class="btn" id="wsPause" style="display:none">⏸ Пауза</button><button class="btn" id="wsStop" style="display:none">⏹ Остановить</button><button class="btn" id="wsBrk">🏃 Перерыв</button><button class="btn" id="wsRet" title="Растёкся? Короткий ритуал и 5-минутный подход">↩ Вернуться на 5 мин</button></div>
 <div class="ws-post" id="wsPost"><button data-a="more">▶ Ещё подход</button><button data-a="brk">🏃 Перерыв</button><button data-a="done">✓ На сегодня хватит</button></div>
 <details class="ws-more"><summary>⚙ Настройка подходов</summary><div class="ws-cfg" id="wsCfg"></div></details>
@@ -7056,31 +7079,31 @@ const T=(e,v)=>{if(e.textContent!==v)e.textContent=v};
 function paint(){const w=W(),r=state.workRun,done=todayLog().length,now=Date.now();
  let rem=0,frac=0;if(r){rem=r.paused?r.paused/1000:(r.end-now)/1000;frac=1-rem/r.total}
  $('wsRing').style.setProperty('--p',Math.max(0,Math.min(1,frac)).toFixed(3));$('wsRing').classList.toggle('brk',!!r&&r.phase==='break');$('wsRing').classList.toggle('run',!!r&&!r.paused);
- T($('wsT'),r?mmss(rem):mmss((w.mode==='box'?10:w.len)*60));
+ T($('wsT'),r?mmss(rem):mmss(curLen()*60));
  T($('wsP'),r?(r.paused?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':'подход '+(done+1)):'готов');
  $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';T($('wsPause'),r&&r.paused?'▶ Продолжить':'⏸ Пауза');
  $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';
- T($('wsStart'),'▶ Подход '+(done+1)+(w.mode==='box'?' · 10 мин':' · '+w.len+' мин'));
+ T($('wsStart'),'▶ Подход '+(done+1)+' · '+curLen()+' мин'+(w.mode!=='box'&&curLen()<w.len?' 🌅':''));
  const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0):(r&&r.phase==='set'&&(r.micro||r.quest)?'s|'+(r.micro||'')+'|'+(r.quest||''):'');
  /* кнопки перерыва пересоздаём ТОЛЬКО когда изменился их состав — иначе нажатие «Сделал(а)» терялось между pointerdown и click */
  if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?`<b>🏃 Сейчас:</b> ${esc(r.move)} <div class="ws-btns"><button class="btn btn-gold" data-a="did" ${r.did?'disabled':''}>${r.did?'✓ Отлично!':'✓ Сделал(а)'}</button><button class="btn" data-a="other">🔀 Другое</button></div>`:`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}}
  T($('hudSets'),done+'/'+w.target);$('wsPost').style.display=post&&!r?'flex':'none'}
 function render(){const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0);
- $('wsDots').innerHTML='<div class="ws-pips">'+Array.from({length:Math.max(w.target,done.length)},(_,i)=>`<i class="${i<done.length?'on':''}"></i>`).join('')+'</div><b class="ws-cnt">'+done.length+'<span>/'+w.target+'</span></b><span class="ws-step"><button class="btn-mini" data-t="-1" title="Меньше подходов">−</button><button class="btn-mini" data-t="1" title="Больше подходов">＋</button></span>';
+ $('wsDots').innerHTML='<div class="ws-pips'+(Math.max(w.target,done.length)>14?' dense':'')+'">'+Array.from({length:Math.max(w.target,done.length)},(_,i)=>`<i class="${i<done.length?'on':''}"></i>`).join('')+'</div><b class="ws-cnt">'+done.length+'<span>/'+w.target+'</span></b><span class="ws-step"><button class="btn-mini" data-t="-1" title="Меньше подходов">−</button><button class="btn-mini" data-t="1" title="Больше подходов">＋</button></span>';
  $('wsLine').innerHTML=`<span title="Минут фокуса сегодня">⏱ <b>${mins}</b> мин</span><span title="Перерывов на движение">🏃 <b>${m}</b></span><span title="Возвратов после срыва">↩ <b>${rt}</b></span>`;
  
  $('wsHint').innerHTML=w.mode==='box'?'Режим «10 минут»: после таймера можно остановиться — это тоже победа.':'Подход — это короткий отрезок. Выход всегда есть, перерыв только по таймеру.';
- $('wsCfg').innerHTML=`<div class="ws-row"><span>Длина подхода</span><div class="ws-seg">${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>Перерыв</span><div class="ws-seg"><button class="on" disabled>5 мин</button></div></div><div class="ws-row ws-tg"><button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 минут и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button></div>`;
+ $('wsCfg').innerHTML=`<div class="ws-row"><span>Длина подхода</span><div class="ws-seg">${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>Перерыв</span><div class="ws-seg"><button class="on" disabled>5 мин</button></div></div><div class="ws-row ws-tg"><button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 минут и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button></div><div class="ws-row"><span>🌅 Плавный разгон утром</span><div class="ws-seg">${[0,1,2,3].map(x=>`<button data-r="${x}" class="${w.rampN===x?'on':''}">${x?x+' подх.':'выкл'}</button>`).join('')}</div></div><div class="ws-row"><span>Окно дня</span><span class="ws-tm"><input type="time" data-h="start" value="${w.rh.start}"> – <input type="time" data-h="end" value="${w.rh.end}"></span></div><div class="ws-row"><span>Подходов до 12:00</span><div class="ws-seg">${[0,1,2,3,4,5].map(x=>`<button data-mq="${x}" class="${w.rh.morning===x?'on':''}">${x}</button>`).join('')}</div></div><div class="ws-row ws-tg"><button data-act="plan">🔔 Напомнить по плану сегодня</button></div>`;
  $('wsLogBox').style.display=done.length?'':'none';$('wsLog').innerHTML=done.length?done.map(x=>`${new Date(x.t).toTimeString().slice(0,5)} · ${x.min} мин${x.ret?' ↩':''}${x.micro?' · '+esc(x.micro):''}`).join('<br>'):'';
- paint()}
-function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:(w.mode==='box'?10:w.len);state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
+ paint();rhr()}
+function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:curLen();state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
 function startSet(o){if(state.workRun)return;const w=W();if(w.ritualOn&&!(o&&o.ret)){const r=w.rituals.find(x=>x.id===w.startId&&x.kind==='start')||w.rituals.find(x=>x.kind==='start');if(r)return runRit(r,res=>begin(res));}begin(o)}
 function startBreak(){if(state.workRun)return;try{stopTimer();fcSeq=null}catch(e){}const w=W(),mv=(w.rituals.find(x=>x.kind==='move')||{steps:['Пройтись по комнате']}).steps;let t;for(let i=0;i<6;i++){t=mv[Math.floor(Math.random()*mv.length)];if(t!==lastMove||mv.length<2)break}lastMove=t;
  state.workRun={phase:'break',end:Date.now()+w.brk*60000,total:w.brk*60,move:t,did:false};post=false;persist();playSound('rest');render()}
 function startReturn(){if(state.workRun)return;const r=W().rituals.find(x=>x.kind==='return');showToast('Ок, отвлёкся — бывает. 5 минут — и ты снова в игре 💪','#06b6d4');if(r)runRit(r,()=>begin({ret:true}));else begin({ret:true})}
 function notifyEnd(t,b){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b,tag:'rs-set'})}catch(e){}}
 function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;const k=iso();
- if(r.phase==='set'){const min=Math.round(r.total/60);(w.log[k]=w.log[k]||[]).push({t:Date.now(),min,micro:r.micro,q:r.quest,ret:!!r.ret});
+ if(r.phase==='set'){const min=Math.round(r.total/60);{const e={t:Date.now(),min};if(r.micro)e.micro=r.micro;if(r.quest)e.q=r.quest;if(r.ret)e.ret=1;(w.log[k]=w.log[k]||[]).push(e)}
   const n=(w.xpSets[k]=(w.xpSets[k]||0)+1);let xp=0;if(n<=10){xp=r.ret?5:Math.min(15,Math.max(4,Math.round(min*.6)));reward('INT',SK(),xp);addResourcePoints(2)}
   if(r.ret){w.returns[k]=(w.returns[k]||0)+1}
   logChronicle(`Подход ${min} мин завершён${r.ret?' (возврат после срыва)':''}${r.micro?': '+r.micro:''}`);playSound('timer');fxBurst(innerWidth/2,innerHeight/3,60);notifyEnd('Подход завершён','Отличная работа! Время перерыва.');
@@ -7124,11 +7147,85 @@ $('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){r.end=
 $('wsStop').onclick=()=>{const r=state.workRun;if(!r)return;askConfirm('Остановить без штрафа? Подход не засчитается, но и ничего страшного — можно вернуться на 5 минут.',()=>{state.workRun=null;persist();render()},'Остановить')};
 $('wsMove').onclick=e=>{const b=e.target.closest('button'),r=state.workRun;if(!b||!r)return;if(b.dataset.a==='did'){r.did=true;playSound('xp');fxBurst(innerWidth/2,innerHeight/2,25,['#10b981','#34d399']);persist();paint()}else if(b.dataset.a==='other'){const mv=(W().rituals.find(x=>x.kind==='move')||{steps:[r.move]}).steps;r.move=mv[Math.floor(Math.random()*mv.length)];persist();paint()}};
 $('wsPost').onclick=e=>{const b=e.target.closest('button');if(!b)return;post=false;if(b.dataset.a==='more')startSet({});else if(b.dataset.a==='brk')startBreak();else{showToast('Отличная работа! Закончить на сегодня — тоже победа 🌿','#10b981');playSound('rest');paint()}};
-$('wsDots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W();w.target=Math.min(12,Math.max(1,w.target+ +b.dataset.t));persist();render()};
-$('wsCfg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),d=b.dataset;if(d.l)w.len=+d.l;else if(d.m==='box')w.mode=w.mode==='box'?'full':'box';else if(d.m==='ritual')w.ritualOn=!w.ritualOn;else if(d.m==='auto')w.autoBreak=!w.autoBreak;persist();render()};
+$('wsDots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W();w.target=Math.min(28,Math.max(1,w.target+ +b.dataset.t));persist();render()};
+$('wsCfg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),d=b.dataset;if(d.l)w.len=+d.l;else if(d.m==='box')w.mode=w.mode==='box'?'full':'box';else if(d.m==='ritual')w.ritualOn=!w.ritualOn;else if(d.m==='auto')w.autoBreak=!w.autoBreak;else if(d.r!==undefined)w.rampN=+d.r;else if(d.mq!==undefined)w.rh.morning=+d.mq;else if(d.act==='plan'){remind();return}persist();render()};
 const hb=$('wsHelpBox'),tg=()=>{const o=hb.style.display==='none';hb.style.display=o?'block':'none';$('wsHelp').textContent=o?'✖ Закрыть справку':'❓ Как это работает'};$('wsHelp').onclick=tg;$('wsHelpClose').onclick=tg;
 $('wsAnchor').onclick=()=>{const t=prompt('⚓ Внешний якорь: во сколько вас ждут / дедлайн? (ЧЧ:ММ, лучше раньше реального)','');if(!t||!/^\d{1,2}:\d{2}$/.test(t.trim()))return t&&showToast('Формат времени: 14:30','var(--accent-red)');const x=prompt('Кто или что ждёт результата? (например: «показать сценарий Ане»)','');if(!x)return;
  const hm=t.trim().padStart(5,'0');(state.reminders=state.reminders||[]).push({id:'a_'+Date.now(),time:hm,text:'⚓ '+x.trim(),on:true,date:iso()});persist();showToast('⚓ Якорь поставлен на '+hm+' сегодня','#10b981');playSound('ach')};
+/* ---------- ритм дня: план, темп, лента ---------- */
+function plan(){const w=W(),h=w.rh,S=toM(h.start),E=Math.max(S+60,toM(h.end)),N=w.target,noon=720;let m=Math.min(h.morning|0,N);if(S>=noon-30)m=0;const out=[];
+ if(m>0){const span=Math.max(30,noon-S);for(let k=0;k<m;k++)out.push(S+Math.round(k*span/m))}
+ const r=N-m,a=Math.max(S,noon),span=Math.max(30,E-a);for(let k=0;k<r;k++)out.push(a+Math.round((k+.5)*span/r));return out}
+function rhStatus(){const w=W(),h=w.rh,S=toM(h.start),E=Math.max(S+60,toM(h.end)),nm=nowM(),a=todayLog(),dn=a.length,N=w.target,pl=plan(),exp=pl.filter(x=>x<=nm).length,len=curLen(),r=N-dn,L=[];
+ if(r<=0)return{c:'ok',t:`🏁 Цель дня выполнена: ${dn}/${N}. Остальное — по желанию, вечер лучше оставить свободным.`};
+ if(nm<S)return{c:'day',t:`🌅 Старт дня в ${h.start}. Первый подход мягкий — ${rampLen(0)} мин, дальше набираешь темп. Первый слот по плану: ${hhmm(pl.length?pl[0]:S)}.`};
+ if(nm>=E)return{c:'lag',t:`🌙 Окно дня закрыто, осталось ${r} из ${N}. Не добивай на усталости: перенеси на завтра и начни с мягкого подхода в ${h.start}.`};
+ const last=a.length?tM(a[a.length-1].t):S,gap=nm-last,avail=E-nm,fit=Math.floor(avail/(len+w.brk)),d=dn-exp,am=a.filter(x=>tM(x.t)<720).length;
+ if(r>fit)L.push(`⚠ До ${h.end} уместится ещё ~${fit} из ${r} подходов по ${len} мин. Остальные ${r-fit} — на завтра, лучше с утра: вечерний «дожим» не нужен.`);
+ else L.push(d>=0?`✅ В ритме: по плану к ${hhmm(nm)} — ${exp}, у тебя ${dn}.`:`🌤 По плану уже ${exp}, у тебя ${dn}. Не догоняй рывком: ровный шаг — подход каждые ~${Math.round(avail/r)} мин.`);
+ if(gap>=75&&!state.workRun)L.push(`⏳ Пауза ${gap>=120?Math.floor(gap/60)+' ч '+(gap%60)+' мин':gap+' мин'}. Самый лёгкий вход — «↩ Вернуться на 5 мин».`);
+ if(nm>=720&&am<h.morning)L.push(`🌅 Утро: ${am}/${h.morning} — завтра постарайся начать раньше.`);
+ return{c:(r>fit||d<0||gap>=75)?'lag':'ok',t:L.join('<br>')}}
+function strip(){const w=W(),h=w.rh,a=todayLog(),S=toM(h.start),E=Math.max(S+60,toM(h.end)),pl=plan(),nm=nowM();
+ let lo=Math.min(S,...a.map(x=>tM(x.t)-x.min))-30,hi=Math.max(E,...a.map(x=>tM(x.t)))+45;lo=Math.max(0,Math.floor(lo/60)*60);hi=Math.min(1440,Math.ceil(hi/60)*60);
+ const Wd=420,P=10,X=m=>+(P+(m-lo)/(hi-lo)*(Wd-2*P)).toFixed(1),st=(hi-lo)>600?3:2;
+ let s=`<svg viewBox="0 0 ${Wd} 60" role="img" aria-label="Подходы по времени дня"><rect x="${X(S)}" y="8" width="${Math.max(2,X(E)-X(S))}" height="36" rx="8" style="fill:var(--accent-cyan);opacity:.07"/>`;
+ if(lo<720&&hi>720)s+=`<line x1="${X(720)}" y1="8" x2="${X(720)}" y2="44" style="stroke:var(--text-muted);opacity:.35;stroke-width:1"/>`;
+ for(let m=Math.ceil(lo/60)*60;m<=hi;m+=60*st)s+=`<text x="${X(m)}" y="57" text-anchor="middle" style="fill:var(--text-muted);font-size:9px">${Math.floor(m/60)}</text>`;
+ pl.forEach(m=>{s+=`<circle cx="${X(m)}" cy="17" r="3.6" style="fill:none;stroke:var(--text-muted);stroke-width:1.2"/>`});
+ a.forEach(x=>{const e=tM(x.t),b=Math.max(lo,e-x.min);s+=`<rect x="${X(b)}" y="26" width="${Math.max(3,X(e)-X(b))}" height="12" rx="4" style="fill:${x.ret?'var(--accent-gold)':'var(--accent-cyan)'}"/>`});
+ if(nm>=lo&&nm<=hi)s+=`<line x1="${X(nm)}" y1="5" x2="${X(nm)}" y2="46" style="stroke:var(--accent-purple);stroke-width:1.5;stroke-dasharray:3 3"/>`;
+ return s+'</svg>'}
+const lenAt=i=>{const w=W();return w.mode==='box'?10:rampLen(i)};
+const workMin=(n,from)=>{let s=0;for(let i=from||0;i<n;i++)s+=lenAt(i);return s};
+function rhTime(){const w=W(),N=w.target,wm=workMin(N),bm=Math.max(0,N-1)*w.brk,a=todayLog(),dn=a.length,dm=a.reduce((s,x)=>s+x.min,0),db=Math.max(0,dn-1)*w.brk;
+ let h=`<div class="rh-time"><div>🎯 <b>План ${N} подх.:</b> ${fmtT(wm)} чистой работы · <b>${fmtT(wm+bm)}</b> с перерывами по ${w.brk} мин</div>`;
+ h+=`<div>✅ <b>Сделано ${dn}:</b> ${fmtT(dm)} работы · ${fmtT(dm+db)} с перерывами`;
+ if(dn&&dn<N)h+=` · осталось ${fmtT(workMin(N,dn))} работы + ${fmtT((N-dn)*w.brk)} перерывов`;
+ h+='</div>';
+ const list=[...new Set([4,6,8,10,12,14,16,20,24,28,N])].sort((x,y)=>x-y);
+ h+=`<details class="rh-tab"><summary>📊 Сколько часов при разном числе подходов</summary><div class="rh-grid"><b>Подходов</b><b>Работа</b><b>С перерывами</b>${list.map(n=>{const ww=workMin(n),c=n===N?' class="cur"':'';return `<span${c}>${n}</span><span${c}>${fmtT(ww)}</span><span${c}>${fmtT(ww+(n-1)*w.brk)}</span>`}).join('')}</div></details></div>`;
+ return h}
+function rhr(){const el=$('wsRh');if(!el)return;const d=el.querySelector('.rh-tab'),op=d&&d.open,s=rhStatus();el.innerHTML=`<div class="rh-st ${s.c}">${s.t}</div>`+rhTime()+strip();if(op){const n=el.querySelector('.rh-tab');if(n)n.open=true}}
+function remind(){const w=W(),k=iso(),pl=plan(),nm=nowM(),dn=todayLog().length;state.reminders=(state.reminders||[]).filter(r=>!String(r.id||'').startsWith('wp_'+k));let c=0;
+ pl.forEach((m,i)=>{if(m>nm&&i>=dn){state.reminders.push({id:'wp_'+k+'_'+i,time:hhmm(m),text:'🧱 Подход '+(i+1)+' по плану — начни с малого',on:true,date:k});c++}});
+ persist();showToast(c?'🔔 Напоминаний на сегодня: '+c:'На сегодня слотов по плану больше нет','#10b981');playSound('ach')}
+$('wsCfg').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.h){const w=W();w.rh[t.dataset.h]=t.value||w.rh[t.dataset.h];persist();rhr()}});
+setInterval(rhr,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)rhr()});
+/* ---------- история подходов за всё время ---------- */
+const hM=document.createElement('div');hM.className='rmodal';hM.id='wsHistM';hM.innerHTML='<div class="rbox" id="wsHistBox"></div>';document.body.appendChild(hM);
+let hShow=30;
+const fmtD=k=>{const p=k.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short',year:p[0]===new Date().getFullYear()?undefined:'numeric'})};
+const fmtT=m=>m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';
+const sortLog=a=>a.sort((x,y)=>x.t-y.t);
+const histText=keys=>{const w=W();return keys.map(k=>k+'\n'+sortLog(w.log[k]).map(x=>hhmm(tM(x.t))+' · '+x.min+' мин').join('\n')).join('\n\n')};
+function copyTxt(s){const ok=()=>showToast('📋 Скопировано','#10b981');function fb(){const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){showToast('Не удалось скопировать','var(--accent-red)')}a.remove()}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb()}
+function addSet(ds,tm,mn){const w=W(),p=ds.split('-').map(Number),q=tm.split(':').map(Number),t=new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime();if(isNaN(t))return false;const a=(w.log[ds]=w.log[ds]||[]);if(a.some(x=>x.t===t))return false;a.push({t,min:mn,man:1});sortLog(a);return true}
+function histRender(){const w=W(),keys=Object.keys(w.log).filter(k=>(w.log[k]||[]).length).sort().reverse(),today=iso();
+ const tot=keys.reduce((s,k)=>s+w.log[k].length,0),tm=keys.reduce((s,k)=>s+w.log[k].reduce((a,x)=>a+x.min,0),0);let best={n:0,k:''};keys.forEach(k=>{if(w.log[k].length>best.n)best={n:w.log[k].length,k}});
+ const rec=keys.slice(0,14);let am=0,dd=0,ev=0;rec.forEach(k=>w.log[k].forEach(x=>{const m=tM(x.t);if(m<720)am++;else if(m<1020)dd++;else ev++}));const rt=am+dd+ev,sk=Math.min(keys.length,hShow);
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🗂 История подходов</b><button class="rb" data-a="close">✕</button></div><div class="ws-chips" style="margin:10px 0"><span>🧱 <b>${tot}</b> подходов</span><span>⏱ <b>${fmtT(tm)}</b></span><span>📅 <b>${keys.length}</b> дн.</span>${best.n?`<span>🏆 рекорд <b>${best.n}</b> · ${fmtD(best.k)}</span>`:''}</div>`;
+ if(rt)h+=`<div class="rh-st ${ev/rt>.5?'lag':'day'}" style="margin-bottom:10px">Последние ${rec.length} дн. с подходами: 🌅 до 12:00 — <b>${Math.round(am/rt*100)}%</b>, ☀ 12–17 — <b>${Math.round(dd/rt*100)}%</b>, 🌙 после 17:00 — <b>${Math.round(ev/rt*100)}%</b>.${ev/rt>.5?' Перекос в вечер: переноси по одному подходу в утро.':''}</div>`;
+ h+=`<details class="ws-more" style="margin-top:0"><summary>＋ Добавить подход или вставить список</summary><div class="ws-cfg"><div class="rrow"><input type="date" id="hD" value="${today}"><input type="time" id="hT" value="${hhmm(nowM())}"><input type="number" id="hM" min="1" max="180" value="${w.len}" style="width:70px"><button data-a="add">＋ Добавить</button></div><div style="color:#94a3b8">Или вставьте список на выбранную дату — строки вида «11:13 · 15 мин» (время — когда подход закончился):</div><textarea id="hI" placeholder="11:13 · 15 мин&#10;11:40 · 15 мин"></textarea><div class="rrow"><button data-a="imp">⬇ Импортировать список</button></div><div style="color:#94a3b8">За вручную добавленные подходы XP не начисляется.</div></div></details>`;
+ if(!keys.length)h+='<div style="color:#94a3b8;margin:14px 0">Пока пусто — первый завершённый подход появится здесь и останется навсегда.</div>';
+ h+=keys.slice(0,sk).map(k=>{const a=sortLog(w.log[k]),mn=a.reduce((s,x)=>s+x.min,0),m=a.filter(x=>tM(x.t)<720).length,e=a.filter(x=>tM(x.t)>=1020).length;
+  return `<details class="hist-day"${k===today?' open':''}><summary><span>${fmtD(k)}${k===today?' · сегодня':''}</span><span>${a.length} подх · ${fmtT(mn)} · 🌅${m} ☀${a.length-m-e} 🌙${e}</span></summary><div class="hist-chips">${a.map((x,i)=>`<span class="hist-c">${hhmm(tM(x.t))} · ${x.min} мин${x.ret?' ↩':''}${x.man?' ✎':''}<button data-a="del" data-k="${k}" data-i="${i}" title="Удалить">×</button></span>`).join('')}</div><div style="margin-top:8px"><button class="rb" data-a="copy" data-k="${k}">📋 Скопировать день</button></div></details>`}).join('');
+ if(keys.length>sk)h+=`<div class="rrow"><button class="rb" data-a="more">Показать ещё (осталось ${keys.length-sk} дн.)</button></div>`;
+ if(keys.length)h+=`<div class="rrow" style="margin-top:12px"><button class="rb" data-a="copyall">📋 Скопировать всю историю</button></div>`;
+ $('wsHistBox').innerHTML=h}
+$('wsHistBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,w=W();
+ if(d.a==='close'){hM.classList.remove('open');return}
+ if(d.a==='more'){hShow+=30;return histRender()}
+ if(d.a==='copy')return copyTxt(histText([d.k]));
+ if(d.a==='copyall')return copyTxt(histText(Object.keys(w.log).filter(k=>(w.log[k]||[]).length).sort()));
+ if(d.a==='del'){if(!confirm('Удалить этот подход из истории? Начисленный XP останется.'))return;const a=w.log[d.k];if(a){a.splice(+d.i,1);if(!a.length)delete w.log[d.k]}persist();render();return histRender()}
+ if(d.a==='add'){const ds=$('hD').value,tm=$('hT').value,mn=Math.max(1,Math.min(180,+$('hM').value||w.len));if(!ds||!tm)return showToast('Укажите дату и время','var(--accent-red)');
+  if(!addSet(ds,tm,mn))return showToast('Такой подход уже есть','#94a3b8');persist();render();showToast('Подход добавлен','#10b981');return histRender()}
+ if(d.a==='imp'){const ds=$('hD').value,txt=$('hI').value;if(!ds||!txt.trim())return showToast('Выберите дату и вставьте список','var(--accent-red)');let n=0;
+  txt.split('\n').forEach(ln=>{const m=/(\d{1,2})[:.](\d{2})(?:\D+?(\d{1,3}))?/.exec(ln);if(!m)return;const H=+m[1],M=+m[2];if(H>23||M>59)return;if(addSet(ds,String(H).padStart(2,'0')+':'+m[2],Math.max(1,Math.min(180,+m[3]||w.len))))n++});
+  persist();render();showToast(n?'Импортировано подходов: '+n:'Ничего нового не найдено',n?'#10b981':'#94a3b8');return histRender()}};
+$('wsHist').onclick=()=>{hShow=30;histRender();hM.classList.add('open')};
 /* ---------- аналитика подходов ---------- */
 document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div>');
 function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,w.target,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length,H=104,ty=122-H*w.target/mx;
@@ -11432,23 +11529,30 @@ void main(){
   float g=pow(1.0-d,2.0);
   gl_FragColor=vec4(mix(uC3,uC2,smoothstep(0.0,0.9,vR))*1.5,g*uAlpha);
 }`;
-SH.torVS=`attribute vec4 aSeed; uniform mat4 uMV,uP; uniform float uPh,uPp,uPx,uR,uTwist; varying float vH; varying float vG;
+SH.torVS=`attribute vec4 aSeed; uniform mat4 uMV,uP; uniform float uPh,uPp,uPx,uR,uTwist,uAct,uSpin,uLag; varying float vH; varying float vG; varying float vA;
 void main(){
-  float th=aSeed.x*6.28318+uPh*(0.6+aSeed.w*0.8);
-  float q=aSeed.y*6.28318+th*uTwist+uPp*(0.5+aSeed.w);
-  float rr=uR*0.34*(0.35+0.65*aSeed.z);
+  float th0=aSeed.x*6.28318;
+  float th=th0+(uPh-uLag*0.55)*(0.6+aSeed.w*0.8);
+  float fl=mix(uPp*(0.5+aSeed.w), uSpin*(0.85+aSeed.w*0.3)-uLag*(1.0+aSeed.w*0.3), uAct);
+  float yb=aSeed.y*3.0; float ya=(floor(yb)+fract(yb)*0.3)/3.0;
+  float q=mix(aSeed.y,ya,uAct)*6.28318+mix(th,th0,uAct)*uTwist+fl;
+  float rr=uR*0.34*(0.35+0.65*aSeed.z)*(1.0+0.12*uAct*sin(th*4.0-uSpin*1.7));
   float cr=uR+rr*cos(q);
   vec3 pos=vec3(cr*cos(th),rr*sin(q),cr*sin(th));
   vec4 mv=uMV*vec4(pos,1.0);
   gl_Position=uP*mv;
-  gl_PointSize=clamp((0.016+aSeed.w*0.026)*uPx/(-mv.z),1.0,12.0);
-  vH=aSeed.w; vG=0.5+0.5*sin(th*3.0-uPp*2.0);
+  float stp=step(0.88,aSeed.w);
+  gl_PointSize=clamp((0.016+aSeed.w*0.026)*(1.0+0.35*uAct+uAct*stp*0.9)*uPx/(-mv.z),1.0,14.0);
+  vH=aSeed.w; vG=0.5+0.5*sin(th*3.0-mix(uPp*2.0,uSpin*2.0,uAct)); vA=uAct;
 }`;
-SH.torFS=`uniform vec3 uC2,uC3; uniform float uAlpha; varying float vH; varying float vG;
+SH.torFS=`uniform vec3 uC2,uC3; uniform float uAlpha; varying float vH; varying float vG; varying float vA;
 void main(){
   float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;
   float g=pow(1.0-d,1.8);
-  gl_FragColor=vec4(mix(uC2,uC3,vG*0.6+vH*0.4)*1.15,g*uAlpha*(0.4+0.6*vG));
+  vec3 col=mix(uC2,uC3,vG*0.6+vH*0.4);
+  float stp=step(0.88,vH);
+  col=mix(col,vec3(1.0,0.97,0.9),vA*(0.22*vG+0.6*stp));
+  gl_FragColor=vec4(col*(1.15+0.35*vA),g*uAlpha*(0.4+0.6*vG)*(1.0+vA*stp*0.8));
 }`;
 SH.haloVS=`attribute vec3 aPos; uniform mat4 uMV,uP; varying vec2 vUv;
 void main(){vUv=aPos.xy*0.5+0.5;gl_Position=uP*uMV*vec4(aPos,1.0);}`;
@@ -11487,7 +11591,7 @@ const M4={
 };
 
 const GLR=(function(){
- let gl=null,cv=null,W=1,H=1,ok=false;
+ let gl=null,cv=null,W=1,H=1,ok=false,coarseMode=false;
  const FOV=38*Math.PI/180, CAMZ=7.55;
  const P={}, B={}; let last={body:null,rig:null,rigS:1,asp:1};
  function compile(type,src){
@@ -11536,8 +11640,8 @@ const GLR=(function(){
   return {b:buf(a),n:(seg+1)*2};
  }
  function init(canvas,opt){
-  cv=canvas; opt=opt||{};
-  gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,depth:true,powerPreference:'default'})||
+  cv=canvas; opt=opt||{}; coarseMode=!!opt.coarse;
+  gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'})||
      cv.getContext('experimental-webgl');
   if(!gl) return false;
   try{
@@ -11610,15 +11714,17 @@ const GLR=(function(){
   use('star',{uP:Pm,uMV:M4.mul(V,M4.Ry(R.starRot)),uTime:R.time,uPx:H/(2*Math.tan(FOV/2)),uC:c2});
   attr(B.star,0,3); attr(B.starS,1,1); gl.drawArrays(gl.POINTS,0,B.NS);
   /* 2. галактика и ядро внутри */
-  const Mg=M4.mul(M4.mul(Mb,M4.Rx(.55)),M4.Ry(R.galRot));
+  const act0=R.torAct||0, Mg=M4.mul(M4.mul(M4.mul(Mb,M4.Rx(.55+((R.torRx||.55)-.55)*act0)),M4.Rz((R.torRz||0)*act0)),M4.Ry(R.galRot));
   if(R.galAlpha>.01){
-   use('gal',{uP:Pm,uMV:M4.mul(V,Mg),uPh:R.galPh,uPx:px*R.bodyS,uSize:.62,uC2:c2,uC3:c3,uAlpha:R.galAlpha});
+   use('gal',{uP:Pm,uMV:M4.mul(V,Mg),uPh:R.galPh,uPx:px*R.bodyS*(1+act0*.6),uSize:.62*(1+act0*2.2),uC2:c2,uC3:c3,uAlpha:R.galAlpha});
    attr(B.gal,0,3); attr(B.galR,1,1); gl.drawArrays(gl.POINTS,0,B.NG);
   }
   if(R.torAlpha>.01){
-   const Mt=M4.mul(M4.mul(Mb,M4.Rx(R.torRx)),M4.Rz(R.torRz));
-   use('tor',{uP:Pm,uMV:M4.mul(V,Mt),uPh:R.torPh,uPp:R.torPp,uPx:px*R.bodyS,uR:R.torR,uTwist:R.torTwist,uC2:c2,uC3:c3,uAlpha:R.torAlpha});
-   attr(B.tor,0,4); gl.drawArrays(gl.POINTS,0,B.NT);
+   const Mt=M4.mul(M4.mul(Mb,M4.Rx(R.torRx)),M4.Rz(R.torRz)), act=R.torAct||0, np=act>.06?(coarseMode?2:3):1, lag=(R.torLag||0)*.3, wts=[1,.55,.3], MVt=M4.mul(V,Mt);
+   for(let p=0;p<np;p++){
+    use('tor',{uP:Pm,uMV:MVt,uPh:R.torPh,uPp:R.torPp,uPx:px*R.bodyS,uR:R.torR,uTwist:R.torTwist,uC2:c2,uC3:c3,uAlpha:R.torAlpha*(1+.7*act)*wts[p],uAct:act,uSpin:R.torSpin||0,uLag:p*lag});
+    attr(B.tor,0,4); gl.drawArrays(gl.POINTS,0,B.NT);
+   }
   }
   lanes(1);
   use('core',{uP:Pm,uMV:MVb,uNM:NM,uPulse:R.corePulse,uPh:R.ph,uAmt:R.coreAmt,uC2:c2,uC3:c3});
@@ -12509,8 +12615,8 @@ function frame(now){
   corePulse:pulseK*(.98+.04*Math.sin(T*2)),coreAmt:cur.glow*(.55+.45*cur.en)*(1+flash),pph,pw:cur.pw,pshell:cur.pshell+kick*.08,burst,kick:kk,
   partAlpha:clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1)*(1-dissolve*.2),
   partCount:Math.floor(GLR.NP*clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1)),
-  galPh:T*.35,galAlpha:clamp(lvCur.gal*.85+galFlash*.9,0,1)*(1-dissolve*.7),galRot,
-  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow)),torPh:LF.torPh,torPp:LF.torPp,torR:.5,torTwist:3,torRx:.35+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,
+  galPh:T*.35+LF.torSpin*.22,galAlpha:clamp(lvCur.gal*.85+galFlash*.9+LF.torAct*.85,0,1)*(1-dissolve*.7),galRot,
+  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:Math.max(.5*LF.torAct*(1-dissolve),clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow))),torPh:LF.torPh,torPp:LF.torPp,torR:(.5+LF.torAct*LF.torAct*(3-2*LF.torAct)*(S.mode==='mini'?1.05:1.2))*(1+.03*LF.torAct*Math.sin(T*3)),torTwist:3+LF.torAct*3,torRx:.35+LF.torAct*.32+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,torAct:LF.torAct,torSpin:LF.torSpin,torLag:clamp(LF.torW/8,.15,1),
   cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
  GLR.draw(RR);
  hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike,LF.eV,enState().name); }
@@ -12518,7 +12624,7 @@ function frame(now){
 
 /* ───────── ЖИВАЯ СИСТЕМА: энергия, пути, память, секреты, жесты, диалог ───────── */
 const EN_FLOOR=.2;   /* энергия никогда не падает ниже этого порога: за паузу не наказываем */
-const LF={eV:.45,torPh:0,torPp:0,torBoost:0,torDir:1,torDirT1:1,overload:0,recover:0,burstXP:0,maxF:false,info:{},unlNow:false,
+const LF={eV:.45,torPh:0,torPp:0,torBoost:0,torDir:1,torDirT:1,torCharge:0,torAct:0,torW:0,torSpin:0,overload:0,recover:0,burstXP:0,maxF:false,info:{},unlNow:false,
  innerN:0,lastTap:0,lastShake:0,lastAcc:null,motionAsked:false,hold:{on:false,t:0,fired:false,sec:false},busy:false,asking:false,resetArm:0};
 const PATHS=[
  {k:'create',n:'Созидатель',col:'#ff9a3c'},{k:'explore',n:'Исследователь',col:'#3cc8ff'},
@@ -12750,9 +12856,20 @@ function tickLife(dt,now){
  LF.torDir+=(LF.torDirT-LF.torDir)*(1-Math.exp(-4*dt));
  if(!ptr.down) LF.torDirT+=(1-LF.torDirT)*(1-Math.exp(-.5*dt));
  LF.torBoost*=Math.exp(-.7*dt);
- const torSp=(.18+LF.eV*1.7)*(1+LF.torBoost)*(S.mood==='sleep'?.3:1)*(1+LF.overload*(.5+.5*Math.sin(T*9)));
+ /* тор-турбина: заряд копится от жестов и дел и держится ~10 с; при активации тор раскрывается вокруг сферы и разгоняется */
+ LF.torCharge=Math.max(LF.torCharge*Math.exp(-.18*dt),LF.torBoost/3);
+ if(ptr.down&&ptr.inside&&Math.abs(ptr.vx)>.004) LF.torCharge=Math.max(LF.torCharge,.5);
+ if(LF.forceTor) LF.torCharge=1;
+ const actT=S.mood==='sleep'?0:clamp((LF.torCharge-.1)/.3,0,1);
+ LF.torAct+=(actT-LF.torAct)*(1-Math.exp(-(actT>LF.torAct?2.4:.55)*dt));
+ const wT=LF.torAct*(2.2+7.5*LF.torCharge);
+ LF.torW+=(wT-LF.torW)*(1-Math.exp(-(wT>LF.torW?.9:.3)*dt));
+ LF.torSpin+=dt*LF.torW*LF.torDir;
+ const torSp=(.18+LF.eV*1.7)*(1+LF.torBoost)*(1+LF.torAct*1.4)*(S.mood==='sleep'?.3:1)*(1+LF.overload*(.5+.5*Math.sin(T*9)));
  LF.torPh+=dt*torSp*LF.torDir; LF.torPp+=dt*torSp*2.2;
 }
+
+window.rsTorus=v=>{LF.forceTor=v===undefined?!LF.forceTor:!!v;return LF.forceTor};
 
 /* ───────── ДИАЛОГ: команды локально, остальное — ИИ-компаньон приложения ───────── */
 const GEN_WORDS=[['эмбиент',/эмбиент|ambient|спокойн/],['focus',/фокус|работ|концентр/],['lofi',/лоу-?фай|lo-?fi|лофи/],['synth',/синт/],['techno',/техно/],['dub',/даб|dub/],['epic',/эпик|эпич|геро/],['cosmos',/космос|косми/]];

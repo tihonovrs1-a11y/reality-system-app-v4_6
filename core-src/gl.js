@@ -165,23 +165,30 @@ void main(){
   float g=pow(1.0-d,2.0);
   gl_FragColor=vec4(mix(uC3,uC2,smoothstep(0.0,0.9,vR))*1.5,g*uAlpha);
 }`;
-SH.torVS=`attribute vec4 aSeed; uniform mat4 uMV,uP; uniform float uPh,uPp,uPx,uR,uTwist; varying float vH; varying float vG;
+SH.torVS=`attribute vec4 aSeed; uniform mat4 uMV,uP; uniform float uPh,uPp,uPx,uR,uTwist,uAct,uSpin,uLag; varying float vH; varying float vG; varying float vA;
 void main(){
-  float th=aSeed.x*6.28318+uPh*(0.6+aSeed.w*0.8);
-  float q=aSeed.y*6.28318+th*uTwist+uPp*(0.5+aSeed.w);
-  float rr=uR*0.34*(0.35+0.65*aSeed.z);
+  float th0=aSeed.x*6.28318;
+  float th=th0+(uPh-uLag*0.55)*(0.6+aSeed.w*0.8);
+  float fl=mix(uPp*(0.5+aSeed.w), uSpin*(0.85+aSeed.w*0.3)-uLag*(1.0+aSeed.w*0.3), uAct);
+  float yb=aSeed.y*3.0; float ya=(floor(yb)+fract(yb)*0.3)/3.0;
+  float q=mix(aSeed.y,ya,uAct)*6.28318+mix(th,th0,uAct)*uTwist+fl;
+  float rr=uR*0.34*(0.35+0.65*aSeed.z)*(1.0+0.12*uAct*sin(th*4.0-uSpin*1.7));
   float cr=uR+rr*cos(q);
   vec3 pos=vec3(cr*cos(th),rr*sin(q),cr*sin(th));
   vec4 mv=uMV*vec4(pos,1.0);
   gl_Position=uP*mv;
-  gl_PointSize=clamp((0.016+aSeed.w*0.026)*uPx/(-mv.z),1.0,12.0);
-  vH=aSeed.w; vG=0.5+0.5*sin(th*3.0-uPp*2.0);
+  float stp=step(0.88,aSeed.w);
+  gl_PointSize=clamp((0.016+aSeed.w*0.026)*(1.0+0.35*uAct+uAct*stp*0.9)*uPx/(-mv.z),1.0,14.0);
+  vH=aSeed.w; vG=0.5+0.5*sin(th*3.0-mix(uPp*2.0,uSpin*2.0,uAct)); vA=uAct;
 }`;
-SH.torFS=`uniform vec3 uC2,uC3; uniform float uAlpha; varying float vH; varying float vG;
+SH.torFS=`uniform vec3 uC2,uC3; uniform float uAlpha; varying float vH; varying float vG; varying float vA;
 void main(){
   float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;
   float g=pow(1.0-d,1.8);
-  gl_FragColor=vec4(mix(uC2,uC3,vG*0.6+vH*0.4)*1.15,g*uAlpha*(0.4+0.6*vG));
+  vec3 col=mix(uC2,uC3,vG*0.6+vH*0.4);
+  float stp=step(0.88,vH);
+  col=mix(col,vec3(1.0,0.97,0.9),vA*(0.22*vG+0.6*stp));
+  gl_FragColor=vec4(col*(1.15+0.35*vA),g*uAlpha*(0.4+0.6*vG)*(1.0+vA*stp*0.8));
 }`;
 SH.haloVS=`attribute vec3 aPos; uniform mat4 uMV,uP; varying vec2 vUv;
 void main(){vUv=aPos.xy*0.5+0.5;gl_Position=uP*uMV*vec4(aPos,1.0);}`;
@@ -220,7 +227,7 @@ const M4={
 };
 
 const GLR=(function(){
- let gl=null,cv=null,W=1,H=1,ok=false;
+ let gl=null,cv=null,W=1,H=1,ok=false,coarseMode=false;
  const FOV=38*Math.PI/180, CAMZ=7.55;
  const P={}, B={}; let last={body:null,rig:null,rigS:1,asp:1};
  function compile(type,src){
@@ -269,8 +276,8 @@ const GLR=(function(){
   return {b:buf(a),n:(seg+1)*2};
  }
  function init(canvas,opt){
-  cv=canvas; opt=opt||{};
-  gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,depth:true,powerPreference:'default'})||
+  cv=canvas; opt=opt||{}; coarseMode=!!opt.coarse;
+  gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'})||
      cv.getContext('experimental-webgl');
   if(!gl) return false;
   try{
@@ -343,15 +350,17 @@ const GLR=(function(){
   use('star',{uP:Pm,uMV:M4.mul(V,M4.Ry(R.starRot)),uTime:R.time,uPx:H/(2*Math.tan(FOV/2)),uC:c2});
   attr(B.star,0,3); attr(B.starS,1,1); gl.drawArrays(gl.POINTS,0,B.NS);
   /* 2. галактика и ядро внутри */
-  const Mg=M4.mul(M4.mul(Mb,M4.Rx(.55)),M4.Ry(R.galRot));
+  const act0=R.torAct||0, Mg=M4.mul(M4.mul(M4.mul(Mb,M4.Rx(.55+((R.torRx||.55)-.55)*act0)),M4.Rz((R.torRz||0)*act0)),M4.Ry(R.galRot));
   if(R.galAlpha>.01){
-   use('gal',{uP:Pm,uMV:M4.mul(V,Mg),uPh:R.galPh,uPx:px*R.bodyS,uSize:.62,uC2:c2,uC3:c3,uAlpha:R.galAlpha});
+   use('gal',{uP:Pm,uMV:M4.mul(V,Mg),uPh:R.galPh,uPx:px*R.bodyS*(1+act0*.6),uSize:.62*(1+act0*2.2),uC2:c2,uC3:c3,uAlpha:R.galAlpha});
    attr(B.gal,0,3); attr(B.galR,1,1); gl.drawArrays(gl.POINTS,0,B.NG);
   }
   if(R.torAlpha>.01){
-   const Mt=M4.mul(M4.mul(Mb,M4.Rx(R.torRx)),M4.Rz(R.torRz));
-   use('tor',{uP:Pm,uMV:M4.mul(V,Mt),uPh:R.torPh,uPp:R.torPp,uPx:px*R.bodyS,uR:R.torR,uTwist:R.torTwist,uC2:c2,uC3:c3,uAlpha:R.torAlpha});
-   attr(B.tor,0,4); gl.drawArrays(gl.POINTS,0,B.NT);
+   const Mt=M4.mul(M4.mul(Mb,M4.Rx(R.torRx)),M4.Rz(R.torRz)), act=R.torAct||0, np=act>.06?(coarseMode?2:3):1, lag=(R.torLag||0)*.3, wts=[1,.55,.3], MVt=M4.mul(V,Mt);
+   for(let p=0;p<np;p++){
+    use('tor',{uP:Pm,uMV:MVt,uPh:R.torPh,uPp:R.torPp,uPx:px*R.bodyS,uR:R.torR,uTwist:R.torTwist,uC2:c2,uC3:c3,uAlpha:R.torAlpha*(1+.7*act)*wts[p],uAct:act,uSpin:R.torSpin||0,uLag:p*lag});
+    attr(B.tor,0,4); gl.drawArrays(gl.POINTS,0,B.NT);
+   }
   }
   lanes(1);
   use('core',{uP:Pm,uMV:MVb,uNM:NM,uPulse:R.corePulse,uPh:R.ph,uAmt:R.coreAmt,uC2:c2,uC3:c3});

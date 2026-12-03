@@ -1,6 +1,6 @@
 /* ───────── ЖИВАЯ СИСТЕМА: энергия, пути, память, секреты, жесты, диалог ───────── */
 const EN_FLOOR=.2;   /* энергия никогда не падает ниже этого порога: за паузу не наказываем */
-const LF={eV:.45,torPh:0,torPp:0,torBoost:0,torDir:1,torDirT1:1,overload:0,recover:0,burstXP:0,maxF:false,info:{},unlNow:false,
+const LF={eV:.45,torPh:0,torPp:0,torBoost:0,torDir:1,torDirT:1,torCharge:0,torAct:0,torW:0,torSpin:0,overload:0,recover:0,burstXP:0,maxF:false,info:{},unlNow:false,
  innerN:0,lastTap:0,lastShake:0,lastAcc:null,motionAsked:false,hold:{on:false,t:0,fired:false,sec:false},busy:false,asking:false,resetArm:0};
 const PATHS=[
  {k:'create',n:'Созидатель',col:'#ff9a3c'},{k:'explore',n:'Исследователь',col:'#3cc8ff'},
@@ -232,9 +232,20 @@ function tickLife(dt,now){
  LF.torDir+=(LF.torDirT-LF.torDir)*(1-Math.exp(-4*dt));
  if(!ptr.down) LF.torDirT+=(1-LF.torDirT)*(1-Math.exp(-.5*dt));
  LF.torBoost*=Math.exp(-.7*dt);
- const torSp=(.18+LF.eV*1.7)*(1+LF.torBoost)*(S.mood==='sleep'?.3:1)*(1+LF.overload*(.5+.5*Math.sin(T*9)));
+ /* тор-турбина: заряд копится от жестов и дел и держится ~10 с; при активации тор раскрывается вокруг сферы и разгоняется */
+ LF.torCharge=Math.max(LF.torCharge*Math.exp(-.18*dt),LF.torBoost/3);
+ if(ptr.down&&ptr.inside&&Math.abs(ptr.vx)>.004) LF.torCharge=Math.max(LF.torCharge,.5);
+ if(LF.forceTor) LF.torCharge=1;
+ const actT=S.mood==='sleep'?0:clamp((LF.torCharge-.1)/.3,0,1);
+ LF.torAct+=(actT-LF.torAct)*(1-Math.exp(-(actT>LF.torAct?2.4:.55)*dt));
+ const wT=LF.torAct*(2.2+7.5*LF.torCharge);
+ LF.torW+=(wT-LF.torW)*(1-Math.exp(-(wT>LF.torW?.9:.3)*dt));
+ LF.torSpin+=dt*LF.torW*LF.torDir;
+ const torSp=(.18+LF.eV*1.7)*(1+LF.torBoost)*(1+LF.torAct*1.4)*(S.mood==='sleep'?.3:1)*(1+LF.overload*(.5+.5*Math.sin(T*9)));
  LF.torPh+=dt*torSp*LF.torDir; LF.torPp+=dt*torSp*2.2;
 }
+
+window.rsTorus=v=>{LF.forceTor=v===undefined?!LF.forceTor:!!v;return LF.forceTor};
 
 /* ───────── ДИАЛОГ: команды локально, остальное — ИИ-компаньон приложения ───────── */
 const GEN_WORDS=[['эмбиент',/эмбиент|ambient|спокойн/],['focus',/фокус|работ|концентр/],['lofi',/лоу-?фай|lo-?fi|лофи/],['synth',/синт/],['techno',/техно/],['dub',/даб|dub/],['epic',/эпик|эпич|геро/],['cosmos',/космос|косми/]];

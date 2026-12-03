@@ -322,8 +322,8 @@ function frame(now){
   corePulse:pulseK*(.98+.04*Math.sin(T*2)),coreAmt:cur.glow*(.55+.45*cur.en)*(1+flash),pph,pw:cur.pw,pshell:cur.pshell+kick*.08,burst,kick:kk,
   partAlpha:clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1)*(1-dissolve*.2),
   partCount:Math.floor(GLR.NP*clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1)),
-  galPh:T*.35,galAlpha:clamp(lvCur.gal*.85+galFlash*.9,0,1)*(1-dissolve*.7),galRot,
-  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow)),torPh:LF.torPh,torPp:LF.torPp,torR:.5,torTwist:3,torRx:.35+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,
+  galPh:T*.35+LF.torSpin*.22,galAlpha:clamp(lvCur.gal*.85+galFlash*.9+LF.torAct*.85,0,1)*(1-dissolve*.7),galRot,
+  haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:Math.max(.5*LF.torAct*(1-dissolve),clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow))),torPh:LF.torPh,torPp:LF.torPp,torR:(.5+LF.torAct*LF.torAct*(3-2*LF.torAct)*(S.mode==='mini'?1.05:1.2))*(1+.03*LF.torAct*Math.sin(T*3)),torTwist:3+LF.torAct*3,torRx:.35+LF.torAct*.32+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,torAct:LF.torAct,torSpin:LF.torSpin,torLag:clamp(LF.torW/8,.15,1),
   cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
  GLR.draw(RR);
  hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike,LF.eV,enState().name); }

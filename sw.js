@@ -1,6 +1,6 @@
-/* Reality System — service worker v7.5
+/* Reality System — service worker v7.7
    Оболочка отдаётся из кэша мгновенно (stale-while-revalidate), свежая версия подтягивается в фоне. */
-const CACHE='reality-system-v7.5';
+const CACHE='reality-system-v7.7';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{
