@@ -3998,6 +3998,8 @@ html.rl-pcforce body{min-width:1280px}
   function toggleFocus() { state.focusMode = !state.focusMode; saveState(); }
   function toggleSimpleList() { state.simpleList = !state.simpleList; saveState(); }
   function toggleZen() {
+    /* v7.5: пока страница перестраивается, WebGL-шар не композитим — иначе вход/выход из дашборда «думал» секундами */
+    try { const c = document.getElementById('lcCanvas'); if (c) { c.style.visibility = 'hidden'; clearTimeout(window.__lcT); window.__lcT = setTimeout(() => { c.style.visibility = ''; }, 700); } } catch (_) {}
     state.zenMode = !state.zenMode;
     if (state.zenMode) { try { switchTab('missions'); } catch (e) {} }
     closeTopMenu(); saveState();
@@ -11535,7 +11537,7 @@ const GLR=(function(){
  }
  function init(canvas,opt){
   cv=canvas; opt=opt||{};
-  gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'})||
+  gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,depth:true,powerPreference:'default'})||
      cv.getContext('experimental-webgl');
   if(!gl) return false;
   try{

@@ -270,7 +270,7 @@ const GLR=(function(){
  }
  function init(canvas,opt){
   cv=canvas; opt=opt||{};
-  gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'})||
+  gl=cv.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,depth:true,powerPreference:'default'})||
      cv.getContext('experimental-webgl');
   if(!gl) return false;
   try{
