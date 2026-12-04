@@ -99,3 +99,18 @@ body .zs:not(.zs-sticker) .sl-row:not(.sl-done) .sl-text{color:var(--text-main,#
 /* режим группового выбора ☑: у выполненных — нейтральная пунктирная рамка, у невыполненных — обычная */
 .zs.rs-selmode .sl-row.sl-done:not(.rs-pick) .rs-ck{border-style:dashed;border-color:#475569;opacity:.7}
 .zs.rs-selmode .sl-row.sl-done:not(.rs-pick){background:rgba(100,116,139,.07)}
+
+/* скины сферы */
+.lc-skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.lc-skc{display:flex;align-items:center;gap:9px;text-align:left;font:500 13px var(--font-main,system-ui);color:var(--text-main,#f1f5f9);background:rgba(255,255,255,.04);border:1px solid rgba(160,185,255,.2);border-radius:11px;padding:8px 10px;min-height:44px;cursor:pointer}
+.lc-skc i{flex:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--c),var(--b) 55%,var(--a));box-shadow:0 0 10px var(--b)}
+.lc-skc.on{border-color:var(--lc2,#8ab4ff);background:rgba(138,180,255,.12)}
+.lc-skc.pin::after{content:'📌';margin-left:auto;font-size:12px}
+.lc-sk-st{padding:10px 12px;border-radius:12px;border:1px solid rgba(160,185,255,.22);background:rgba(255,255,255,.04)}
+.lc-skd{border:1px solid rgba(160,185,255,.16);border-radius:12px;margin:8px 0;padding:0 12px 6px}
+.lc-skd summary{cursor:pointer;padding:10px 0;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted,#94a3b8)}
+.lc-sk-r{display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 0}
+.lc-sk-r input[type=range]{width:100%}
+.lc-sk-r input[type=color]{width:44px;height:30px;padding:0;border:1px solid rgba(160,185,255,.3);border-radius:8px;background:none}
+.lc-sk-r select{grid-column:2/4;background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(160,185,255,.25);border-radius:8px;padding:6px}
+.lc-sk-r b{min-width:38px;text-align:right;font-weight:600}

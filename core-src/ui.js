@@ -24,7 +24,7 @@ const UI=(()=>{
    <div class="lc-tabs" role="tablist">
     <button class="lc-tab" role="tab" data-tab="music" type="button">Музыка</button><button class="lc-tab" role="tab" data-tab="voice" type="button">Голос</button>
     <button class="lc-tab" role="tab" data-tab="mood" type="button">Настроение</button><button class="lc-tab" role="tab" data-tab="evo" type="button">Эволюция</button>
-    <button class="lc-tab" role="tab" data-tab="mem" type="button">Память</button><button class="lc-tab" role="tab" data-tab="char" type="button">Характер</button></div>
+    <button class="lc-tab" role="tab" data-tab="mem" type="button">Память</button><button class="lc-tab" role="tab" data-tab="char" type="button">Характер</button><button class="lc-tab" role="tab" data-tab="skin" type="button">Скины</button></div>
    <div class="lc-body">
     <section data-p="music"><div class="lc-grid" id="lcGenres">${GENRES.map(g=>`<button class="lc-gen" data-act="genre" data-k="${g.k}" aria-pressed="false" type="button" style="--gc:${g.col}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
      <div class="lc-row"><button class="lc-btn main" data-act="mplay" type="button" id="lcPlay">▶ Играть</button>
@@ -51,6 +51,7 @@ const UI=(()=>{
     <section data-p="char"><div class="lc-h">Имя</div><div class="lc-row" style="margin-top:0"><input type="text" id="lcNameIn" maxlength="18" aria-label="Имя компаньона"></div>
      <div class="lc-h">Характер, который складывается из общения</div><div id="lcTraits"></div>
      <p class="lc-note" id="lcCount" style="margin-top:12px"></p><div class="lc-row"><button class="lc-btn" data-act="resetchar" type="button">Сбросить характер</button></div></section>
+     <section data-p="skin" id="lcSkinP"></section>
    </div></div></section>`;
   document.body.appendChild(root);
   orb=q('#lcOrb'); canvas=q('#lcCanvas'); stageEl=q('#lcStage'); line=q('#lcLine');
@@ -71,7 +72,7 @@ const UI=(()=>{
   const c=C(); q('#lcMvol').value=Math.round(c.mvol*100); q('#lcMauto').checked=!!c.mauto; q('#lcSpeak').checked=!!c.speak; q('#lcPrideSfx').checked=!!c.prideSfx; q('#lcDrone').checked=!!c.drone; q('#lcInit').value=c.init; q('#lcVol').value=Math.round(clamp(c.vol,0,1)*100);
   q('#lcNameIn').value=c.name; q('#lcName').textContent=c.name;
  }
- function setTab(t){ tab=t; qa('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t))); qa('.lc-body>section').forEach(s=>s.classList.toggle('on',s.dataset.p===t)); if(t==='evo') evo(); if(t==='char') chr(); if(t==='mem') mem(); }
+ function setTab(t){ tab=t; qa('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t))); qa('.lc-body>section').forEach(s=>s.classList.toggle('on',s.dataset.p===t)); if(t==='evo') evo(); if(t==='char') chr(); if(t==='mem') mem(); if(t==='skin'){ try{ SKP.render(); }catch(e){ console.warn('skins',e); } } }
  function onClick(e){
   const el=e.target.closest('[data-act],[data-tab]'); if(!el||!root.contains(el)) return; S.lastAct=performance.now();
   if(el.dataset.tab){ setTab(el.dataset.tab); return; }
@@ -172,6 +173,6 @@ const UI=(()=>{
  }
  function thinking(on){ if(!root) return; const b=q('#lcAskBtn'); b.disabled=!!on; b.textContent=on?'Думаю…':'Спросить'; if(on&&S.mode==='mini'){} }
  function fallback(){ const d=document.createElement('div'); d.className='lc-fallback'; canvas.replaceWith(d); canvas=d; /* без WebGL: дышащий светящийся шар */ }
- return {build,colors,say,mood,level,music,lyric,meters,open,close,fit,fitSoon,fallback,syncControls,mem,refresh,log,thinking,
+ return {build,colors,say,mood,level,music,lyric,meters,open,close,fit,fitSoon,fallback,syncControls,mem,refresh,log,thinking,setTab,
   get canvas(){return canvas;}, get orb(){return orb;}, get stage(){return stageEl;}, get open_(){return panelOpen;}};
 })();

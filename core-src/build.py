@@ -4,7 +4,7 @@
 import re, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / 'core-src'
-order = ['data', 'gl', 'audio', 'music', 'sing', 'brain', 'life', 'ui', 'boot']
+order = ['data', 'gl', 'skin', 'skinui', 'audio', 'music', 'sing', 'brain', 'life', 'ui', 'boot']
 js = '\n'.join((src / f'{n}.js').read_text(encoding='utf-8') for n in order)
 css = (src / 'core.css').read_text(encoding='utf-8')
 block = ('<!--RSCORE:BEGIN-->\n<style id="rsCoreCss">\n' + css + '\n</style>\n'

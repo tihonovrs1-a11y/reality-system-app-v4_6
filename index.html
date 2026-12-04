@@ -11492,6 +11492,21 @@ body .zs:not(.zs-sticker) .sl-row:not(.sl-done) .sl-text{color:var(--text-main,#
 .zs.rs-selmode .sl-row.sl-done:not(.rs-pick) .rs-ck{border-style:dashed;border-color:#475569;opacity:.7}
 .zs.rs-selmode .sl-row.sl-done:not(.rs-pick){background:rgba(100,116,139,.07)}
 
+/* скины сферы */
+.lc-skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.lc-skc{display:flex;align-items:center;gap:9px;text-align:left;font:500 13px var(--font-main,system-ui);color:var(--text-main,#f1f5f9);background:rgba(255,255,255,.04);border:1px solid rgba(160,185,255,.2);border-radius:11px;padding:8px 10px;min-height:44px;cursor:pointer}
+.lc-skc i{flex:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--c),var(--b) 55%,var(--a));box-shadow:0 0 10px var(--b)}
+.lc-skc.on{border-color:var(--lc2,#8ab4ff);background:rgba(138,180,255,.12)}
+.lc-skc.pin::after{content:'📌';margin-left:auto;font-size:12px}
+.lc-sk-st{padding:10px 12px;border-radius:12px;border:1px solid rgba(160,185,255,.22);background:rgba(255,255,255,.04)}
+.lc-skd{border:1px solid rgba(160,185,255,.16);border-radius:12px;margin:8px 0;padding:0 12px 6px}
+.lc-skd summary{cursor:pointer;padding:10px 0;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted,#94a3b8)}
+.lc-sk-r{display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 0}
+.lc-sk-r input[type=range]{width:100%}
+.lc-sk-r input[type=color]{width:44px;height:30px;padding:0;border:1px solid rgba(160,185,255,.3);border-radius:8px;background:none}
+.lc-sk-r select{grid-column:2/4;background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(160,185,255,.25);border-radius:8px;padding:6px}
+.lc-sk-r b{min-width:38px;text-align:right;font-weight:600}
+
 </style>
 <script id="rsCoreJs">
 (function(){
@@ -11915,6 +11930,135 @@ void main(){
   col=mix(col,vec3(1.0,0.97,0.9),vA*(0.22*vG+0.6*stp));
   gl_FragColor=vec4(col*(1.15+0.35*vA),g*uAlpha*(0.4+0.6*vG)*(1.0+vA*stp*0.8));
 }`;
+/* ───────── ШЕЙДЕРЫ СКИНОВ (отдельные программы; при ошибке компиляции остаётся оригинал) ───────── */
+const MOTIF_FN=`
+uniform float uMot,uMotA,uMotS,uMotT; uniform vec3 uMotC,uMotD;
+float h11(float x){return fract(sin(x*127.1)*43758.5453);}
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lnn(float x,float w){float f=abs(fract(x)-0.5)*2.0;return smoothstep(1.0-w,1.0,f);}
+vec3 motif(vec3 p,float t){
+  float u=atan(p.z,p.x)/6.28318+0.5;
+  float v=asin(clamp(p.y,-1.0,1.0))/3.14159+0.5;
+  float S=uMotS; float T=uMotT;
+  float m=0.0; float g=0.0; float alt=0.0;
+  if(uMot<1.5){
+    m=max(lnn(u*S,0.06),lnn(v*S*0.5,0.06));
+  } else if(uMot<2.5){
+    vec3 c=floor(p*S); float hh=h21(c.xy+c.z*7.3); vec3 f=abs(fract(p*S)-0.5)*2.0; float e=max(max(f.x,f.y),f.z);
+    m=smoothstep(0.9,1.0,e)*0.9; g=step(0.72,hh)*(0.5+0.5*sin(t*T+hh*40.0))*0.9; alt=step(0.9,hh);
+  } else if(uMot<3.5){
+    float cl=floor(u*S*2.0); float sp=0.35+h11(cl)*0.8; float y=fract(v*S*0.5-t*sp*T*0.3+h11(cl+3.0));
+    float trail=pow(1.0-y,3.0); float glyph=step(0.35,h21(vec2(cl,floor(v*S*1.5)+floor(t*3.0*sp))));
+    alt=smoothstep(0.92,1.0,1.0-y); m=trail*glyph+alt*0.8; g=0.25;
+  } else if(uMot<4.5){
+    float sc=0.5+0.5*sin(v*S*40.0-t*T*2.0); float row=floor(v*S*1.2); float gl1=step(0.9,h21(vec2(row,floor(t*5.0))));
+    float shift=lnn(u*S*2.0+gl1*3.0,0.3);
+    m=sc*0.28+gl1*shift*0.9; alt=gl1; g=(1.0-sc)*0.15;
+  } else if(uMot<5.5){
+    float w=sin(v*S*6.28318+snoise(p*1.7)*3.0+t*0.05*T);
+    m=smoothstep(0.55,1.0,w)*0.7+h21(floor(p.xy*70.0)+floor(p.z*70.0))*0.05;
+    g=smoothstep(0.1,1.0,-w)*0.6; alt=smoothstep(0.7,1.0,w);
+  } else if(uMot<6.5){
+    float ang=atan(p.z,p.x); float rad=acos(clamp(p.y,-1.0,1.0));
+    float s=sin(ang*3.0+rad*S*0.9-t*T); float eq=exp(-p.y*p.y*60.0);
+    m=smoothstep(0.7,1.0,s)*0.55+eq*0.95; g=smoothstep(0.2,1.0,-s)*0.45*(1.0-eq); alt=eq;
+  } else if(uMot<7.5){
+    float a=abs(fract(u*S+t*0.03*T)-0.5)*2.0; float b=abs(fract(v*S*0.6)-0.5)*2.0; float k=abs(a-b);
+    m=1.0-smoothstep(0.0,0.07,k); g=step(a,b)*0.5; alt=step(b,a);
+  } else if(uMot<8.5){
+    float ridge=1.0-abs(snoise(p*2.2+vec3(0.0,0.0,t*0.04*T))); float belt=lnn(v*S*0.5,0.05);
+    m=max(pow(ridge,7.0)*0.6,belt*0.9); alt=belt; g=(1.0-ridge)*0.12;
+  } else if(uMot<9.5){
+    float r1=1.0-abs(snoise(p*3.0+vec3(0.0,t*0.05*T,0.0))); float r2=1.0-abs(snoise(p*5.5-vec3(t*0.04*T,0.0,2.0)));
+    m=pow(r1,9.0)+pow(r2,12.0)*0.6; g=smoothstep(0.0,0.6,0.6-r1*0.6)*0.5; alt=smoothstep(0.55,0.75,snoise(p*1.1+vec3(3.0))*0.5+0.5);
+  } else if(uMot<10.5){
+    float d=acos(clamp(p.y,-1.0,1.0))/3.14159; float rg=floor(d*S); float wire=lnn(d*S,0.08)+lnn(u*20.0,0.05)*0.6;
+    m=0.55+wire*0.45; alt=mod(rg,2.0); if(d<0.03){alt=1.0;m=1.0;}
+  } else if(uMot<11.5){
+    float row=floor(v*S); float cu=u*S*3.0; float hh=h21(vec2(floor(cu),row)); float bar=1.0-smoothstep(0.1,0.16,abs(fract(cu)-0.5));
+    float belt=lnn(v*S,0.05);
+    m=max(step(0.5,hh)*bar*0.85,belt*0.8); alt=belt; g=(1.0-bar)*0.2;
+  } else if(uMot<12.5){
+    float row=floor(v*S); float cu=u*S*2.5; float hh=h21(vec2(floor(cu),row)); float fu=fract(cu); float fv=fract(v*S);
+    float bx=step(0.15,fu)*(1.0-step(0.85,fu))*step(0.2,fv)*(1.0-step(0.8,fv)); float belt=lnn(v*S,0.07);
+    m=max(bx*step(0.45,hh)*0.85,belt*0.9); alt=belt; g=(1.0-bx)*0.18;
+  } else if(uMot<13.5){
+    vec2 gp=vec2(u*S*2.0,v*S); vec2 id=floor(gp); vec2 f=fract(gp)-0.5; float hh=h21(id);
+    float dd=1.0-smoothstep(0.05,0.14,length(f)); float pulse=0.5+0.5*sin(t*T*2.0+hh*6.28318);
+    float lh=lnn(gp.y+0.5,0.06)*step(0.5,h21(id+vec2(0.3,1.7))); float lv=lnn(gp.x+0.5,0.06)*step(0.5,h21(id+vec2(2.1,0.4)));
+    m=max(dd*(0.5+0.5*pulse),max(lh,lv)*0.55); alt=step(0.85,hh);
+  } else if(uMot<14.5){
+    vec3 pa=normalize(vec3(0.7,0.3,0.5)); vec3 pb=normalize(vec3(-0.6,0.2,-0.7));
+    float da=acos(clamp(dot(p,pa),-1.0,1.0)); float db=acos(clamp(dot(p,pb),-1.0,1.0));
+    float w=sin(da*S*2.0-t*T*2.0)+sin(db*S*2.0-t*T*2.0);
+    m=smoothstep(1.0,2.0,w); g=smoothstep(1.0,2.0,-w)*0.45; alt=0.5+0.5*sin(da*S-db*S);
+  } else if(uMot<15.5){
+    float fy=fract(v*S*0.5); float band=lnn(v*S*0.5,0.03); float nb=1.0-smoothstep(0.0,0.07,min(fy,1.0-fy));
+    float ticks=lnn(u*S*8.0,0.25); float wedge=smoothstep(0.88,1.0,fract(u-t*0.08*T))*0.7;
+    m=max(max(band*0.7,nb*ticks*0.8),wedge); alt=wedge;
+  } else if(uMot<16.5){
+    vec2 gp=vec2(u*S*2.0,v*S); vec2 id=floor(gp); float hh=h21(id); float gridl=max(lnn(gp.x,0.05),lnn(gp.y,0.05));
+    float eqb=1.0-smoothstep(0.015,0.045,abs(p.y));
+    m=max(gridl*0.8,eqb); g=step(0.5,hh)*0.4; alt=eqb;
+  } else if(uMot<17.5){
+    float c=sin(u*6.28318*S*0.5+snoise(vec3(p.x*1.5,p.y*2.0-t*0.08*T,p.z*1.5))*2.5+t*0.1*T);
+    float band=smoothstep(0.1,1.0,c); float wl=smoothstep(-0.2,0.5,p.y);
+    m=band*wl; alt=clamp(p.y*0.6+0.5,0.0,1.0); g=(1.0-wl)*0.15;
+  } else if(uMot<18.5){
+    float c1=1.0-abs(snoise(p*3.2+vec3(0.0,t*0.12*T,0.0))); float c2=1.0-abs(snoise(p*5.4-vec3(t*0.1*T,0.0,t*0.07*T)));
+    m=clamp(pow(c1,10.0)+pow(c2,10.0),0.0,1.0); alt=c2;
+  } else if(uMot<19.5){
+    float r=1.0-abs(snoise(vec3(p.x*2.4,p.y*5.0,p.z*2.4)));
+    vec2 fq=floor(p.xy*45.0); float ff=step(0.994,h21(fq+floor(p.z*37.0)))*(0.5+0.5*sin(t*3.0+h21(fq)*20.0));
+    m=max(pow(r,9.0)*0.8,ff); alt=step(0.01,ff); g=(1.0-r)*0.1;
+  } else if(uMot<20.5){
+    vec3 sd=normalize(vec3(0.4,0.15,0.9)); vec3 ax=normalize(cross(sd,vec3(0.0,1.0,0.0))); vec3 ay=cross(ax,sd);
+    float an=atan(dot(p,ay),dot(p,ax)); float fall=smoothstep(0.1,1.0,dot(p,sd)); float rays=0.5+0.5*sin(an*S+t*0.3*T);
+    m=rays*fall; alt=1.0-fall;
+  } else if(uMot<21.5){
+    float w=0.5+0.5*sin(v*S*120.0+snoise(p*2.5)*7.0);
+    m=pow(w,4.0)*0.45;
+  } else if(uMot<22.5){
+    float bl=max(snoise(p*1.6+vec3(0.0,t*0.1*T,0.0)),0.0); float sp1=pow(max(dot(p,normalize(vec3(-0.5,0.7,0.6))),0.0),20.0);
+    m=pow(bl,2.5)*0.9+sp1; alt=sp1;
+  } else if(uMot<23.5){
+    float bb=1.0-smoothstep(0.0,0.1,abs(fract(u+v*0.7-t*0.05*T)-0.5));
+    m=bb*0.8;
+  } else {
+    float s=sin(v*S*6.28318+sin(u*6.28318*3.0+t*T)*1.5); float pole=smoothstep(0.82,0.97,abs(p.y)); float spk=lnn(u*8.0,0.12)*pole;
+    m=max(smoothstep(0.75,1.0,s)*0.7,spk); alt=pole; g=smoothstep(0.3,1.0,-s)*0.25;
+  }
+  return vec3(clamp(m,0.0,1.0),clamp(g,0.0,1.0),clamp(alt,0.0,1.0));
+}
+`;
+(function(){
+  const rp=(s,a,b)=>(s&&s.indexOf(a)>=0)?s.replace(a,b):null;
+  SH.shellSVS=rp(SH.shellVS,'vec3 dp(vec3 p){return p*(1.0+field(p))*uPulse;}',
+`uniform float uSup;
+vec3 sup(vec3 p){ if(abs(uSup-2.0)<0.02) return p; vec3 a=pow(abs(p),vec3(uSup)); float k=pow(a.x+a.y+a.z,1.0/uSup); return p/max(k,0.0001); }
+vec3 dp(vec3 p){return sup(p)*(1.0+field(p))*uPulse;}`);
+  let f=rp(SH.shellFS,'void main(){\n  vec3 N=normalize(vNv);',MOTIF_FN+'void main(){\n  vec3 N=normalize(vNv);');
+  f=rp(f,'  col*=uEnergy;',`  if(uMot>0.5&&uMotA>0.002){
+    vec3 mm=motif(vUnit,uTime);
+    vec3 pc=mix(uMotC,uMotD,mm.z);
+    col=col*(1.0-mm.y*0.5*uMotA)+pc*mm.x*uMotA*1.15;
+  }
+  col*=uEnergy;`);
+  SH.shellSFS=f;
+  let pv=rp(SH.partVS,'uniform float uTime,uPh,uPW,uShell,uBurst,uPx,uKick;','uniform float uTime,uPh,uPW,uShell,uBurst,uPx,uKick; uniform float uPSt,uPSpd,uPDir;');
+  pv=rp(pv,'  vec4 mv=uMV*vec4(d*r,1.0);',`  vec3 pp=d*r;
+  if(uPSt>0.5&&uPSt<1.5){
+    float an=aSeed.x*6.28318+uPh*0.05; float rad=uShell*0.8+aSeed.y*0.9+uBurst*0.5;
+    float yy=fract(aSeed.z+uTime*uPSpd*(0.3+aSeed.w)*uPDir)*2.0-1.0;
+    pp=vec3(cos(an)*rad,yy*1.9,sin(an)*rad);
+  } else if(uPSt>1.5&&uPSt<2.5){
+    float rad=1.25+aSeed.y*0.85+uBurst*0.4; float an=aSeed.x*6.28318+uPh*(0.8/rad)*uPDir;
+    pp=vec3(cos(an)*rad,(aSeed.z-0.5)*0.14,sin(an)*rad);
+  }
+  vec4 mv=uMV*vec4(pp,1.0);`);
+  pv=rp(pv,'vA=0.35+0.65*aSeed.y; vH=aSeed.w;','vA=0.35+0.65*aSeed.y; vH=aSeed.w; if(uPSt>0.5) vA*=1.0-smoothstep(1.2,1.9,abs(pp.y));');
+  SH.partSVS=pv;
+})();
 SH.haloVS=`attribute vec3 aPos; uniform mat4 uMV,uP; varying vec2 vUv;
 void main(){vUv=aPos.xy*0.5+0.5;gl_Position=uP*uMV*vec4(aPos,1.0);}`;
 SH.haloFS=`uniform vec3 uC; uniform float uG; varying vec2 vUv;
@@ -12009,6 +12153,9 @@ const GLR=(function(){
    prog('shell',SH.shellVS,SH.shellFS); prog('core',SH.coreVS,SH.coreFS); prog('part',SH.partVS,SH.partFS);
    prog('gal',SH.galVS,SH.galFS); prog('halo',SH.haloVS,SH.haloFS); prog('star',SH.starVS,SH.starFS); prog('flat',SH.flatVS,SH.flatFS); prog('tor',SH.torVS,SH.torFS);
   }catch(e){ console.warn('LivingCore shader error:',e.message); gl=null; return false; }
+  /* скины: отдельные программы, при ошибке остаётся оригинальный рендер */
+  try{ if(SH.shellSVS&&SH.shellSFS) prog('shellS',SH.shellSVS,SH.shellSFS); }catch(e){ delete P.shellS; try{console.warn('skin shell:',e.message);}catch(_){} }
+  try{ if(SH.partSVS) prog('partS',SH.partSVS,SH.partFS); }catch(e){ delete P.partS; try{console.warn('skin part:',e.message);}catch(_){} }
   /* сфера */
   const Wd=opt.coarse?96:136, Hd=opt.coarse?64:92, vs=new Float32Array((Wd+1)*(Hd+1)*3), ix=new Uint16Array(Wd*Hd*6);
   let k=0; for(let i=0;i<=Hd;i++){const th=i/Hd*Math.PI;for(let j=0;j<=Wd;j++){const ph=j/Wd*Math.PI*2;
@@ -12043,6 +12190,27 @@ const GLR=(function(){
   for(let p=1;p<5;p++){const y=Math.cos(p/5*Math.PI)*R,rr=Math.sin(p/5*Math.PI)*R;for(let i=0;i<seg;i++){const a=i/seg*6.2832,b=(i+1)/seg*6.2832;
    L.push(Math.cos(a)*rr,y,Math.sin(a)*rr,Math.cos(b)*rr,y,Math.sin(b)*rr);}}
   B.cage=buf(new Float32Array(L)); B.cageN=L.length/3;
+
+  /* клетки скинов: куб, октаэдр, икосаэдр, гиро-кольца */
+  (function(){
+   const mk=a=>({b:buf(new Float32Array(a)),n:a.length/3});
+   const edges=(V,pred)=>{const o=[];for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)if(pred(V[i],V[j]))o.push(...V[i],...V[j]);return o};
+   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+   const cv=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])cv.push([x*.92,y*.92,z*.92]);
+   const cube=edges(cv,(a,b)=>Math.abs(dist(a,b)-1.84)<.01);
+   const ov=[[1.6,0,0],[-1.6,0,0],[0,1.6,0],[0,-1.6,0],[0,0,1.6],[0,0,-1.6]];
+   const oct=edges(ov,(a,b)=>Math.abs(dist(a,b)-1.6*Math.SQRT2)<.01);
+   const ph=(1+Math.sqrt(5))/2, iv=[];
+   for(const a of[-1,1])for(const b of[-1,1]){iv.push([0,a,b*ph],[a,b*ph,0],[b*ph,0,a]);}
+   const il=Math.hypot(1,ph), ivn=iv.map(v=>[v[0]/il*1.58,v[1]/il*1.58,v[2]/il*1.58]);
+   let mn=1e9;for(let i=0;i<ivn.length;i++)for(let j=i+1;j<ivn.length;j++)mn=Math.min(mn,dist(ivn[i],ivn[j]));
+   const ico=edges(ivn,(a,b)=>dist(a,b)<mn*1.02);
+   const gy=[],N=72;
+   for(let r=0;r<3;r++)for(let i=0;i<N;i++){const a0=i/N*6.28318,a1=(i+1)/N*6.28318,R=1.52+r*.05;
+    const f=a=>r===0?[Math.cos(a)*R,Math.sin(a)*R,0]:r===1?[0,Math.cos(a)*R,Math.sin(a)*R]:[Math.sin(a)*R,0,Math.cos(a)*R];
+    gy.push(...f(a0),...f(a1));}
+   B.cages=[{b:B.cage,n:B.cageN},mk(cube),mk(oct),mk(ico),mk(gy)];
+  })();
   /* разряды: динамический буфер */
   B.arcMax=7*14*2; B.arc=buf(new Float32Array(B.arcMax*3),gl.DYNAMIC_DRAW); B.arcN=0;
   gl.clearColor(0,0,0,0);
@@ -12058,7 +12226,7 @@ const GLR=(function(){
  }
  function draw(R){
   if(!ok) return;
-  const asp=W/H, Pm=M4.persp(FOV,asp,.1,60), V=M4.T(0,0,-CAMZ);
+  const asp=W/H, Pm=M4.persp(FOV,asp,.1,60), V=M4.T(0,0,-CAMZ), sk=R.skin||null;
   const px=H/(2*Math.tan(FOV/2))*R.rigS;
   const Mrig=M4.mul(M4.mul(M4.mul(M4.T(R.rigX,R.rigY,0),M4.Rx(R.rigRX)),M4.Ry(R.rigRY)),M4.S(R.rigS));
   const Mb=M4.mul(M4.mul(M4.mul(Mrig,M4.Ry(R.bodyRY)),M4.Rx(R.bodyRX)),M4.S(R.bodyS));
@@ -12093,14 +12261,14 @@ const GLR=(function(){
   /* 3. оболочка */
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  use('shell',{uP:Pm,uMV:MVb,uNM:NM,uTime:R.time,uPh:R.ph,uAmp:R.amp,uFreq:R.freq,uSpike:R.spike,uSharp:R.sharp,uSFreq:R.sfreq,uJit:R.jit,uPulse:R.pulse,
-   uTouch:R.touch,uEnergy:R.energy,uFres:R.fres,uFil:R.fil,uIrid:R.irid,uDissolve:R.dissolve,uWin:R.win,uFlash:R.flash,uTip:R.tip,uC1:c1,uC2:c2,uC3:c3});
+  use(sk&&P.shellS?'shellS':'shell',{uP:Pm,uMV:MVb,uNM:NM,uTime:R.time,uPh:R.ph,uAmp:R.amp,uFreq:R.freq,uSpike:R.spike,uSharp:R.sharp,uSFreq:R.sfreq,uJit:R.jit,uPulse:R.pulse,
+   uTouch:R.touch,uEnergy:R.energy,uFres:R.fres,uFil:R.fil,uIrid:R.irid,uDissolve:R.dissolve,uWin:R.win,uFlash:R.flash,uTip:R.tip,uC1:c1,uC2:c2,uC3:c3,uSup:sk?sk.sup:2,uMot:sk?sk.mot:0,uMotA:sk?sk.motA:0,uMotS:sk?sk.motS:8,uMotT:sk?sk.motT:1,uMotC:sk?sk.motC:c3,uMotD:sk?sk.motD:c3});
   attr(B.sphere,0,3); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.sphereIdx); gl.drawElements(gl.TRIANGLES,B.sphereN,gl.UNSIGNED_SHORT,0);
   gl.disable(gl.CULL_FACE); gl.depthMask(false); ADDB();
   /* 4. решётка, орбиты, волны, разряды, частицы */
   if(R.cageOp>.004){
    use('flat',{uP:Pm,uMV:M4.mul(V,M4.mul(M4.mul(Mb,M4.Ry(R.cageY)),M4.Rx(R.cageX))),uC:c2,uOp:R.cageOp});
-   attr(B.cage,0,3); gl.drawArrays(gl.LINES,0,B.cageN);
+   const cg=(B.cages&&sk&&B.cages[sk.cage|0])||{b:B.cage,n:B.cageN}; attr(cg.b,0,3); gl.drawArrays(gl.LINES,0,cg.n);
   }
   for(const o of R.orbits){ if(o.op<.004) continue;
    const M=M4.mul(M4.mul(M4.mul(M4.mul(Mb,M4.Rx(o.rx)),M4.Ry(o.ry)),M4.Rz(o.rz)),M4.S(o.r));
@@ -12114,7 +12282,7 @@ const GLR=(function(){
    use('flat',{uP:Pm,uMV:MVb,uC:c3,uOp:R.arcOp}); attr(B.arc,0,3); gl.drawArrays(gl.LINES,0,B.arcN);
   }
   lanes(1);
-  use('part',{uP:Pm,uMV:MVb,uTime:R.time,uPh:R.pph,uPW:R.pw,uShell:R.pshell,uBurst:R.burst,uPx:px*R.bodyS,uKick:R.kick,uC2:c2,uC3:c3,uAlpha:R.partAlpha});
+  use(sk&&P.partS?'partS':'part',{uPSt:sk?sk.pst:0,uPSpd:sk?sk.psp:0,uPDir:sk?sk.pdir:-1,uP:Pm,uMV:MVb,uTime:R.time,uPh:R.pph,uPW:R.pw,uShell:R.pshell,uBurst:R.burst,uPx:px*R.bodyS,uKick:R.kick,uC2:c2,uC3:c3,uAlpha:R.partAlpha});
   attr(B.part,0,4); gl.drawArrays(gl.POINTS,0,Math.max(1,Math.min(B.NP,R.partCount|0)));
  }
  /* луч от курсора (NDC) к сфере: возвращает точку в системе координат тела */
@@ -12129,6 +12297,302 @@ const GLR=(function(){
   return {inside:true,dist:0,rad:Math.min(1,Math.hypot(h[0],h[1])),dir:[h[0]*n[0]+h[1]*n[1]+h[2]*n[2], h[0]*n[3]+h[1]*n[4]+h[2]*n[5], h[0]*n[6]+h[1]*n[7]+h[2]*n[8]]};
  }
  return {init,resize,draw,setArcs,hit,ok:()=>ok,CAMZ,FOV,get NP(){return B.NP;}};
+})();
+
+/* ───────── СКИНЫ СФЕРЫ: свой для каждой темы и вселенной ─────────
+   Скин включается сам по теме приложения (body[data-theme]) и плавно перетекает в другой.
+   mot — узор на оболочке (см. motif() в gl.js), sup — форма тела (2 = шар, 10 = куб, 1.5 = пирамида),
+   cage — клетка вокруг сферы (0 сетка, 1 куб, 2 октаэдр, 3 икосаэдр, 4 гиро-кольца),
+   ps — частицы (0 облако, 1 вертикальные потоки, 2 орбитальный пояс), pd — направление (−1 вниз, +1 вверх). */
+const SKN=(function(){
+ const H=hex2rgb;
+ const SK=o=>Object.assign({n:'',pal:['#101828','#3b82f6','#e0f2fe'],mix:.8,mot:0,ms:8,mt:1,ma:.85,mc:'#ffffff',md:'#ffffff',
+  sup:2,amp:1,freq:1,spike:1,fil:1,irid:1,win:0,fres:1,cage:0,cm:0,ps:0,pd:-1,psp:.2,pm:0,pc:0,glow:1},o);
+ const LIST={
+  /* ── базовые темы ── */
+  void:SK({n:'Ночной разлом',pal:['#0b1030','#4c6fff','#9be7ff'],mix:.4,mot:6,ms:6,ma:.32,mc:'#7aa2ff',md:'#c4b5fd'}),
+  neon:SK({n:'Неон',pal:['#2a0a3a','#d946ef','#22d3ee'],mix:.85,mot:1,ms:10,ma:.85,mc:'#22d3ee',md:'#f0abfc',fil:.5,irid:1.3,cage:3,cm:.12}),
+  forest:SK({n:'Лес',pal:['#05180d','#10b981','#bef264'],mix:.85,mot:19,ms:8,ma:.9,mc:'#bef264',md:'#fde047',amp:1.2,freq:.8,fil:.6,ps:1,pd:1,psp:.07,pm:.5,pc:.35}),
+  dawn:SK({n:'Рассвет',pal:['#2b0d0d','#f97316','#fde68a'],mix:.85,mot:20,ms:12,ma:.85,mc:'#fbbf24',md:'#fb7185',glow:1.1,amp:.8}),
+  ocean:SK({n:'Океан',pal:['#04182b','#0ea5e9','#99f6e4'],mix:.85,mot:18,ms:6,ma:.9,mc:'#99f6e4',md:'#7dd3fc',win:.12,amp:.8,freq:.7,fres:1.3,ps:1,pd:1,psp:.1,pm:.5,pc:.35}),
+  graphite:SK({n:'Графит',pal:['#101012','#71717a','#fafafa'],mix:.88,mot:21,ms:6,ma:.8,mc:'#e4e4e7',md:'#a1a1aa',sup:2.4,amp:.5,fil:.25,irid:.2,cage:2,cm:.1}),
+  cyber:SK({n:'Киберпанк',pal:['#12031f','#ff2a6d','#05d9e8'],mix:.88,mot:4,ms:8,ma:.9,mc:'#05d9e8',md:'#fcee0a',sup:3,spike:1.3,fil:.5,cage:1,cm:.14}),
+  /* ── кино ── */
+  dune:SK({n:'Дюна',pal:['#2a1606','#c8842a','#ffd68a'],mix:.88,mot:5,ms:6,ma:.9,mc:'#ffe0a3',md:'#ff9b3a',amp:1.2,freq:.7,fil:.15,irid:.1,cage:2,cm:.14,ps:1,pd:1,psp:.12,pm:.55,pc:.45}),
+  interstellar:SK({n:'Интерстеллар',pal:['#05060e','#e0903c','#fff1d6'],mix:.88,mot:6,ms:7,ma:.9,mc:'#ffd9a0',md:'#ffffff',amp:.35,fil:.3,irid:.25,fres:1.5,ps:2,pd:1,psp:.2,pm:.6,pc:.5}),
+  inception:SK({n:'Начало',pal:['#0b1220','#5d7aa6','#e6efff'],mix:.88,mot:7,ms:6,ma:.85,mc:'#cfe0ff',md:'#7f9bc9',sup:5,amp:.15,spike:.3,fil:.2,cage:1,cm:.2}),
+  bladerunner:SK({n:'Бегущий по лезвию',pal:['#0a0614','#ff3e7f','#2de2e6'],mix:.88,mot:4,ms:10,ma:.9,mc:'#2de2e6',md:'#ff9d3e',amp:.8,fil:.45,ps:1,pd:-1,psp:.55,pm:.55,pc:.5}),
+  tron:SK({n:'Трон',pal:['#02070d','#16c7ff','#fff2c8'],mix:.9,mot:1,ms:12,ma:1,mc:'#27e1ff',md:'#ff9f1c',amp:.1,fil:.15,irid:.1,cage:3,cm:.2,ps:2,pd:1,psp:.2,pm:.55,pc:.45}),
+  matrix:SK({n:'Матрица',pal:['#000d03','#00a63a','#b6ffc8'],mix:.9,mot:3,ms:10,ma:1,mc:'#00ff6a',md:'#eaffee',amp:.3,fil:.1,irid:0,ps:1,pd:-1,psp:.6,pm:.6,pc:.55}),
+  /* ── мифы ── */
+  olympus:SK({n:'Олимп',pal:['#8a93a8','#e9eefb','#ffe9a8'],mix:.85,mot:8,ms:8,ma:.85,mc:'#ffd36b',md:'#ffefb0',amp:.25,fil:.15,irid:.5,cage:4,cm:.18,ps:1,pd:1,psp:.06,pm:.45,pc:.3}),
+  hades:SK({n:'Аид',pal:['#1a0505','#c2200a','#7dffb3'],mix:.9,mot:9,ms:6,ma:1,mc:'#ff7a1a',md:'#7dffb3',amp:1.35,spike:1.5,fil:.5,ps:1,pd:1,psp:.5,pm:.6,pc:.5}),
+  odyssey:SK({n:'Одиссея',pal:['#06182b','#1f6fb2','#ffd27a'],mix:.85,mot:24,ms:6,ma:.85,mc:'#ffd27a',md:'#e8f6ff',amp:.7,freq:.7,fil:.3,cage:4,cm:.12,ps:1,pd:1,psp:.1,pm:.45,pc:.3}),
+  ragnarok:SK({n:'Рагнарёк',pal:['#06131c','#3aa6c9','#ff7a2e'],mix:.88,mot:11,ms:6,ma:.9,mc:'#9be7ff',md:'#ff7a2e',spike:1.4,amp:1.1,fil:.35,cage:3,cm:.14,ps:1,pd:-1,psp:.25,pm:.55,pc:.5}),
+  anubis:SK({n:'Анубис',pal:['#0b0a10','#c9a227','#4aa3ff'],mix:.88,mot:12,ms:6,ma:.9,mc:'#f2c94c',md:'#4aa3ff',sup:1.55,amp:.15,spike:.3,fil:.15,irid:.2,cage:2,cm:.12,ps:1,pd:1,psp:.07,pm:.45,pc:.3}),
+  /* ── будущее ── */
+  nexus:SK({n:'Нексус',pal:['#05101c','#2fd3ff','#e8f7ff'],mix:.88,mot:13,ms:6,ma:.95,mc:'#7ef0ff',md:'#c4a1ff',amp:.35,fil:.3,cage:3,cm:.2}),
+  quantum:SK({n:'Квант',pal:['#0a0720','#7c4dff','#6ff3ff'],mix:.88,mot:14,ms:6,ma:.9,mc:'#6ff3ff',md:'#ff7cf0',amp:.6,fil:.5,irid:1.4,ps:2,pd:1,psp:.2,pm:.5,pc:.4}),
+  cybercore:SK({n:'Киберъядро',pal:['#050d08','#3fbf6a','#ffb347'],mix:.88,mot:15,ms:8,ma:.95,mc:'#7dff9a',md:'#ffb347',sup:3.2,amp:.1,fil:.1,cage:2,cm:.22}),
+  orbital:SK({n:'Орбита',pal:['#0a1020','#8aa4d6','#fff6e0'],mix:.88,mot:16,ms:6,ma:.85,mc:'#cfe0ff',md:'#ffd36b',sup:2.5,amp:.08,fil:.1,irid:.3,cage:4,cm:.15,ps:2,pd:1,psp:.2,pm:.5,pc:.4}),
+  /* ── дизайн ── */
+  swiss:SK({n:'Швейцарская школа',pal:['#101010','#e11d1d','#ffffff'],mix:.9,mot:1,ms:6,ma:.9,mc:'#ffffff',md:'#e11d1d',amp:.03,spike:0,fil:0,irid:0}),
+  liquidglass:SK({n:'Жидкое стекло',pal:['#6b7fd8','#b6c8ff','#ffffff'],mix:.85,mot:22,ms:6,ma:.9,mc:'#ffffff',md:'#ffd1f0',win:.28,amp:.8,freq:.5,fres:1.7,irid:1.8,fil:.15}),
+  monolith:SK({n:'Монолит',pal:['#1b1b1d','#6b6b70','#d0d0d4'],mix:.9,mot:2,ms:4,ma:.85,mc:'#d0d0d4',md:'#ff5a1f',sup:10,amp:0,spike:0,fil:0,irid:0,cage:1,cm:.12}),
+  aurora:SK({n:'Аврора',pal:['#031a1c','#19c9a1','#e56bff'],mix:.88,mot:17,ms:6,ma:.95,mc:'#5dffb3',md:'#e56bff',amp:.55,fil:.35,irid:1.2,ps:1,pd:1,psp:.05,pm:.45,pc:.3}),
+  noir:SK({n:'Нуар',pal:['#050505','#4a4a4a','#ffffff'],mix:.92,mot:23,ms:1,ma:.85,mc:'#ffffff',md:'#ffffff',amp:.1,spike:.1,fil:.1,irid:0,fres:1.8}),
+  darts:SK({n:'Дартс',pal:['#0a1a10','#c1121f','#2a9d5a'],mix:.9,mot:10,ms:10,ma:.95,mc:'#c1121f',md:'#1f9d55',amp:0,spike:0,fil:0,irid:0})
+ };
+ const NEUTRAL={sup:2,amp:1,freq:1,spike:1,fil:1,irid:1,win:0,fres:1,cm:0,psp:.2,pm:0,pc:0,glow:1,ma:0};
+ const NKEYS=Object.keys(NEUTRAL);
+ const CATS=[['Темы',['void','neon','forest','dawn','ocean','graphite','cyber']],['Кино',['dune','interstellar','inception','bladerunner','tron','matrix']],['Мифы',['olympus','hades','odyssey','ragnarok','anubis']],['Будущее',['nexus','quantum','cybercore','orbital']],['Дизайн',['swiss','liquidglass','monolith','aurora','noir','darts']]];
+ const MOTIFS=['Без узора','Сетка','Блоки','Код-дождь','Глитч','Барханы','Вихрь','Складки','Мрамор','Лава','Мишень','Руны','Иероглифы','Нейросеть','Интерференция','HUD','Панели','Сияние','Блики воды','Прожилки','Лучи','Металл','Стекло','Блик','Волны'];
+ const CAGES=['Сетка','Куб','Октаэдр','Икосаэдр','Гиро-кольца'], PSTY=['Облако','Потоки','Пояс'];
+ const seq=n=>Array.from({length:n},(_,i)=>i);
+ const PARAMS=[
+  {k:'pal0',l:'Цвет основы',g:'Цвета',type:'color'},{k:'pal1',l:'Цвет тела',g:'Цвета',type:'color'},{k:'pal2',l:'Цвет свечения',g:'Цвета',type:'color'},
+  {k:'mc',l:'Цвет узора A',g:'Цвета',type:'color'},{k:'md',l:'Цвет узора B',g:'Цвета',type:'color'},
+  {k:'mix',l:'Сила окраски',g:'Цвета',min:0,max:1,step:.05},{k:'glow',l:'Свечение',g:'Цвета',min:.4,max:2,step:.05},
+  {k:'sup',l:'Форма: пирамида · шар · куб',g:'Тело',min:1.4,max:10,step:.1},{k:'amp',l:'Рельеф',g:'Тело',min:0,max:2,step:.05},{k:'freq',l:'Частота рельефа',g:'Тело',min:.3,max:2.5,step:.05},
+  {k:'spike',l:'Шипы',g:'Тело',min:0,max:2.5,step:.05},{k:'fil',l:'Энергетические нити',g:'Тело',min:0,max:2,step:.05},{k:'irid',l:'Радужность',g:'Тело',min:0,max:2,step:.05},
+  {k:'win',l:'Прозрачность',g:'Тело',min:0,max:.5,step:.02},{k:'fres',l:'Контур по краю',g:'Тело',min:.5,max:2.5,step:.05},
+  {k:'mot',l:'Узор',g:'Узор',type:'select',opts:MOTIFS,vals:seq(25)},{k:'ma',l:'Сила узора',g:'Узор',min:0,max:1.2,step:.05},{k:'ms',l:'Масштаб узора',g:'Узор',min:2,max:24,step:2},{k:'mt',l:'Скорость узора',g:'Узор',min:0,max:3,step:.1},
+  {k:'cage',l:'Клетка вокруг',g:'Клетка',type:'select',opts:CAGES,vals:seq(5)},{k:'cm',l:'Яркость клетки',g:'Клетка',min:0,max:.5,step:.02},
+  {k:'ps',l:'Частицы',g:'Частицы',type:'select',opts:PSTY,vals:seq(3)},{k:'pd',l:'Направление',g:'Частицы',type:'select',opts:['Вниз','Вверх'],vals:[-1,1]},{k:'psp',l:'Скорость частиц',g:'Частицы',min:0,max:1,step:.02},{k:'pm',l:'Заметность частиц',g:'Частицы',min:0,max:1,step:.05}
+ ];
+ const PMAP={}; PARAMS.forEach(p=>PMAP[p.k]=p);
+ let tryId=null, ver=0, cache={}, lastTheme=null, lastVer=-1, appliedSig=null, gate=0;
+ /* настройки живут в состоянии ядра (state.core.skin): синхронизируются вместе с приложением */
+ const st=()=>{ const c=C(); let s=c.skin; if(!s||typeof s!=='object') s=c.skin={pin:'',custom:{},off:false};
+  if(!s.custom||typeof s.custom!=='object') s.custom={}; if(typeof s.pin!=='string') s.pin=''; return s; };
+ const save=()=>{ ver++; try{ saveSoon(); }catch(e){} };
+ const V=Object.assign({},NEUTRAL), D={mot:0,ms:8,mt:1,cage:0,ps:0,pd:-1};
+ const mc=[1,1,1], md=[1,1,1];
+ const out={sup:2,mot:0,motA:0,motS:8,motT:1,motC:mc,motD:md,pst:0,psp:.2,pdir:-1,cage:0,cm:0,amp:1,freq:1,spike:1,fil:1,irid:1,win:0,fres:1,glow:1,pm:0,pc:0};
+ const bodyTheme=()=>{ const b=document.body; const t=b&&b.dataset?b.dataset.theme:''; return t||'void'; };
+ /* что показывается: примерка > закреплённый > скин текущей темы */
+ const themeId=()=>{ if(tryId) return tryId; const pin=st().pin; if(pin&&LIST[pin]) return pin; return bodyTheme(); };
+ /* итоговый скин = базовый + личные настройки */
+ function eff(id){
+  const b=LIST[id]; if(!b) return null; const c=cache[id]; if(c&&c.v===ver) return c.o;
+  const cu=st().custom[id]||{}, o=Object.assign({},b); o.pal=b.pal.slice();
+  for(const k in cu){ if(k.indexOf('pal')===0) o.pal[+k.slice(3)]=cu[k]; else o[k]=cu[k]; }
+  if(o.ps>0&&o.pm<.2){ o.pm=.5; o.pc=Math.max(o.pc,.4); } else if(cu.pm!==undefined&&cu.pc===undefined) o.pc=o.ps>0?Math.min(1,o.pm*.85):0;
+  cache[id]={v:ver,o}; return o;
+ }
+ const target=()=>st().off?null:eff(themeId());
+ /* true, когда сменился показанный скин или его настройки: цвета нужно пересчитать сразу */
+ function step(dt){
+  const on=!st().off, id=themeId(); let changed=false;
+  if(id!==lastTheme||ver!==lastVer){ lastTheme=id; lastVer=ver; changed=true; }
+  const tg=on?eff(id):null, k=1-Math.exp(-2.6*dt);
+  for(const key of NKEYS){ const goal=tg&&tg[key]!==undefined?tg[key]:NEUTRAL[key]; V[key]+=(goal-V[key])*k; }
+  if(tg){ const c1=tg._mc||(tg._mc=H(tg.mc)), c2=tg._md||(tg._md=H(tg.md)); for(let i=0;i<3;i++){ mc[i]+=(c1[i]-mc[i])*k; md[i]+=(c2[i]-md[i])*k; } }
+  /* дискретные части (узор, клетка, частицы) меняются, пока узор погашен */
+  const sig=tg?(id+'|'+tg.mot+'|'+tg.cage+'|'+tg.ps):'__off';
+  if(sig!==appliedSig){
+   gate=Math.max(0,gate-dt*3.2);
+   if(gate<=.02||appliedSig===null){ appliedSig=sig;
+    if(tg){ D.mot=tg.mot; D.cage=tg.cage; D.ps=tg.ps; D.ms=tg.ms; D.mt=tg.mt; D.pd=tg.pd; } else { D.mot=0; D.cage=0; D.ps=0; } }
+  } else { gate=Math.min(1,gate+dt*2.2); if(tg){ D.ms=tg.ms; D.mt=tg.mt; D.pd=tg.pd; } }
+  out.sup=V.sup; out.mot=D.mot; out.motA=V.ma*gate; out.motS=D.ms; out.motT=D.mt;
+  out.pst=D.ps; out.psp=V.psp; out.pdir=D.pd; out.cage=D.cage; out.cm=V.cm;
+  out.amp=V.amp; out.freq=V.freq; out.spike=V.spike; out.fil=V.fil; out.irid=V.irid; out.win=V.win; out.fres=V.fres; out.glow=V.glow;
+  out.pm=V.pm*(D.ps>0?gate:0); out.pc=V.pc*(D.ps>0?gate:0);
+  return changed;
+ }
+ /* окраска: палитра скина смешивается с цветами настроения, настроение остаётся читаемым */
+ function tint(a,b,c){
+  const tg=target(); if(!tg) return [a,b,c];
+  const p=tg._p||(tg._p=tg.pal.map(H)), k=tg.mix;
+  return [mixc(a,p[0],k),mixc(b,p[1],k),mixc(c,p[2],k*.85)];
+ }
+ const normHex=v=>{ v=String(v||'').trim().toLowerCase().replace(/^#/,''); if(/^[0-9a-f]{3}$/.test(v)) v=v.split('').map(x=>x+x).join(''); return /^[0-9a-f]{6}$/.test(v)?'#'+v:null; };
+ /* проверка и запись одного параметра скина: {ok,val} или {ok:false,err} */
+ function set(id,k,v){
+  const P=PMAP[k]; if(!LIST[id]) return {ok:false,err:'нет такого скина'}; if(!P) return {ok:false,err:'нет такого параметра'};
+  let val;
+  if(P.type==='color'){ val=normHex(v); if(!val) return {ok:false,err:'цвет в формате #rrggbb'}; }
+  else if(P.type==='select'){ val=Number(v); if(!P.vals.includes(val)) return {ok:false,err:'недопустимое значение'}; }
+  else { val=Number(v); if(!isFinite(val)) return {ok:false,err:'нужно число'}; val=Math.min(P.max,Math.max(P.min,val));
+   val=k==='ms'?Math.max(2,Math.round(val/2)*2):Math.round(val/P.step)*P.step; val=+val.toFixed(3); }
+  const cu=st().custom; (cu[id]=cu[id]||{})[k]=val; save(); return {ok:true,val};
+ }
+ function reset(id){ const cu=st().custom; if(!cu[id]) return false; delete cu[id]; save(); return true; }
+ function resetAll(){ const s=st(); const n=Object.keys(s.custom).length; s.custom={}; save(); return n; }
+ function exportJson(){ const s=st(); return JSON.stringify({rsSkins:1,pin:s.pin||'',custom:s.custom}); }
+ function importJson(txt){
+  let o; try{ o=JSON.parse(txt); }catch(e){ return {ok:false,err:'не похоже на JSON'}; }
+  const cu=(o&&o.custom)||(o&&o.rsSkins?{}:o); if(!cu||typeof cu!=='object') return {ok:false,err:'пустые настройки'};
+  let n=0; const s=st();
+  for(const id in cu){ if(!LIST[id]||!cu[id]||typeof cu[id]!=='object') continue; for(const k in cu[id]){ const P=PMAP[k]; if(!P) continue; const before=s.custom[id]&&s.custom[id][k]; const r=set(id,k,cu[id][k]); if(r.ok&&r.val!==before) n++; } }
+  if(o&&typeof o.pin==='string'&&LIST[o.pin]) s.pin=o.pin; save(); return {ok:true,n};
+ }
+ const api={
+  LIST,CATS,PARAMS,PMAP,MOTIFS,CAGES,PSTY,
+  list:()=>Object.keys(LIST), name:id=>(LIST[id]||{}).n||id, eff,
+  get on(){ return !st().off; },
+  setOn(v){ st().off=!v; save(); return !st().off; },
+  mode:()=>tryId?'try':((st().pin&&LIST[st().pin])?'pin':'auto'),
+  current:()=>themeId(), theme:bodyTheme, pinned:()=>st().pin||'',
+  /* примерка: сфера надевает скин, тема приложения не меняется; не сохраняется */
+  try(id){ if(!LIST[id]) return false; tryId=id; return true; },
+  preview(id){ if(id&&LIST[id]){ tryId=id; } else tryId=null; return themeId(); },
+  auto(){ tryId=null; st().pin=''; save(); },
+  pin(id){ id=id||tryId||themeId(); if(!LIST[id]) return false; st().pin=id; tryId=null; save(); return id; },
+  isCustom:id=>!!(st().custom[id]&&Object.keys(st().custom[id]).length),
+  customOf:id=>Object.assign({},st().custom[id]||{}),
+  set,reset,resetAll,exportJson,importJson,normHex,
+  cycle(sec){ if(api._cy){ clearInterval(api._cy); api._cy=null; tryId=null; return 'stop'; } const ks=Object.keys(LIST); let i=0; tryId=ks[0]; api._cy=setInterval(()=>{ i=(i+1)%ks.length; tryId=ks[i]; },(sec||5)*1000); return ks.length+' скинов'; }
+ };
+ try{ window.rsSkin=api; }catch(e){}
+ try{ CMDS.push(['✨ Скины сферы: вкл/выкл','',()=>{ const v=api.setOn(!api.on); try{ showToast(v?'✨ Скины сферы включены':'Скины сферы выключены','#a78bfa'); }catch(e){} }],
+  ['✨ Настроить скин сферы','',()=>{ try{ UI.open(); UI.setTab('skin'); }catch(e){} }],
+  ['✨ Показать все скины по очереди','',()=>{ const r=api.cycle(5); try{ showToast('✨ '+(r==='stop'?'Показ остановлен':'Показ скинов: '+r),'#a78bfa'); }catch(e){} }]); }catch(e){}
+ return {step,tint,out,api,LIST};
+})();
+
+/* ───────── СКИНЫ: вкладка в панели и команды терминала сферы ─────────
+   Примерка надевает скин на сферу, не меняя тему приложения. Закрепление оставляет его насовсем.
+   Любой скин можно настроить: цвета, форма, рельеф, узор, клетка, частицы. Настройки лежат в state.core.skin. */
+const SKP=(function(){
+ const A=SKN.api;
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const nq=t=>String(t).toLowerCase().replace(/ё/g,'е').trim();
+ const say=t=>{ try{ UI.log('a',t); }catch(e){} };
+ const toast=(t,c)=>{ try{ showToast(t,c||'#a78bfa'); }catch(e){} };
+ const secEl=()=>document.getElementById('lcSkinP');
+ const shown=(P,v)=>P.type==='select'?String((P.opts[P.vals.indexOf(v)])||v):(P.type==='color'?String(v):(Math.abs(v)>=10?String(Math.round(v*10)/10):String(Math.round(v*100)/100)));
+ function copy(s){ const ok=()=>toast('📋 Скопировано','#10b981');
+  const fb=()=>{ try{ const a=document.createElement('textarea'); a.value=s; a.style.cssText='position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); ok(); a.remove(); }catch(e){ toast('Не удалось скопировать. Настройки: «скин экспорт» ещё раз или вручную','#ef4444'); } };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(ok,fb); else fb(); }catch(e){ fb(); } }
+
+ /* ───── вкладка ───── */
+ let bound=false;
+ const valOf=(s,k)=>k.indexOf('pal')===0?s.pal[+k.slice(3)]:s[k];
+ function ctl(P,s){
+  const v=valOf(s,P.k);
+  if(P.type==='color') return `<label class="lc-sk-r"><span>${P.l}</span><input type="color" data-sp="${P.k}" value="${esc(v)}"></label>`;
+  if(P.type==='select') return `<label class="lc-sk-r"><span>${P.l}</span><select data-sp="${P.k}">${P.opts.map((o,i)=>`<option value="${P.vals[i]}"${P.vals[i]===v?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  return `<label class="lc-sk-r"><span>${P.l}</span><input type="range" data-sp="${P.k}" min="${P.min}" max="${P.max}" step="${P.step}" value="${v}"><b data-sv="${P.k}">${shown(P,v)}</b></label>`;
+ }
+ function chip(id,cur,pin){
+  const s=A.eff(id), p=s.pal, cl=['lc-skc']; if(id===cur) cl.push('on'); if(id===pin) cl.push('pin');
+  return `<button type="button" class="${cl.join(' ')}" data-sk="try" data-id="${id}" style="--a:${p[0]};--b:${p[1]};--c:${p[2]}"><i></i><span>${esc(s.n)}${A.isCustom(id)?' ✎':''}</span></button>`;
+ }
+ function render(){
+  const el=secEl(); if(!el) return;
+  const open=[...el.querySelectorAll('details.lc-skd')].map(d=>d.open), top=el.parentNode?el.parentNode.scrollTop:0;
+  const cur=A.current(), mode=A.mode(), pin=A.pinned(), s=A.eff(cur), on=A.on;
+  const modeTxt=mode==='try'?'примерка: тема приложения не менялась':mode==='pin'?'закреплён':'авто, скин следует теме «'+esc(A.name(A.theme()))+'»';
+  const groups=[]; A.PARAMS.forEach(P=>{ let g=groups.find(x=>x.g===P.g); if(!g) groups.push(g={g:P.g,items:[]}); g.items.push(P); });
+  el.innerHTML=
+   `<div class="lc-sk-st"><div>На сфере сейчас: <b>${esc(s.n)}</b>${A.isCustom(cur)?' ✎':''}</div><div class="lc-note" style="margin-top:4px">Режим: ${modeTxt}${pin&&mode!=='pin'?' · закреплён: '+esc(A.name(pin)):''}</div>`+
+   `<div class="lc-row"><button class="lc-btn" data-sk="auto" type="button">↩ Авто по теме</button><button class="lc-btn main" data-sk="pin" type="button">📌 Закрепить этот</button><button class="lc-btn" data-sk="toggle" type="button">${on?'⏻ Выключить скины':'⏻ Включить скины'}</button></div></div>`+
+   `<p class="lc-note" style="margin-top:10px">Нажми на скин: сфера примерит его, а тема приложения останется прежней. «Закрепить» оставит выбранный скин, пока не вернёшь авто.</p>`+
+   A.CATS.map(([t,ids])=>`<div class="lc-h">${t}</div><div class="lc-skg">${ids.map(id=>chip(id,cur,pin)).join('')}</div>`).join('')+
+   `<div class="lc-h">Настройка скина «${esc(s.n)}»</div>`+
+   (on?groups.map((g,i)=>`<details class="lc-skd"${open.length?(open[i]?' open':''):(i<2?' open':'')}><summary>${g.g}</summary>${g.items.map(P=>ctl(P,s)).join('')}</details>`).join(''):'<p class="lc-note">Скины выключены.</p>')+
+   `<div class="lc-row"><button class="lc-btn" data-sk="reset" type="button">↺ Сбросить этот скин</button><button class="lc-btn" data-sk="copy" type="button">📋 Копировать мои настройки</button><button class="lc-btn" data-sk="paste" type="button">⬇ Вставить настройки</button></div>`+
+   `<p class="lc-note" style="margin-top:8px">То же самое умеет терминал: напиши «скин помощь» в строке вопроса.</p>`;
+  if(el.parentNode) el.parentNode.scrollTop=top;
+  if(!bound){ bound=true; el.addEventListener('click',onClick); el.addEventListener('input',onInput); el.addEventListener('change',onInput); }
+ }
+ function refresh(){ const el=secEl(); if(el&&el.classList.contains('on')) render(); }
+ function onClick(e){
+  const b=e.target.closest('[data-sk]'); if(!b) return; try{ S.lastAct=performance.now(); }catch(_){}
+  const a=b.dataset.sk, id=b.dataset.id, cur=A.current();
+  if(a==='try'){ A.try(id); render(); }
+  else if(a==='auto'){ A.auto(); render(); toast('Скин снова следует теме'); }
+  else if(a==='pin'){ const r=A.pin(); render(); if(r) toast('📌 Закреплён: '+A.name(r)); }
+  else if(a==='toggle'){ A.setOn(!A.on); render(); }
+  else if(a==='reset'){ A.reset(cur); render(); toast('Настройки скина сброшены'); }
+  else if(a==='copy') copy(A.exportJson());
+  else if(a==='paste'){ const t=prompt('Вставь настройки скинов (JSON):'); if(t){ const r=A.importJson(t); toast(r.ok?'Применено параметров: '+r.n:'Не получилось: '+r.err,r.ok?'#10b981':'#ef4444'); } render(); }
+ }
+ function onInput(e){
+  const t=e.target; if(!t.dataset||!t.dataset.sp) return; try{ S.lastAct=performance.now(); }catch(_){}
+  const k=t.dataset.sp, cur=A.current(), P=A.PMAP[k];
+  if(e.type==='input'&&(t.type==='range'||t.type==='color')){
+   const r=A.set(cur,k,t.value); if(r.ok){ const o=secEl().querySelector('[data-sv="'+k+'"]'); if(o) o.textContent=shown(P,r.val); }
+  } else if(e.type==='change'){ A.set(cur,k,t.value); render(); }
+ }
+
+ /* ───── терминал ───── */
+ const ALIAS={форма:'sup',форму:'sup',рельеф:'amp',шум:'amp',частота:'freq',шипы:'spike',нити:'fil',радужность:'irid',прозрачность:'win',контур:'fres',свечение:'glow',яркость:'glow',окраска:'mix',смешивание:'mix',узор:'mot',масштаб:'ms',скорость:'mt',сила:'ma',клетка:'cage',яркость_клетки:'cm',частицы:'ps',направление:'pd',скорость_частиц:'psp',заметность:'pm',цвет:'pal1',цвет1:'pal0',цвет2:'pal1',цвет3:'pal2',мотив1:'mc',мотив2:'md'};
+ const COLORS={красный:'#e11d1d',оранжевый:'#f97316',желтый:'#facc15',зеленый:'#22c55e',голубой:'#38bdf8',синий:'#3b82f6',фиолетовый:'#8b5cf6',розовый:'#ec4899',белый:'#ffffff',черный:'#0a0a0a',серый:'#71717a',золотой:'#d4af37',бирюзовый:'#14b8a6',бордовый:'#7f1d1d',салатовый:'#a3e635'};
+ const SHAPES={шар:2,куб:10,скругленный:5,пирамида:1.6,октаэдр:1.4,ромб:1.4};
+ const keyOf=w=>{ const k=nq(w); return ALIAS[k]||(A.PMAP[k]?k:null); };
+ function find(str,strict){
+  const q=nq(str); if(!q) return null; const ids=A.list();
+  let id=ids.find(i=>i===q)||ids.find(i=>nq(A.name(i))===q); if(id) return id;
+  if(q.length<3) return null;
+  id=ids.find(i=>i.indexOf(q)===0||nq(A.name(i)).indexOf(q)===0); if(id) return id;
+  return strict?null:(ids.find(i=>nq(A.name(i)).indexOf(q)>=0)||null);
+ }
+ function parseVal(k,v){
+  const P=A.PMAP[k], n=nq(v);
+  if(P.type==='color') return COLORS[n]||v;
+  if(k==='sup'&&SHAPES[n]!==undefined) return SHAPES[n];
+  if(k==='mot'){ if(/^(нет|без|выкл)/.test(n)) return 0; let i=A.MOTIFS.findIndex(x=>nq(x)===n); if(i<0) i=A.MOTIFS.findIndex((x,ix)=>ix&&nq(x).indexOf(n)===0); if(i>=0) return i; }
+  if(k==='cage'){ const i=A.CAGES.findIndex(x=>nq(x).indexOf(n)===0); if(i>=0) return i; }
+  if(k==='ps'){ const i=A.PSTY.findIndex(x=>nq(x).indexOf(n)===0); if(i>=0) return i; }
+  if(k==='pd'){ if(/^(вниз|пада|дожд)/.test(n)) return -1; if(/^(вверх|подним)/.test(n)) return 1; }
+  return String(v).replace(',','.');
+ }
+ function rangeText(k){ const P=A.PMAP[k];
+  if(P.type==='color') return 'цвет в формате #rrggbb или название (красный, синий, золотой…)';
+  if(P.type==='select') return 'варианты: '+P.opts.slice(0,9).join(', ')+(P.opts.length>9?'…':'');
+  return 'от '+P.min+' до '+P.max; }
+ function info(){
+  const id=A.current(), s=A.eff(id), n=k=>shown(A.PMAP[k],valOf(s,k));
+  say('«'+s.n+'»'+(A.isCustom(id)?' ✎':'')+': форма '+n('sup')+', рельеф '+n('amp')+', частота '+n('freq')+', шипы '+n('spike')+', нити '+n('fil')+', радужность '+n('irid')+', прозрачность '+n('win')+', свечение '+n('glow')+'.');
+  say('Узор: '+n('mot')+' (сила '+n('ma')+', масштаб '+n('ms')+', скорость '+n('mt')+'). Клетка: '+n('cage')+'. Частицы: '+n('ps')+'. Цвета: '+s.pal.join(' ')+', узор '+s.mc+' / '+s.md+'.');
+ }
+ const helpLines=()=>[
+  '«скины» открывает вкладку. «скин матрица» примеряет скин без смены темы, «скин закрепи» оставляет его, «скин авто» возвращает скин темы.',
+  'Настройка: «скин форма куб», «скин узор руны», «скин цвет2 красный», «скин матрица рельеф 0.4». Параметры: форма, рельеф, частота, шипы, нити, радужность, прозрачность, контур, свечение, окраска, узор, масштаб, скорость, сила, клетка, частицы, направление, цвет1–3, мотив1–2.',
+  '«скин инфо» показывает параметры. «скин сброс» сбрасывает этот скин, «скин сброс всё» все. «скин экспорт» и «скин импорт {…}» переносят настройки. «скин выкл» и «скин вкл» выключают и включают скины.'];
+ function openTab(){ try{ UI.open(); UI.setTab('skin'); }catch(e){} }
+ function command(q,n){
+  if(/^(покажи|какие|список|открой|настрой\w*)\s+скин/.test(n)){ openTab(); say('Вкладка «Скины» открыта: примерка, закрепление и настройка.'); return true; }
+  const m=/^\/?(скины|скин|skins|skin|примерь|примерка|надень)(?:\s+(.*))?$/.exec(n); if(!m) return false;
+  const toks=(m[2]||'').trim().split(/\s+/).filter(Boolean), t0=toks[0]||'', rest=toks.join(' ');
+  const nf=w=>say('Не нашёл «'+w+'». Попробуй название темы или вселенной, например «скин матрица». Все скины на вкладке «Скины».');
+  if(!t0||/^(список|list|все|панель|меню)$/.test(t0)){ openTab(); say('Вкладка «Скины» открыта. Команды: «скин помощь».'); return true; }
+  if(/^(помощь|help|\?|команды)$/.test(t0)){ helpLines().forEach(say); return true; }
+  if(/^(авто|auto|тема|тему|открепи|unpin)$/.test(t0)){ A.auto(); refresh(); say('Скин снова следует теме: «'+A.name(A.current())+'».'); return true; }
+  if(/^(закрепи|закрепить|pin)$/.test(t0)){
+   const w=toks.slice(1).join(' '), id=w?find(w):null; if(w&&!id){ nf(w); return true; }
+   const r=A.pin(id||undefined); refresh(); say(r?'Закреплён скин «'+A.name(r)+'». Вернуть скин темы: «скин авто».':'Нечего закреплять.'); return true; }
+  if(/^(вкл|включи|on)$/.test(t0)){ A.setOn(true); refresh(); say('Скины включены.'); return true; }
+  if(/^(выкл|выключи|off)$/.test(t0)){ A.setOn(false); refresh(); say('Скины выключены: сфера в обычном виде.'); return true; }
+  if(/^(инфо|info|параметры|покажи)$/.test(t0)){ info(); return true; }
+  if(/^(сброс|сбрось|reset)$/.test(t0)){
+   const w=toks.slice(1).join(' ');
+   if(/^(все|всё|all)$/.test(w)){ const k=A.resetAll(); refresh(); say(k?'Сброшены настройки скинов: '+k+'.':'Настроенных скинов нет.'); return true; }
+   const id=w?find(w):A.current(); if(!id){ nf(w); return true; }
+   say(A.reset(id)?'Скин «'+A.name(id)+'» вернулся к заводским настройкам.':'У скина «'+A.name(id)+'» нет личных настроек.'); refresh(); return true; }
+  if(/^(экспорт|export)$/.test(t0)){ copy(A.exportJson()); say('Настройки скинов скопированы в буфер обмена.'); return true; }
+  if(/^(импорт|import)$/.test(t0)){
+   const raw=String(q).trim().replace(/^\/?\S+\s+\S+\s*/,''); const r=A.importJson(raw);
+   say(r.ok?'Импортировано параметров: '+r.n+'.':'Не получилось: '+r.err+'.'); refresh(); return true; }
+  if(/^(set|уст\w*|задай|поставь)$/.test(t0)) toks.shift();
+  /* [скин] [параметр значение] */
+  let target=null, used=0;
+  if(!keyOf(toks[0]||'')){ for(let len=Math.min(3,toks.length);len>=1;len--){ const id=find(toks.slice(0,len).join(' '),true); if(id){ target=id; used=len; break; } } }
+  const ptoks=toks.slice(used);
+  if(target&&!ptoks.length){ A.try(target); refresh(); say('Примерка: «'+A.name(target)+'». Тема приложения не менялась. «скин закрепи» оставит скин, «скин авто» вернёт скин темы.'); return true; }
+  const key=keyOf(ptoks[0]||'');
+  if(!key){ nf(rest||t0); return true; }
+  const val=ptoks.slice(1).join(' ');
+  if(!val){ say('Укажи значение: «скин '+nq(ptoks[0])+' …». '+rangeText(key)+'.'); return true; }
+  const id=target||A.current(), r=A.set(id,key,parseVal(key,val));
+  if(!r.ok){ say('Не получилось: '+r.err+'. '+rangeText(key)+'.'); return true; }
+  if(target&&target!==A.current()) A.try(target);
+  refresh(); say('«'+A.name(id)+'» · '+A.PMAP[key].l.toLowerCase()+' = '+shown(A.PMAP[key],r.val)+'.'); return true;
+ }
+ return {render,refresh,command};
 })();
 
 /* ───────── ЗВУК: голоса ядра, смех, формантное пение ───────── */
@@ -12655,7 +13119,7 @@ const Sing=(()=>{
 /* ───────── ПАМЯТЬ И СВЯЗЬ С ПРИЛОЖЕНИЕМ ───────── */
 const DEF={name:'Ядро',aff:.3,seen:0,mood:'curious',traits:{sass:.5,warmth:.7,humor:.7},genre:'lofi',mvol:.7,mauto:true,speak:false,drone:false,
  prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0,
- energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
+ energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',skin:{pin:'',custom:{},off:false},missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
 let fallbackState=null;
 const appState=()=>{ try{ if(typeof state!=='undefined'&&state) return state; }catch(e){} return fallbackState||(fallbackState={}); };
 function C(){
@@ -12699,6 +13163,7 @@ function applyColors(){
  const m=mood(),L=stage(),lc=hex2rgb(L.col);
  t1=m.c[0].slice(); t2=mixc(m.c[1],lc,.22+.08*S.stage/6); t3=mixc(m.c[2],lc,.15);
  const pth=path(); if(pth){ const pc=hex2rgb(pth.col); t2=mixc(t2,pc,.14); t3=mixc(t3,pc,.08); }
+ { const sk=SKN.tint(t1,t2,t3); t1=sk[0]; t2=sk[1]; t3=sk[2]; }
  if(S.mood==='transform') t3=[1,1,1];
  UI.colors(rgb2hex(t2),rgb2hex(t3),t2);
 }
@@ -12958,6 +13423,8 @@ function frame(now){
  const scT=cur.sc*(S.tr?(1-.18*Math.sin(Math.PI*clamp(S.tr.t/S.tr.dur,0,1))):1);
  /* значения для шейдеров */
  const flk=cur.flick>.02?(Math.sin(T*43)*Math.sin(T*97)>.55?1-cur.flick*.85:1):1;
+ if(SKN.step(dt)) applyColors();
+ const SKo=SKN.out;
  const spike=(cur.spike+spikeBoost*.18+(S.mood==='fear'?.04:0))*lvCur.bris;
  orbitRot.forEach((o,i)=>{ o.rx+=dt*o.sp[0]*(1+cur.rot); o.ry+=dt*o.sp[1]; o.rz+=dt*o.sp[2];
   const q=RR.orbits[i]; q.rx=o.rx;q.ry=o.ry;q.rz=o.rz;q.r=1.58+i*.26;q.op=clamp(lvCur.rings+clamp((LF.eV-.7)*3.3,0,1)-i,0,1)*(.34+cur.ring*.3)*(1-dissolve); });
@@ -12969,16 +13436,16 @@ function frame(now){
  if(arcK>.04&&T-lastArc>.07-arcK*.03){ lastArc=T; rebuildArcs(arcK,ptr.inside?ptr.dir:null); RR.arcOp=.5+Math.random()*.5; }
  else if(arcK<=.04&&T-lastArc>.12){ GLR.setArcs(arcBuf,0); }
  const bigK=(S.mode==='mini'?1.5:1.28)*(1-.07*lvCur.rings);
- Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6),freq:cur.freq,spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit+LF.overload*.008,pulse:pulseK,
-  energy:cur.en*cur.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5)*(.72+.55*LF.eV)*(1+LF.overload*.2*Math.sin(T*38)),fres:cur.fres,fil:lvCur.fil*(cur.fil+.3)*1.1,irid:clamp(cur.irid*(.4+lvCur.irid*.8),0,1),
-  dissolve,win:lvCur.win,flash:flash*.6,tip:clamp(spike*4.5,0,1.2),c1,c2,c3,
+ Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6)*SKo.amp,freq:cur.freq*SKo.freq,spike:spike*SKo.spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit+LF.overload*.008,pulse:pulseK,
+  energy:cur.en*cur.glow*SKo.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5)*(.72+.55*LF.eV)*(1+LF.overload*.2*Math.sin(T*38)),fres:cur.fres*SKo.fres,fil:lvCur.fil*(cur.fil+.3)*1.1*SKo.fil,irid:clamp(cur.irid*(.4+lvCur.irid*.8)*SKo.irid,0,1),
+  dissolve,win:clamp(lvCur.win+SKo.win,0,.85),flash:flash*.6,tip:clamp(spike*4.5,0,1.2),c1,c2,c3,
   rigX:rigX*bigK,rigY:rigY*bigK,rigRX,rigRY,rigS:bigK,bodyRY,bodyRX,bodyS:scT,
   corePulse:pulseK*(.98+.04*Math.sin(T*2)),coreAmt:cur.glow*(.55+.45*cur.en)*(1+flash),pph,pw:cur.pw,pshell:cur.pshell+kick*.08,burst,kick:kk,
-  partAlpha:clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1)*(1-dissolve*.2),
-  partCount:Math.floor(GLR.NP*clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1)),
+  partAlpha:Math.max(clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1),SKo.pm)*(1-dissolve*.2),
+  partCount:Math.floor(GLR.NP*Math.max(clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1),SKo.pc)),
   galPh:T*.35+LF.torSpin*.22,galAlpha:clamp(lvCur.gal*.85+galFlash*.9+LF.torAct*.85,0,1)*(1-dissolve*.7),galRot,
   haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:Math.max(.5*LF.torAct*(1-dissolve),clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow))),torPh:LF.torPh,torPp:LF.torPp,torR:(.5+LF.torAct*LF.torAct*(3-2*LF.torAct)*(S.mode==='mini'?1.05:1.2))*(1+.03*LF.torAct*Math.sin(T*3)),torTwist:3+LF.torAct*3,torRx:.35+LF.torAct*.32+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,torAct:LF.torAct,torSpin:LF.torSpin,torLag:clamp(LF.torW/8,.15,1),
-  cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
+  cageOp:Math.max(lvCur.cage*(.12+cur.ring*.08),SKo.cm)*(1-dissolve),skin:SKo,cageX,cageY,arcOp:RR.arcOp||.8});
  GLR.draw(RR);
  hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike,LF.eV,enState().name); }
 }
@@ -13237,6 +13704,7 @@ const GEN_WORDS=[['эмбиент',/эмбиент|ambient|спокойн/],['fo
 const normQ=t=>String(t).toLowerCase().replace(/ё/g,'е').trim();
 function command(q){
  const n=normQ(q);
+ if(typeof SKP!=='undefined'&&SKP.command(q,n)) return true;
  if(/^(спой|спеть|пой)|спой( мне)? песн|песню/.test(n)){ sing(); return true; }
  if(/пошути|шутк|анекдот|рассмеши/.test(n)){ if(!App.sfxOn()) unmute(); tellJoke(); return true; }
  if(/^(засмей|посмей)|смейся/.test(n)){ if(!App.sfxOn()) unmute(); laughNow(); return true; }
@@ -13311,7 +13779,7 @@ const UI=(()=>{
    <div class="lc-tabs" role="tablist">
     <button class="lc-tab" role="tab" data-tab="music" type="button">Музыка</button><button class="lc-tab" role="tab" data-tab="voice" type="button">Голос</button>
     <button class="lc-tab" role="tab" data-tab="mood" type="button">Настроение</button><button class="lc-tab" role="tab" data-tab="evo" type="button">Эволюция</button>
-    <button class="lc-tab" role="tab" data-tab="mem" type="button">Память</button><button class="lc-tab" role="tab" data-tab="char" type="button">Характер</button></div>
+    <button class="lc-tab" role="tab" data-tab="mem" type="button">Память</button><button class="lc-tab" role="tab" data-tab="char" type="button">Характер</button><button class="lc-tab" role="tab" data-tab="skin" type="button">Скины</button></div>
    <div class="lc-body">
     <section data-p="music"><div class="lc-grid" id="lcGenres">${GENRES.map(g=>`<button class="lc-gen" data-act="genre" data-k="${g.k}" aria-pressed="false" type="button" style="--gc:${g.col}"><b>${g.n}</b><span>${g.d}</span></button>`).join('')}</div>
      <div class="lc-row"><button class="lc-btn main" data-act="mplay" type="button" id="lcPlay">▶ Играть</button>
@@ -13338,6 +13806,7 @@ const UI=(()=>{
     <section data-p="char"><div class="lc-h">Имя</div><div class="lc-row" style="margin-top:0"><input type="text" id="lcNameIn" maxlength="18" aria-label="Имя компаньона"></div>
      <div class="lc-h">Характер, который складывается из общения</div><div id="lcTraits"></div>
      <p class="lc-note" id="lcCount" style="margin-top:12px"></p><div class="lc-row"><button class="lc-btn" data-act="resetchar" type="button">Сбросить характер</button></div></section>
+     <section data-p="skin" id="lcSkinP"></section>
    </div></div></section>`;
   document.body.appendChild(root);
   orb=q('#lcOrb'); canvas=q('#lcCanvas'); stageEl=q('#lcStage'); line=q('#lcLine');
@@ -13358,7 +13827,7 @@ const UI=(()=>{
   const c=C(); q('#lcMvol').value=Math.round(c.mvol*100); q('#lcMauto').checked=!!c.mauto; q('#lcSpeak').checked=!!c.speak; q('#lcPrideSfx').checked=!!c.prideSfx; q('#lcDrone').checked=!!c.drone; q('#lcInit').value=c.init; q('#lcVol').value=Math.round(clamp(c.vol,0,1)*100);
   q('#lcNameIn').value=c.name; q('#lcName').textContent=c.name;
  }
- function setTab(t){ tab=t; qa('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t))); qa('.lc-body>section').forEach(s=>s.classList.toggle('on',s.dataset.p===t)); if(t==='evo') evo(); if(t==='char') chr(); if(t==='mem') mem(); }
+ function setTab(t){ tab=t; qa('[data-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t))); qa('.lc-body>section').forEach(s=>s.classList.toggle('on',s.dataset.p===t)); if(t==='evo') evo(); if(t==='char') chr(); if(t==='mem') mem(); if(t==='skin'){ try{ SKP.render(); }catch(e){ console.warn('skins',e); } } }
  function onClick(e){
   const el=e.target.closest('[data-act],[data-tab]'); if(!el||!root.contains(el)) return; S.lastAct=performance.now();
   if(el.dataset.tab){ setTab(el.dataset.tab); return; }
@@ -13459,7 +13928,7 @@ const UI=(()=>{
  }
  function thinking(on){ if(!root) return; const b=q('#lcAskBtn'); b.disabled=!!on; b.textContent=on?'Думаю…':'Спросить'; if(on&&S.mode==='mini'){} }
  function fallback(){ const d=document.createElement('div'); d.className='lc-fallback'; canvas.replaceWith(d); canvas=d; /* без WebGL: дышащий светящийся шар */ }
- return {build,colors,say,mood,level,music,lyric,meters,open,close,fit,fitSoon,fallback,syncControls,mem,refresh,log,thinking,
+ return {build,colors,say,mood,level,music,lyric,meters,open,close,fit,fitSoon,fallback,syncControls,mem,refresh,log,thinking,setTab,
   get canvas(){return canvas;}, get orb(){return orb;}, get stage(){return stageEl;}, get open_(){return panelOpen;}};
 })();
 

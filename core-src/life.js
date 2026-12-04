@@ -252,6 +252,7 @@ const GEN_WORDS=[['эмбиент',/эмбиент|ambient|спокойн/],['fo
 const normQ=t=>String(t).toLowerCase().replace(/ё/g,'е').trim();
 function command(q){
  const n=normQ(q);
+ if(typeof SKP!=='undefined'&&SKP.command(q,n)) return true;
  if(/^(спой|спеть|пой)|спой( мне)? песн|песню/.test(n)){ sing(); return true; }
  if(/пошути|шутк|анекдот|рассмеши/.test(n)){ if(!App.sfxOn()) unmute(); tellJoke(); return true; }
  if(/^(засмей|посмей)|смейся/.test(n)){ if(!App.sfxOn()) unmute(); laughNow(); return true; }

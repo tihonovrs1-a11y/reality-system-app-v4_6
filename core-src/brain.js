@@ -1,7 +1,7 @@
 /* ───────── ПАМЯТЬ И СВЯЗЬ С ПРИЛОЖЕНИЕМ ───────── */
 const DEF={name:'Ядро',aff:.3,seen:0,mood:'curious',traits:{sass:.5,warmth:.7,humor:.7},genre:'lofi',mvol:.7,mauto:true,speak:false,drone:false,
  prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0,
- energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
+ energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',skin:{pin:'',custom:{},off:false},missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
 let fallbackState=null;
 const appState=()=>{ try{ if(typeof state!=='undefined'&&state) return state; }catch(e){} return fallbackState||(fallbackState={}); };
 function C(){
@@ -45,6 +45,7 @@ function applyColors(){
  const m=mood(),L=stage(),lc=hex2rgb(L.col);
  t1=m.c[0].slice(); t2=mixc(m.c[1],lc,.22+.08*S.stage/6); t3=mixc(m.c[2],lc,.15);
  const pth=path(); if(pth){ const pc=hex2rgb(pth.col); t2=mixc(t2,pc,.14); t3=mixc(t3,pc,.08); }
+ { const sk=SKN.tint(t1,t2,t3); t1=sk[0]; t2=sk[1]; t3=sk[2]; }
  if(S.mood==='transform') t3=[1,1,1];
  UI.colors(rgb2hex(t2),rgb2hex(t3),t2);
 }
@@ -304,6 +305,8 @@ function frame(now){
  const scT=cur.sc*(S.tr?(1-.18*Math.sin(Math.PI*clamp(S.tr.t/S.tr.dur,0,1))):1);
  /* значения для шейдеров */
  const flk=cur.flick>.02?(Math.sin(T*43)*Math.sin(T*97)>.55?1-cur.flick*.85:1):1;
+ if(SKN.step(dt)) applyColors();
+ const SKo=SKN.out;
  const spike=(cur.spike+spikeBoost*.18+(S.mood==='fear'?.04:0))*lvCur.bris;
  orbitRot.forEach((o,i)=>{ o.rx+=dt*o.sp[0]*(1+cur.rot); o.ry+=dt*o.sp[1]; o.rz+=dt*o.sp[2];
   const q=RR.orbits[i]; q.rx=o.rx;q.ry=o.ry;q.rz=o.rz;q.r=1.58+i*.26;q.op=clamp(lvCur.rings+clamp((LF.eV-.7)*3.3,0,1)-i,0,1)*(.34+cur.ring*.3)*(1-dissolve); });
@@ -315,16 +318,16 @@ function frame(now){
  if(arcK>.04&&T-lastArc>.07-arcK*.03){ lastArc=T; rebuildArcs(arcK,ptr.inside?ptr.dir:null); RR.arcOp=.5+Math.random()*.5; }
  else if(arcK<=.04&&T-lastArc>.12){ GLR.setArcs(arcBuf,0); }
  const bigK=(S.mode==='mini'?1.5:1.28)*(1-.07*lvCur.rings);
- Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6),freq:cur.freq,spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit+LF.overload*.008,pulse:pulseK,
-  energy:cur.en*cur.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5)*(.72+.55*LF.eV)*(1+LF.overload*.2*Math.sin(T*38)),fres:cur.fres,fil:lvCur.fil*(cur.fil+.3)*1.1,irid:clamp(cur.irid*(.4+lvCur.irid*.8),0,1),
-  dissolve,win:lvCur.win,flash:flash*.6,tip:clamp(spike*4.5,0,1.2),c1,c2,c3,
+ Object.assign(RR,{time:T,ph,amp:cur.amp*(1+kick*.5+musLvl*.6)*SKo.amp,freq:cur.freq*SKo.freq,spike:spike*SKo.spike,sharp:cur.sharp,sfreq:cur.sfreq,jit:cur.jit+LF.overload*.008,pulse:pulseK,
+  energy:cur.en*cur.glow*SKo.glow*.8*flk*(1+flash*.4)*(1+musLvl*.5)*(.72+.55*LF.eV)*(1+LF.overload*.2*Math.sin(T*38)),fres:cur.fres*SKo.fres,fil:lvCur.fil*(cur.fil+.3)*1.1*SKo.fil,irid:clamp(cur.irid*(.4+lvCur.irid*.8)*SKo.irid,0,1),
+  dissolve,win:clamp(lvCur.win+SKo.win,0,.85),flash:flash*.6,tip:clamp(spike*4.5,0,1.2),c1,c2,c3,
   rigX:rigX*bigK,rigY:rigY*bigK,rigRX,rigRY,rigS:bigK,bodyRY,bodyRX,bodyS:scT,
   corePulse:pulseK*(.98+.04*Math.sin(T*2)),coreAmt:cur.glow*(.55+.45*cur.en)*(1+flash),pph,pw:cur.pw,pshell:cur.pshell+kick*.08,burst,kick:kk,
-  partAlpha:clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1)*(1-dissolve*.2),
-  partCount:Math.floor(GLR.NP*clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1)),
+  partAlpha:Math.max(clamp(.18+.8*lvCur.part*Math.min(cur.ps,1.2),0,1),SKo.pm)*(1-dissolve*.2),
+  partCount:Math.floor(GLR.NP*Math.max(clamp(.15+lvCur.part*.85*Math.min(1,.45+cur.ps*.6)+burst*.5,.1,1),SKo.pc)),
   galPh:T*.35+LF.torSpin*.22,galAlpha:clamp(lvCur.gal*.85+galFlash*.9+LF.torAct*.85,0,1)*(1-dissolve*.7),galRot,
   haloS:S.mode==='mini'?1.9:2.3,haloG:clamp(.28*cur.en*cur.glow*(1+flash*.5)+burst*.15,0,1),starRot,torAlpha:Math.max(.5*LF.torAct*(1-dissolve),clamp(.3+.7*clamp((LF.eV-.15)/.6,0,1),0,1)*(1-dissolve)*(.45+.25*Math.min(1,cur.glow))),torPh:LF.torPh,torPp:LF.torPp,torR:(.5+LF.torAct*LF.torAct*(3-2*LF.torAct)*(S.mode==='mini'?1.05:1.2))*(1+.03*LF.torAct*Math.sin(T*3)),torTwist:3+LF.torAct*3,torRx:.35+LF.torAct*.32+Math.sin(T*.25)*.15,torRz:Math.cos(T*.2)*.2,torAct:LF.torAct,torSpin:LF.torSpin,torLag:clamp(LF.torW/8,.15,1),
-  cageOp:lvCur.cage*(.12+cur.ring*.08)*(1-dissolve),cageX,cageY,arcOp:RR.arcOp||.8});
+  cageOp:Math.max(lvCur.cage*(.12+cur.ring*.08),SKo.cm)*(1-dissolve),skin:SKo,cageX,cageY,arcOp:RR.arcOp||.8});
  GLR.draw(RR);
  hudT+=dt; if(hudT>.25){ hudT=0; UI.meters(cur,C().aff,spike,LF.eV,enState().name); }
 }

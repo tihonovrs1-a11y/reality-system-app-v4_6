@@ -190,6 +190,135 @@ void main(){
   col=mix(col,vec3(1.0,0.97,0.9),vA*(0.22*vG+0.6*stp));
   gl_FragColor=vec4(col*(1.15+0.35*vA),g*uAlpha*(0.4+0.6*vG)*(1.0+vA*stp*0.8));
 }`;
+/* ───────── ШЕЙДЕРЫ СКИНОВ (отдельные программы; при ошибке компиляции остаётся оригинал) ───────── */
+const MOTIF_FN=`
+uniform float uMot,uMotA,uMotS,uMotT; uniform vec3 uMotC,uMotD;
+float h11(float x){return fract(sin(x*127.1)*43758.5453);}
+float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lnn(float x,float w){float f=abs(fract(x)-0.5)*2.0;return smoothstep(1.0-w,1.0,f);}
+vec3 motif(vec3 p,float t){
+  float u=atan(p.z,p.x)/6.28318+0.5;
+  float v=asin(clamp(p.y,-1.0,1.0))/3.14159+0.5;
+  float S=uMotS; float T=uMotT;
+  float m=0.0; float g=0.0; float alt=0.0;
+  if(uMot<1.5){
+    m=max(lnn(u*S,0.06),lnn(v*S*0.5,0.06));
+  } else if(uMot<2.5){
+    vec3 c=floor(p*S); float hh=h21(c.xy+c.z*7.3); vec3 f=abs(fract(p*S)-0.5)*2.0; float e=max(max(f.x,f.y),f.z);
+    m=smoothstep(0.9,1.0,e)*0.9; g=step(0.72,hh)*(0.5+0.5*sin(t*T+hh*40.0))*0.9; alt=step(0.9,hh);
+  } else if(uMot<3.5){
+    float cl=floor(u*S*2.0); float sp=0.35+h11(cl)*0.8; float y=fract(v*S*0.5-t*sp*T*0.3+h11(cl+3.0));
+    float trail=pow(1.0-y,3.0); float glyph=step(0.35,h21(vec2(cl,floor(v*S*1.5)+floor(t*3.0*sp))));
+    alt=smoothstep(0.92,1.0,1.0-y); m=trail*glyph+alt*0.8; g=0.25;
+  } else if(uMot<4.5){
+    float sc=0.5+0.5*sin(v*S*40.0-t*T*2.0); float row=floor(v*S*1.2); float gl1=step(0.9,h21(vec2(row,floor(t*5.0))));
+    float shift=lnn(u*S*2.0+gl1*3.0,0.3);
+    m=sc*0.28+gl1*shift*0.9; alt=gl1; g=(1.0-sc)*0.15;
+  } else if(uMot<5.5){
+    float w=sin(v*S*6.28318+snoise(p*1.7)*3.0+t*0.05*T);
+    m=smoothstep(0.55,1.0,w)*0.7+h21(floor(p.xy*70.0)+floor(p.z*70.0))*0.05;
+    g=smoothstep(0.1,1.0,-w)*0.6; alt=smoothstep(0.7,1.0,w);
+  } else if(uMot<6.5){
+    float ang=atan(p.z,p.x); float rad=acos(clamp(p.y,-1.0,1.0));
+    float s=sin(ang*3.0+rad*S*0.9-t*T); float eq=exp(-p.y*p.y*60.0);
+    m=smoothstep(0.7,1.0,s)*0.55+eq*0.95; g=smoothstep(0.2,1.0,-s)*0.45*(1.0-eq); alt=eq;
+  } else if(uMot<7.5){
+    float a=abs(fract(u*S+t*0.03*T)-0.5)*2.0; float b=abs(fract(v*S*0.6)-0.5)*2.0; float k=abs(a-b);
+    m=1.0-smoothstep(0.0,0.07,k); g=step(a,b)*0.5; alt=step(b,a);
+  } else if(uMot<8.5){
+    float ridge=1.0-abs(snoise(p*2.2+vec3(0.0,0.0,t*0.04*T))); float belt=lnn(v*S*0.5,0.05);
+    m=max(pow(ridge,7.0)*0.6,belt*0.9); alt=belt; g=(1.0-ridge)*0.12;
+  } else if(uMot<9.5){
+    float r1=1.0-abs(snoise(p*3.0+vec3(0.0,t*0.05*T,0.0))); float r2=1.0-abs(snoise(p*5.5-vec3(t*0.04*T,0.0,2.0)));
+    m=pow(r1,9.0)+pow(r2,12.0)*0.6; g=smoothstep(0.0,0.6,0.6-r1*0.6)*0.5; alt=smoothstep(0.55,0.75,snoise(p*1.1+vec3(3.0))*0.5+0.5);
+  } else if(uMot<10.5){
+    float d=acos(clamp(p.y,-1.0,1.0))/3.14159; float rg=floor(d*S); float wire=lnn(d*S,0.08)+lnn(u*20.0,0.05)*0.6;
+    m=0.55+wire*0.45; alt=mod(rg,2.0); if(d<0.03){alt=1.0;m=1.0;}
+  } else if(uMot<11.5){
+    float row=floor(v*S); float cu=u*S*3.0; float hh=h21(vec2(floor(cu),row)); float bar=1.0-smoothstep(0.1,0.16,abs(fract(cu)-0.5));
+    float belt=lnn(v*S,0.05);
+    m=max(step(0.5,hh)*bar*0.85,belt*0.8); alt=belt; g=(1.0-bar)*0.2;
+  } else if(uMot<12.5){
+    float row=floor(v*S); float cu=u*S*2.5; float hh=h21(vec2(floor(cu),row)); float fu=fract(cu); float fv=fract(v*S);
+    float bx=step(0.15,fu)*(1.0-step(0.85,fu))*step(0.2,fv)*(1.0-step(0.8,fv)); float belt=lnn(v*S,0.07);
+    m=max(bx*step(0.45,hh)*0.85,belt*0.9); alt=belt; g=(1.0-bx)*0.18;
+  } else if(uMot<13.5){
+    vec2 gp=vec2(u*S*2.0,v*S); vec2 id=floor(gp); vec2 f=fract(gp)-0.5; float hh=h21(id);
+    float dd=1.0-smoothstep(0.05,0.14,length(f)); float pulse=0.5+0.5*sin(t*T*2.0+hh*6.28318);
+    float lh=lnn(gp.y+0.5,0.06)*step(0.5,h21(id+vec2(0.3,1.7))); float lv=lnn(gp.x+0.5,0.06)*step(0.5,h21(id+vec2(2.1,0.4)));
+    m=max(dd*(0.5+0.5*pulse),max(lh,lv)*0.55); alt=step(0.85,hh);
+  } else if(uMot<14.5){
+    vec3 pa=normalize(vec3(0.7,0.3,0.5)); vec3 pb=normalize(vec3(-0.6,0.2,-0.7));
+    float da=acos(clamp(dot(p,pa),-1.0,1.0)); float db=acos(clamp(dot(p,pb),-1.0,1.0));
+    float w=sin(da*S*2.0-t*T*2.0)+sin(db*S*2.0-t*T*2.0);
+    m=smoothstep(1.0,2.0,w); g=smoothstep(1.0,2.0,-w)*0.45; alt=0.5+0.5*sin(da*S-db*S);
+  } else if(uMot<15.5){
+    float fy=fract(v*S*0.5); float band=lnn(v*S*0.5,0.03); float nb=1.0-smoothstep(0.0,0.07,min(fy,1.0-fy));
+    float ticks=lnn(u*S*8.0,0.25); float wedge=smoothstep(0.88,1.0,fract(u-t*0.08*T))*0.7;
+    m=max(max(band*0.7,nb*ticks*0.8),wedge); alt=wedge;
+  } else if(uMot<16.5){
+    vec2 gp=vec2(u*S*2.0,v*S); vec2 id=floor(gp); float hh=h21(id); float gridl=max(lnn(gp.x,0.05),lnn(gp.y,0.05));
+    float eqb=1.0-smoothstep(0.015,0.045,abs(p.y));
+    m=max(gridl*0.8,eqb); g=step(0.5,hh)*0.4; alt=eqb;
+  } else if(uMot<17.5){
+    float c=sin(u*6.28318*S*0.5+snoise(vec3(p.x*1.5,p.y*2.0-t*0.08*T,p.z*1.5))*2.5+t*0.1*T);
+    float band=smoothstep(0.1,1.0,c); float wl=smoothstep(-0.2,0.5,p.y);
+    m=band*wl; alt=clamp(p.y*0.6+0.5,0.0,1.0); g=(1.0-wl)*0.15;
+  } else if(uMot<18.5){
+    float c1=1.0-abs(snoise(p*3.2+vec3(0.0,t*0.12*T,0.0))); float c2=1.0-abs(snoise(p*5.4-vec3(t*0.1*T,0.0,t*0.07*T)));
+    m=clamp(pow(c1,10.0)+pow(c2,10.0),0.0,1.0); alt=c2;
+  } else if(uMot<19.5){
+    float r=1.0-abs(snoise(vec3(p.x*2.4,p.y*5.0,p.z*2.4)));
+    vec2 fq=floor(p.xy*45.0); float ff=step(0.994,h21(fq+floor(p.z*37.0)))*(0.5+0.5*sin(t*3.0+h21(fq)*20.0));
+    m=max(pow(r,9.0)*0.8,ff); alt=step(0.01,ff); g=(1.0-r)*0.1;
+  } else if(uMot<20.5){
+    vec3 sd=normalize(vec3(0.4,0.15,0.9)); vec3 ax=normalize(cross(sd,vec3(0.0,1.0,0.0))); vec3 ay=cross(ax,sd);
+    float an=atan(dot(p,ay),dot(p,ax)); float fall=smoothstep(0.1,1.0,dot(p,sd)); float rays=0.5+0.5*sin(an*S+t*0.3*T);
+    m=rays*fall; alt=1.0-fall;
+  } else if(uMot<21.5){
+    float w=0.5+0.5*sin(v*S*120.0+snoise(p*2.5)*7.0);
+    m=pow(w,4.0)*0.45;
+  } else if(uMot<22.5){
+    float bl=max(snoise(p*1.6+vec3(0.0,t*0.1*T,0.0)),0.0); float sp1=pow(max(dot(p,normalize(vec3(-0.5,0.7,0.6))),0.0),20.0);
+    m=pow(bl,2.5)*0.9+sp1; alt=sp1;
+  } else if(uMot<23.5){
+    float bb=1.0-smoothstep(0.0,0.1,abs(fract(u+v*0.7-t*0.05*T)-0.5));
+    m=bb*0.8;
+  } else {
+    float s=sin(v*S*6.28318+sin(u*6.28318*3.0+t*T)*1.5); float pole=smoothstep(0.82,0.97,abs(p.y)); float spk=lnn(u*8.0,0.12)*pole;
+    m=max(smoothstep(0.75,1.0,s)*0.7,spk); alt=pole; g=smoothstep(0.3,1.0,-s)*0.25;
+  }
+  return vec3(clamp(m,0.0,1.0),clamp(g,0.0,1.0),clamp(alt,0.0,1.0));
+}
+`;
+(function(){
+  const rp=(s,a,b)=>(s&&s.indexOf(a)>=0)?s.replace(a,b):null;
+  SH.shellSVS=rp(SH.shellVS,'vec3 dp(vec3 p){return p*(1.0+field(p))*uPulse;}',
+`uniform float uSup;
+vec3 sup(vec3 p){ if(abs(uSup-2.0)<0.02) return p; vec3 a=pow(abs(p),vec3(uSup)); float k=pow(a.x+a.y+a.z,1.0/uSup); return p/max(k,0.0001); }
+vec3 dp(vec3 p){return sup(p)*(1.0+field(p))*uPulse;}`);
+  let f=rp(SH.shellFS,'void main(){\n  vec3 N=normalize(vNv);',MOTIF_FN+'void main(){\n  vec3 N=normalize(vNv);');
+  f=rp(f,'  col*=uEnergy;',`  if(uMot>0.5&&uMotA>0.002){
+    vec3 mm=motif(vUnit,uTime);
+    vec3 pc=mix(uMotC,uMotD,mm.z);
+    col=col*(1.0-mm.y*0.5*uMotA)+pc*mm.x*uMotA*1.15;
+  }
+  col*=uEnergy;`);
+  SH.shellSFS=f;
+  let pv=rp(SH.partVS,'uniform float uTime,uPh,uPW,uShell,uBurst,uPx,uKick;','uniform float uTime,uPh,uPW,uShell,uBurst,uPx,uKick; uniform float uPSt,uPSpd,uPDir;');
+  pv=rp(pv,'  vec4 mv=uMV*vec4(d*r,1.0);',`  vec3 pp=d*r;
+  if(uPSt>0.5&&uPSt<1.5){
+    float an=aSeed.x*6.28318+uPh*0.05; float rad=uShell*0.8+aSeed.y*0.9+uBurst*0.5;
+    float yy=fract(aSeed.z+uTime*uPSpd*(0.3+aSeed.w)*uPDir)*2.0-1.0;
+    pp=vec3(cos(an)*rad,yy*1.9,sin(an)*rad);
+  } else if(uPSt>1.5&&uPSt<2.5){
+    float rad=1.25+aSeed.y*0.85+uBurst*0.4; float an=aSeed.x*6.28318+uPh*(0.8/rad)*uPDir;
+    pp=vec3(cos(an)*rad,(aSeed.z-0.5)*0.14,sin(an)*rad);
+  }
+  vec4 mv=uMV*vec4(pp,1.0);`);
+  pv=rp(pv,'vA=0.35+0.65*aSeed.y; vH=aSeed.w;','vA=0.35+0.65*aSeed.y; vH=aSeed.w; if(uPSt>0.5) vA*=1.0-smoothstep(1.2,1.9,abs(pp.y));');
+  SH.partSVS=pv;
+})();
 SH.haloVS=`attribute vec3 aPos; uniform mat4 uMV,uP; varying vec2 vUv;
 void main(){vUv=aPos.xy*0.5+0.5;gl_Position=uP*uMV*vec4(aPos,1.0);}`;
 SH.haloFS=`uniform vec3 uC; uniform float uG; varying vec2 vUv;
@@ -284,6 +413,9 @@ const GLR=(function(){
    prog('shell',SH.shellVS,SH.shellFS); prog('core',SH.coreVS,SH.coreFS); prog('part',SH.partVS,SH.partFS);
    prog('gal',SH.galVS,SH.galFS); prog('halo',SH.haloVS,SH.haloFS); prog('star',SH.starVS,SH.starFS); prog('flat',SH.flatVS,SH.flatFS); prog('tor',SH.torVS,SH.torFS);
   }catch(e){ console.warn('LivingCore shader error:',e.message); gl=null; return false; }
+  /* скины: отдельные программы, при ошибке остаётся оригинальный рендер */
+  try{ if(SH.shellSVS&&SH.shellSFS) prog('shellS',SH.shellSVS,SH.shellSFS); }catch(e){ delete P.shellS; try{console.warn('skin shell:',e.message);}catch(_){} }
+  try{ if(SH.partSVS) prog('partS',SH.partSVS,SH.partFS); }catch(e){ delete P.partS; try{console.warn('skin part:',e.message);}catch(_){} }
   /* сфера */
   const Wd=opt.coarse?96:136, Hd=opt.coarse?64:92, vs=new Float32Array((Wd+1)*(Hd+1)*3), ix=new Uint16Array(Wd*Hd*6);
   let k=0; for(let i=0;i<=Hd;i++){const th=i/Hd*Math.PI;for(let j=0;j<=Wd;j++){const ph=j/Wd*Math.PI*2;
@@ -318,6 +450,27 @@ const GLR=(function(){
   for(let p=1;p<5;p++){const y=Math.cos(p/5*Math.PI)*R,rr=Math.sin(p/5*Math.PI)*R;for(let i=0;i<seg;i++){const a=i/seg*6.2832,b=(i+1)/seg*6.2832;
    L.push(Math.cos(a)*rr,y,Math.sin(a)*rr,Math.cos(b)*rr,y,Math.sin(b)*rr);}}
   B.cage=buf(new Float32Array(L)); B.cageN=L.length/3;
+
+  /* клетки скинов: куб, октаэдр, икосаэдр, гиро-кольца */
+  (function(){
+   const mk=a=>({b:buf(new Float32Array(a)),n:a.length/3});
+   const edges=(V,pred)=>{const o=[];for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++)if(pred(V[i],V[j]))o.push(...V[i],...V[j]);return o};
+   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+   const cv=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])cv.push([x*.92,y*.92,z*.92]);
+   const cube=edges(cv,(a,b)=>Math.abs(dist(a,b)-1.84)<.01);
+   const ov=[[1.6,0,0],[-1.6,0,0],[0,1.6,0],[0,-1.6,0],[0,0,1.6],[0,0,-1.6]];
+   const oct=edges(ov,(a,b)=>Math.abs(dist(a,b)-1.6*Math.SQRT2)<.01);
+   const ph=(1+Math.sqrt(5))/2, iv=[];
+   for(const a of[-1,1])for(const b of[-1,1]){iv.push([0,a,b*ph],[a,b*ph,0],[b*ph,0,a]);}
+   const il=Math.hypot(1,ph), ivn=iv.map(v=>[v[0]/il*1.58,v[1]/il*1.58,v[2]/il*1.58]);
+   let mn=1e9;for(let i=0;i<ivn.length;i++)for(let j=i+1;j<ivn.length;j++)mn=Math.min(mn,dist(ivn[i],ivn[j]));
+   const ico=edges(ivn,(a,b)=>dist(a,b)<mn*1.02);
+   const gy=[],N=72;
+   for(let r=0;r<3;r++)for(let i=0;i<N;i++){const a0=i/N*6.28318,a1=(i+1)/N*6.28318,R=1.52+r*.05;
+    const f=a=>r===0?[Math.cos(a)*R,Math.sin(a)*R,0]:r===1?[0,Math.cos(a)*R,Math.sin(a)*R]:[Math.sin(a)*R,0,Math.cos(a)*R];
+    gy.push(...f(a0),...f(a1));}
+   B.cages=[{b:B.cage,n:B.cageN},mk(cube),mk(oct),mk(ico),mk(gy)];
+  })();
   /* разряды: динамический буфер */
   B.arcMax=7*14*2; B.arc=buf(new Float32Array(B.arcMax*3),gl.DYNAMIC_DRAW); B.arcN=0;
   gl.clearColor(0,0,0,0);
@@ -333,7 +486,7 @@ const GLR=(function(){
  }
  function draw(R){
   if(!ok) return;
-  const asp=W/H, Pm=M4.persp(FOV,asp,.1,60), V=M4.T(0,0,-CAMZ);
+  const asp=W/H, Pm=M4.persp(FOV,asp,.1,60), V=M4.T(0,0,-CAMZ), sk=R.skin||null;
   const px=H/(2*Math.tan(FOV/2))*R.rigS;
   const Mrig=M4.mul(M4.mul(M4.mul(M4.T(R.rigX,R.rigY,0),M4.Rx(R.rigRX)),M4.Ry(R.rigRY)),M4.S(R.rigS));
   const Mb=M4.mul(M4.mul(M4.mul(Mrig,M4.Ry(R.bodyRY)),M4.Rx(R.bodyRX)),M4.S(R.bodyS));
@@ -368,14 +521,14 @@ const GLR=(function(){
   /* 3. оболочка */
   gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  use('shell',{uP:Pm,uMV:MVb,uNM:NM,uTime:R.time,uPh:R.ph,uAmp:R.amp,uFreq:R.freq,uSpike:R.spike,uSharp:R.sharp,uSFreq:R.sfreq,uJit:R.jit,uPulse:R.pulse,
-   uTouch:R.touch,uEnergy:R.energy,uFres:R.fres,uFil:R.fil,uIrid:R.irid,uDissolve:R.dissolve,uWin:R.win,uFlash:R.flash,uTip:R.tip,uC1:c1,uC2:c2,uC3:c3});
+  use(sk&&P.shellS?'shellS':'shell',{uP:Pm,uMV:MVb,uNM:NM,uTime:R.time,uPh:R.ph,uAmp:R.amp,uFreq:R.freq,uSpike:R.spike,uSharp:R.sharp,uSFreq:R.sfreq,uJit:R.jit,uPulse:R.pulse,
+   uTouch:R.touch,uEnergy:R.energy,uFres:R.fres,uFil:R.fil,uIrid:R.irid,uDissolve:R.dissolve,uWin:R.win,uFlash:R.flash,uTip:R.tip,uC1:c1,uC2:c2,uC3:c3,uSup:sk?sk.sup:2,uMot:sk?sk.mot:0,uMotA:sk?sk.motA:0,uMotS:sk?sk.motS:8,uMotT:sk?sk.motT:1,uMotC:sk?sk.motC:c3,uMotD:sk?sk.motD:c3});
   attr(B.sphere,0,3); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,B.sphereIdx); gl.drawElements(gl.TRIANGLES,B.sphereN,gl.UNSIGNED_SHORT,0);
   gl.disable(gl.CULL_FACE); gl.depthMask(false); ADDB();
   /* 4. решётка, орбиты, волны, разряды, частицы */
   if(R.cageOp>.004){
    use('flat',{uP:Pm,uMV:M4.mul(V,M4.mul(M4.mul(Mb,M4.Ry(R.cageY)),M4.Rx(R.cageX))),uC:c2,uOp:R.cageOp});
-   attr(B.cage,0,3); gl.drawArrays(gl.LINES,0,B.cageN);
+   const cg=(B.cages&&sk&&B.cages[sk.cage|0])||{b:B.cage,n:B.cageN}; attr(cg.b,0,3); gl.drawArrays(gl.LINES,0,cg.n);
   }
   for(const o of R.orbits){ if(o.op<.004) continue;
    const M=M4.mul(M4.mul(M4.mul(M4.mul(Mb,M4.Rx(o.rx)),M4.Ry(o.ry)),M4.Rz(o.rz)),M4.S(o.r));
@@ -389,7 +542,7 @@ const GLR=(function(){
    use('flat',{uP:Pm,uMV:MVb,uC:c3,uOp:R.arcOp}); attr(B.arc,0,3); gl.drawArrays(gl.LINES,0,B.arcN);
   }
   lanes(1);
-  use('part',{uP:Pm,uMV:MVb,uTime:R.time,uPh:R.pph,uPW:R.pw,uShell:R.pshell,uBurst:R.burst,uPx:px*R.bodyS,uKick:R.kick,uC2:c2,uC3:c3,uAlpha:R.partAlpha});
+  use(sk&&P.partS?'partS':'part',{uPSt:sk?sk.pst:0,uPSpd:sk?sk.psp:0,uPDir:sk?sk.pdir:-1,uP:Pm,uMV:MVb,uTime:R.time,uPh:R.pph,uPW:R.pw,uShell:R.pshell,uBurst:R.burst,uPx:px*R.bodyS,uKick:R.kick,uC2:c2,uC3:c3,uAlpha:R.partAlpha});
   attr(B.part,0,4); gl.drawArrays(gl.POINTS,0,Math.max(1,Math.min(B.NP,R.partCount|0)));
  }
  /* луч от курсора (NDC) к сфере: возвращает точку в системе координат тела */
