@@ -18,9 +18,15 @@
 .zs.zs-wg .zs-head .zs-title{background:none;border:0;color:#fca5a5;font:800 12px var(--font-main);letter-spacing:.05em;text-transform:uppercase;flex:1;min-width:0;outline:0}
 
 /* ---------- МИШЕНЬ ---------- */
-.dg-stage{position:relative;width:min(300px,100%);aspect-ratio:1;container-type:inline-size;cursor:pointer;margin:2px auto 0;
-  filter:drop-shadow(0 20px 14px rgba(127,29,29,.45)) drop-shadow(0 4px 4px rgba(0,0,0,.35));transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
-.dg-stage:hover{transform:scale(1.025) rotate(-.6deg)}
+.dg-stage{position:relative;width:min(300px,100%);aspect-ratio:1;container-type:inline-size;cursor:pointer;margin:2px auto 0;border-radius:50%;outline:0;-webkit-tap-highlight-color:transparent;
+  transition:transform .35s cubic-bezier(.2,.9,.3,1.3)}
+/* тень — круглый элемент под мишенью (раньше drop-shadow на квадратном контейнере превращался в прямоугольник при hover) */
+.dg-shadow{position:absolute;inset:1.5%;border-radius:50%;pointer-events:none;
+  box-shadow:0 6cqw 7cqw -1.5cqw rgba(127,29,29,.5),0 1.2cqw 2cqw rgba(0,0,0,.38);transition:box-shadow .35s,transform .35s}
+.dg-stage:hover,.dg-stage:focus-visible{transform:translateY(-1.2cqw) scale(1.025) rotate(-.6deg)}
+.dg-stage:hover .dg-shadow,.dg-stage:focus-visible .dg-shadow{box-shadow:0 9cqw 9cqw -2cqw rgba(127,29,29,.5),0 1.5cqw 2.4cqw rgba(0,0,0,.4)}
+.dg-stage:focus-visible{box-shadow:0 0 0 3px #fff,0 0 0 6px #dc2626}
+.dg-stage:active{transform:scale(.99)}
 .dg-board{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 /* листок в десятке */
 .dg-noteW{position:absolute;left:50%;top:50%;width:38cqw;z-index:3;transform:translate(-50%,-50%) rotate(-3.5deg)}
