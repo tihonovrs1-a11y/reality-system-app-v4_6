@@ -62,7 +62,7 @@ const SKN=(function(){
  const PMAP={}; PARAMS.forEach(p=>PMAP[p.k]=p);
  let tryId=null, ver=0, cache={}, lastTheme=null, lastVer=-1, appliedSig=null, gate=0;
  /* настройки живут в состоянии ядра (state.core.skin): синхронизируются вместе с приложением */
- const st=()=>{ const c=C(); let s=c.skin; if(!s||typeof s!=='object') s=c.skin={pin:'',custom:{},off:false};
+ const st=()=>{ const c=C(); let s=c.skin; if(!s||typeof s!=='object') s=c.skin={pin:'',custom:{},off:false,snd:true};
   if(!s.custom||typeof s.custom!=='object') s.custom={}; if(typeof s.pin!=='string') s.pin=''; return s; };
  const save=()=>{ ver++; try{ saveSoon(); }catch(e){} };
  const V=Object.assign({},NEUTRAL), D={mot:0,ms:8,mt:1,cage:0,ps:0,pd:-1};
@@ -131,6 +131,8 @@ const SKN=(function(){
   LIST,CATS,PARAMS,PMAP,MOTIFS,CAGES,PSTY,
   list:()=>Object.keys(LIST), name:id=>(LIST[id]||{}).n||id, eff,
   get on(){ return !st().off; },
+  sndOn:()=>st().snd!==false&&!st().off,
+  setSnd(v){ st().snd=!!v; save(); try{ if(typeof Aud!=='undefined'&&Aud.reDrone) Aud.reDrone(); }catch(e){} return st().snd!==false; },
   setOn(v){ st().off=!v; save(); return !st().off; },
   mode:()=>tryId?'try':((st().pin&&LIST[st().pin])?'pin':'auto'),
   current:()=>themeId(), theme:bodyTheme, pinned:()=>st().pin||'',

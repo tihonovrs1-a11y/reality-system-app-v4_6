@@ -168,6 +168,7 @@ const UI=(()=>{
  }
  function refresh(){ if(!root) return; if(tab==='mem') mem(); if(tab==='evo') evo(); const b=q('#lcMissionBtn'); if(b) b.classList.toggle('on',!!C().mission); }
  function log(role,text){
+  try{ if(window.rsLogHook) window.rsLogHook(role,text); }catch(e){}
   if(!root) return; const el=q('#lcLog'); el.hidden=false; const d=document.createElement('div'); d.className='lc-m-'+role; d.textContent=(role==='u'?'Ты: ':C().name+': ')+text; el.appendChild(d);
   while(el.children.length>8) el.removeChild(el.firstChild); el.scrollTop=el.scrollHeight;
  }

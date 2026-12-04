@@ -1,7 +1,7 @@
 /* ───────── ПАМЯТЬ И СВЯЗЬ С ПРИЛОЖЕНИЕМ ───────── */
 const DEF={name:'Ядро',aff:.3,seen:0,mood:'curious',traits:{sass:.5,warmth:.7,humor:.7},genre:'lofi',mvol:.7,mauto:true,speak:false,drone:false,
  prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0,
- energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',skin:{pin:'',custom:{},off:false},missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
+ energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',skin:{pin:'',custom:{},off:false,snd:true},missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
 let fallbackState=null;
 const appState=()=>{ try{ if(typeof state!=='undefined'&&state) return state; }catch(e){} return fallbackState||(fallbackState={}); };
 function C(){
@@ -305,7 +305,7 @@ function frame(now){
  const scT=cur.sc*(S.tr?(1-.18*Math.sin(Math.PI*clamp(S.tr.t/S.tr.dur,0,1))):1);
  /* значения для шейдеров */
  const flk=cur.flick>.02?(Math.sin(T*43)*Math.sin(T*97)>.55?1-cur.flick*.85:1):1;
- if(SKN.step(dt)) applyColors();
+ if(SKN.step(dt)){ applyColors(); try{ SKS.onSkin(SKN.api.current()); }catch(e){} }
  const SKo=SKN.out;
  const spike=(cur.spike+spikeBoost*.18+(S.mood==='fear'?.04:0))*lvCur.bris;
  orbitRot.forEach((o,i)=>{ o.rx+=dt*o.sp[0]*(1+cur.rot); o.ry+=dt*o.sp[1]; o.rz+=dt*o.sp[2];

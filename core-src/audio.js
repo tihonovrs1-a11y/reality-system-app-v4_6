@@ -144,15 +144,16 @@ const Aud=(()=>{
   const lfoA=ctx.createGain(); lfo.connect(lfoA); lfoA.connect(amp.gain);
   [o1,o2,sub,mod,lfo].concat(harm.map(h=>h.o)).forEach(o=>o.start());
   drone={o1,o2,sub,mod,modG,harm,filt,amp,lfo,lfoF,lfoA,clean,dist};
+  try{ if(Aud.hook&&Aud.hook.droneBuild) Aud.hook.droneBuild(drone); }catch(e){}
  }
  function tuneDrone(a,lv,fast){
-  if(!ctx||!drone) return; const t=ctx.currentTime,tc=fast?.08:.45,f0=a.f0*lv.f0;
+  if(!ctx||!drone) return; const t=ctx.currentTime,tc=fast?.08:.45,hk=Aud.hook,f0=a.f0*lv.f0*(hk&&hk.droneRoot?hk.droneRoot():1);
   drone.o1.frequency.setTargetAtTime(f0,t,tc); drone.o2.frequency.setTargetAtTime(f0,t,tc);
   drone.o2.detune.setTargetAtTime(a.det,t,tc); drone.o1.detune.setTargetAtTime(-a.det*.6,t,tc);
   drone.sub.frequency.setTargetAtTime(f0/2,t,tc);
   drone.mod.frequency.setTargetAtTime(f0*a.fm,t,tc); drone.modG.gain.setTargetAtTime(a.fmI,t,tc);
   drone.harm.forEach((h,i)=>{h.o.frequency.setTargetAtTime(f0*h.r,t,tc);h.g.gain.setTargetAtTime(i<lv.v-1?.16/(i+1):0,t,tc);});
-  drone.filt.frequency.setTargetAtTime(a.cut*(1+(lv.v-1)*.12),t,tc); drone.filt.Q.setTargetAtTime(a.q,t,tc);
+  drone.filt.frequency.setTargetAtTime(a.cut*(1+(lv.v-1)*.12)*(hk&&hk.droneCut?hk.droneCut():1),t,tc); drone.filt.Q.setTargetAtTime(a.q,t,tc);
   drone.lfo.frequency.setTargetAtTime(a.lfo,t,tc); drone.lfoF.gain.setTargetAtTime(a.lfoD*900,t,tc);
   drone.dist.gain.setTargetAtTime(a.dist,t,tc); drone.clean.gain.setTargetAtTime(1-a.dist*.75,t,tc);
   const base=a.g*.2; drone.amp.gain.setTargetAtTime(droneOn?base:0,t,tc);
@@ -165,7 +166,7 @@ const Aud=(()=>{
  const VOW={'а':'а','я':'а','о':'о','ё':'о','у':'у','ю':'у','и':'и','ы':'ы','э':'э','е':'э'};
  const JOT={'я':1,'ю':1,'ё':1,'е':1};
  function voiceNote(o){ /* o: t,f,dur,vowel,vol,vib,fs,dest,pan,glideFrom,breath,voices */
-  const t=o.t,dur=o.dur,vf=FORM[o.vowel]||FORM['а'],fs=o.fs||1,v=o.vol==null?.35:o.vol;
+  const t=o.t,dur=o.dur,vf=FORM[o.vowel]||FORM['а'],fs=(o.fs||1)*(Aud.hook&&Aud.hook.fs?Aud.hook.fs():1),v=o.vol==null?.35:o.vol;
   const env=ctx.createGain(); env.gain.setValueAtTime(.0001,t);
   env.gain.exponentialRampToValueAtTime(v,t+Math.min(.06,dur*.3)); env.gain.setValueAtTime(v,t+Math.max(.07,dur*.7)); env.gain.exponentialRampToValueAtTime(.0001,t+dur);
   let out=env; if(o.pan!=null&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=o.pan;env.connect(p);out=p;}
@@ -207,11 +208,11 @@ const Aud=(()=>{
  const Laugh={
   play(lv,opt){
    if(!ensure()) return 0; opt=opt||{};
-   const t0=ctx.currentTime+.02,n=opt.n||5+Math.floor(Math.random()*4),gap=opt.gap||.125,base=(opt.f||300)*(lv?lv.f0:1)*(lv&&lv.v>3?.8:1),giggle=!!opt.giggle,times=[];
+   const SKL=Aud.hook&&Aud.hook.laugh?Aud.hook.laugh():null,t0=ctx.currentTime+.02,n=opt.n||5+Math.floor(Math.random()*4),gap=opt.gap||.125,base=(opt.f||300)*(lv?lv.f0:1)*(lv&&lv.v>3?.8:1)*(SKL?SKL.f:1),giggle=!!opt.giggle,times=[];
    for(let i=0;i<n;i++){
     const t=t0+i*gap*(1+i*.03), f=base*(1-i*.035)*(1+(Math.random()-.5)*.05), amp=Math.max(.1,1-i/(n+1)*.9);
     noise({t,type:'bandpass',f:giggle?2800:1900,q:1.2,dur:.05,peak:.2*amp,att:.004,dest:vocBus});
-    voiceNote({t:t+.03,f:f*1.05,f2:f*.95,dur:.1,vowel:giggle?'и':'а',vol:1.7*amp,vib:0,breath:.25,fs:giggle?1.15:1,voices:2,pan:rnd(-.25,.25)});
+    voiceNote({t:t+.03,f:f*1.05,f2:f*.95,dur:.1,vowel:giggle?'и':((SKL&&SKL.vowel)||'а'),vol:1.7*amp,vib:0,breath:.25,fs:giggle?1.15:1,voices:2,pan:rnd(-.25,.25)});
     times.push(t-ctx.currentTime);
    }
    Mus.duck(n*gap+.4);
@@ -254,7 +255,9 @@ const Aud=(()=>{
   setVolume(v,m){vol=v;mute=!!m; if(ctx) master.gain.setTargetAtTime(mute?0:vol,ctx.currentTime,.05);},
   setDrone(on){droneOn=!!on; if(on&&ensure()&&!drone) buildDrone(); if(lastTune) tuneDrone(lastTune.a,lastTune.lv,true); else if(drone&&!on) drone.amp.gain.setTargetAtTime(0,ctx.currentTime,.2);},
   tune(a,lv,fast){lastTune={a,lv}; if(droneOn&&ctx) tuneDrone(a,lv,fast);},
-  play(name,lv){ if(mute) return; if(!ensure()) return; try{(V[name]||V.chirp)(lv);}catch(e){console.warn('core sfx',e);} },
+  play(name,lv){ if(mute) return; if(!ensure()) return; try{ if(Aud.hook&&Aud.hook.play&&Aud.hook.play(name,lv)) return; (V[name]||V.chirp)(lv);}catch(e){console.warn('core sfx',e);} },
+   reDrone(){ if(!ctx||!drone) return; try{ if(Aud.hook&&Aud.hook.droneBuild) Aud.hook.droneBuild(drone); if(lastTune) tuneDrone(lastTune.a,lastTune.lv,false); }catch(e){} },
+   get muted(){return mute;},
   level(){ if(!analyser) return 0; const d=new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(d); let s=0; for(let i=0;i<d.length;i++){const x=(d[i]-128)/128;s+=x*x;} return Math.sqrt(s/d.length); }
  };
 })();

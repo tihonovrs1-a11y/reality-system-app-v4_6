@@ -1,0 +1,17 @@
+name = "reality-system-bot"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Выполнить: wrangler kv namespace create RS   → вставь выданный id ниже
+[[kv_namespaces]]
+binding = "RS"
+id = "ВСТАВЬ_ID_СЮДА"
+
+# Каждую минуту проверять, не пора ли отправить уведомление
+[triggers]
+crons = ["* * * * *"]
+
+# Секреты задаются командами (не пиши их в этот файл):
+#   wrangler secret put BOT_TOKEN
+#   wrangler secret put CHAT_ID
+#   wrangler secret put SECRET

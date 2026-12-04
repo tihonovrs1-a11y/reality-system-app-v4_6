@@ -7195,6 +7195,30 @@ window.aiRoute=route;
 .hist-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hist-c{font-size:12px;padding:3px 4px 3px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--border-glow)}
 .hist-c button{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:14px;padding:0 6px}
+/* ===== перерыв: активности, цепочка, лёгкий режим ===== */
+.ws-how{font-size:12px;line-height:1.5;color:#cbd5e1;margin:6px 0 2px;max-height:9.5em;overflow:auto}
+.ws-chain{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}.ws-chain i{font-style:normal;font-size:15px;opacity:.4;padding:2px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.12)}
+.ws-chain i.c{opacity:1;border-color:var(--accent-cyan);box-shadow:0 0 0 1px var(--accent-cyan) inset}.ws-chain i.d{opacity:.85;border-color:#10b981}
+.ws-st{color:#94a3b8;margin-left:6px;font-variant-numeric:tabular-nums}
+#brkBox{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.ba-note{font-size:12px;color:#94a3b8;margin:6px 0 10px;line-height:1.5}
+.ba-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.ba-modes button{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font:inherit;font-size:13px}
+.ba-modes button small{font-size:10.5px;line-height:1.3;color:#94a3b8}.ba-modes button.on{border-color:var(--accent-cyan);background:rgba(6,182,212,.12)}
+.ba-sub{font-size:12px;font-weight:700;margin:12px 0 6px}.ba-sub small{font-weight:400;color:#94a3b8;margin-left:4px}
+.ba-pre{display:flex;flex-wrap:wrap;gap:6px}.ba-p{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:1px solid rgba(255,255,255,.14);border-radius:999px;font-size:12px;background:rgba(255,255,255,.04)}
+.ba-p small{color:#94a3b8}.ba-p button,.ba-ctl button{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;border-radius:8px;min-width:30px;min-height:30px;cursor:pointer;font-size:13px}
+.ba-list{display:flex;flex-direction:column;gap:6px}.ba-row{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.03);opacity:.6}.ba-row.on{opacity:1;border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.06)}
+.ba-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.ba-top label{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}.ba-top input{width:20px;height:20px;flex:none}
+.ba-ic{font-size:18px}.ba-z{font-size:10.5px;color:#94a3b8;white-space:nowrap}
+.ba-ctl{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.ba-m{width:56px;padding:4px 6px;text-align:center}.ba-ctl small{color:#94a3b8;margin-right:auto}
+.ba-h{font-size:12px;line-height:1.55;color:#cbd5e1;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.14)}
+@media(max-width:420px){.ba-modes{grid-template-columns:1fr}}
+#tgBox{max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.tg-grid{display:flex;flex-direction:column;gap:6px}.tg-ck{display:flex;align-items:center;gap:10px;font-size:13px;padding:6px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}.tg-ck input{width:20px;height:20px;flex:none}
+/* лёгкий режим: пока идёт таймер, не размываем фон и не гоняем декоративные анимации */
+body.rs-lite *,body.rs-lite *::before,body.rs-lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.rs-lite .orb-mist,body.rs-lite .hero-progress-fill,body.rs-lite .flame,body.rs-lite .btn-chest,body.rs-lite .lc-fallback{animation:none!important}
 </style>
 <div class="rmodal" id="ritRun"><div class="rbox" id="ritRunBox"></div></div>
 <div class="rmodal" id="ritEdit"><div class="rbox"><div style="display:flex;justify-content:space-between;align-items:center"><b>📋 Мои ритуалы</b><button class="rb" onclick="document.getElementById('ritEdit').classList.remove('open')">✕</button></div><div style="font-size:12px;color:#94a3b8;margin-top:4px">Меняйте названия, шаги и порядок как нужно. Ритуал «Движение на перерыве» — это список упражнений: на каждом перерыве система предлагает случайное из него.</div><div class="rtabs" id="reList"></div><div id="reBody"></div></div></div>
@@ -7209,7 +7233,7 @@ const DEF=()=>[
 {id:'r_morning',name:'Утренний запуск',icon:'☀️',kind:'morning',steps:['💧 Стакан воды','🌞 Свет или свежий воздух 2 минуты','🚶 Лёгкая зарядка 3 минуты','📋 Посмотреть «Следующий шаг» в системе','🎯 Выбрать одну главную миссию дня']},
 {id:'r_end',name:'Закрытие дня',icon:'🌙',kind:'end',steps:['✍️ Записать итог дня одной строкой','🎯 Выбрать первый микрошаг на завтра','🗂 Подготовить среду: открыть нужный файл, убрать лишнее со стола','🔌 Поставить телефон на зарядку подальше от кровати','💧 Выпить воды, приглушить свет']}];
 const KINDS={start:'Вход в подход',return:'Возврат после срыва',move:'Движение на перерыве (список)',morning:'Утро',end:'Закрытие дня',custom:'Другое'};
-const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=5;w.target=w.target||4;w.mode=w.mode||'full';if(w.ritualOn===undefined)w.ritualOn=true;if(w.autoBreak===undefined)w.autoBreak=true;
+const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=[3,5,10,15].includes(w.brk)?w.brk:5;w.perf=w.perf||'auto';w.target=w.target||4;w.mode=w.mode||'full';if(w.ritualOn===undefined)w.ritualOn=true;if(w.autoBreak===undefined)w.autoBreak=true;
  ['log','moves','returns','rits','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';const h=w.rh=w.rh||{};h.start=h.start||'09:00';h.end=h.end||'19:00';if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const todayLog=()=>W().log[iso()]||[];
@@ -7224,21 +7248,73 @@ const curLen=()=>{const w=W();return w.mode==='box'?10:rampLen(todayLog().length
 
 const SK=()=>'Стратегия и фокус';
 function reward(attr,skill,xp){const o=getLevel();applyDelta(attr,skill,xp);checkLevelUp(o)}
+/* ---------- перерыв: библиотека активностей, порядок и режимы ---------- */
+const ACT=[
+ {id:'a_neck',ic:'🦒',n:'Шея',m:1,z:'Шея',h:'Сидя или стоя, плечи вниз. Медленно: подбородок к груди → ухо к правому плечу → к левому → взгляд через плечо. По 5 повторов в каждую сторону, без рывков и без запрокидывания головы назад.'},
+ {id:'a_nauli',ic:'🌀',n:'Наули',m:1,z:'Живот',h:'Только натощак (через 3–4 часа после еды). Стоя, колени чуть согнуты, ладони на бёдрах. Полный выдох → задержка → втяни живот к позвоночнику → выпусти прямые мышцы живота по центру и «перекатывай» волной 3–5 раз → вдох. 3 захода. Нельзя при беременности, грыже, язве, после операций на животе, при проблемах с давлением — тогда пропусти. Появился дискомфорт — остановись.'},
+ {id:'a_warrior',ic:'⚔️',n:'Шаги по комнате в позе воина',m:2,z:'Ноги',h:'Широкий шаг вперёд в позу воина: передняя нога согнута под 90°, колено над стопой, задняя прямая, руки вверх, лопатки сведены. Задержись на вдох-выдох, приставь ногу и шагни другой. 8–12 шагов по комнате, дыхание ровное.'},
+ {id:'a_squat',ic:'🏋️',n:'Приседания',m:1,z:'Ноги',h:'10–15 приседаний: колени идут по линии носков, пятки в пол, спина прямая, руки вперёд для баланса. Вставая, выдыхай.'},
+ {id:'a_lumbar',ic:'🧍',n:'Разминка поясницы',m:2,z:'Спина',h:'Ноги чуть шире плеч, ладони на пояснице. 1) Круги тазом по 8 в каждую сторону. 2) Мягкий прогиб назад ×8 без боли. 3) Наклон вперёд с круглой спиной: повисни 20 секунд и вернись, «накручивая» позвонок за позвонком. Если болит поясница — только круги тазом.'},
+ {id:'a_shoulders',ic:'🤷',n:'Плечи',m:1,z:'Плечи',h:'10 кругов плечами назад, 10 вперёд. Затем подними плечи к ушам на вдохе и сбрось на выдохе ×5.'},
+ {id:'a_arms',ic:'🌀',n:'Круги руками',m:1,z:'Руки',h:'Руки в стороны: 10 малых кругов, 10 больших вперёд и 10 назад. Потом «обними себя» и широко раскрой руки ×8.'},
+ {id:'a_wrists',ic:'✋',n:'Запястья и пальцы',m:1,z:'Руки',h:'Круги кистями по 10 в каждую сторону, сожми и разожми кулаки ×15, мягко потяни пальцы назад ладонью вперёд по 15 секунд на руку.'},
+ {id:'a_chest',ic:'🫁',n:'Раскрыть грудную клетку',m:1,z:'Спина',h:'Сцепи руки за спиной, на вдохе разверни грудь и потяни руки вниз-назад, 20 секунд ×2. Или упрись предплечьем в косяк двери и поверни корпус от него.'},
+ {id:'a_catcow',ic:'🐈',n:'Кошка–корова',m:1,z:'Спина',h:'На четвереньках или сидя: на выдохе округли спину и опусти голову, на вдохе прогнись и подними взгляд. 10 плавных повторов.'},
+ {id:'a_twist',ic:'🔄',n:'Скручивания стоя',m:1,z:'Спина',h:'Ноги на ширине плеч, таз почти неподвижен, руки свободно. Повороты корпуса влево-вправо ×15, руки мягко «хлещут» по телу.'},
+ {id:'a_side',ic:'↔️',n:'Наклоны в стороны',m:1,z:'Спина',h:'Одна рука вверх, на выдохе наклон в сторону, держи 15 секунд. Затем 5 динамических повторов на каждую сторону.'},
+ {id:'a_stretch',ic:'🙆',n:'Потягивание',m:1,z:'Всё тело',h:'Сцепи руки над головой ладонями вверх, потянись на носках 15 секунд, затем мягко в стороны. Глубокий вдох, расслабленный выдох.'},
+ {id:'a_hips',ic:'💫',n:'Тазобедренные суставы',m:1,z:'Таз',h:'Держась за стену, стоя на одной ноге: круги согнутым коленом по 8 наружу и 8 внутрь. Затем другая нога.'},
+ {id:'a_legswing',ic:'🦵',n:'Махи ногами',m:1,z:'Ноги',h:'Держась за опору: махи вперёд-назад ×10 и в сторону ×10 каждой ногой, амплитуда по комфорту, корпус не раскачивай.'},
+ {id:'a_lunge',ic:'🚶',n:'Выпады',m:1,z:'Ноги',h:'Шаг вперёд, оба колена под 90°, переднее колено над стопой. 8 повторов на ногу, корпус прямой.'},
+ {id:'a_bridge',ic:'🌉',n:'Ягодичный мост',m:1,z:'Таз',h:'Лёжа на спине, стопы у таза. Поднимай таз, сжимая ягодицы, на секунду замри вверху. 12 повторов.'},
+ {id:'a_hamstring',ic:'🧎',n:'Задняя поверхность бедра',m:1,z:'Ноги',h:'Поставь пятку вперёд на носок, наклонись с прямой спиной до приятной растяжки, 20 секунд на ногу.'},
+ {id:'a_calf',ic:'🧦',n:'Икры и голеностоп',m:1,z:'Ноги',h:'Подъёмы на носки ×15, круги стопой по 8 в каждую сторону, перекаты с пятки на носок ×10.'},
+ {id:'a_eyes',ic:'👁',n:'Глаза: 20-20-20',m:1,z:'Глаза',h:'Смотри на предмет дальше 6 метров 20 секунд, поморгай 10 раз, сделай по 5 кругов глазами в каждую сторону, не двигая головой.'},
+ {id:'a_breath',ic:'🌬',n:'Дыхание 4-7-8',m:2,z:'Дыхание',h:'Вдох носом на 4 счёта, задержка на 7, медленный выдох ртом на 8. Четыре цикла. Если кружится голова — дыши обычно.'},
+ {id:'a_water',ic:'💧',n:'Окно и вода',m:1,z:'Отдых',h:'Подойди к окну, смотри вдаль и выпей стакан воды.'},
+ {id:'a_jacks',ic:'🤸',n:'Прыжки или шаги на месте',m:1,z:'Кардио',h:'40 секунд «звёздочки» или шагов с высоким подъёмом колен, затем 20 секунд спокойного дыхания.'},
+ {id:'a_walk',ic:'🚶',n:'Прогулка по комнате',m:2,z:'Кардио',h:'Пройдись по комнате или квартире, расправь плечи, смотри вперёд, не в телефон.'},
+ {id:'a_plank',ic:'🧱',n:'Планка',m:1,z:'Корпус',h:'30 секунд на предплечьях: тело прямая линия, живот втянут. Если поясница провисает — опустись на колени.'},
+ {id:'a_wall',ic:'🧗',n:'Отжимания от стены или стола',m:1,z:'Руки',h:'12 отжиманий от стены или края стола, корпус прямой, локти под 45° к телу.'},
+ {id:'a_stairs',ic:'🪜',n:'Лестница',m:2,z:'Кардио',h:'Поднимись и спустись по лестнице 1–2 раза в спокойном темпе.'}
+];
+const ON0=['a_neck','a_nauli','a_warrior','a_squat','a_lumbar','a_shoulders','a_twist','a_catcow','a_hips','a_calf','a_eyes','a_breath','a_water','a_plank','a_jacks','a_walk'];
+const PRE=[
+ {id:'body',ic:'🔥',n:'Всё тело',ids:['a_neck','a_shoulders','a_arms','a_chest','a_catcow','a_twist','a_lumbar','a_hips','a_squat','a_calf']},
+ {id:'mini',ic:'⚡',n:'Экспресс',ids:['a_neck','a_shoulders','a_twist']},
+ {id:'back',ic:'🧍',n:'Спина и поясница',ids:['a_catcow','a_twist','a_lumbar','a_bridge']},
+ {id:'legs',ic:'🦵',n:'Ноги',ids:['a_squat','a_warrior','a_hips','a_calf']},
+ {id:'mine',ic:'⭐',n:'Мои пять',ids:['a_neck','a_nauli','a_warrior','a_squat','a_lumbar']},
+ {id:'eyes',ic:'👁',n:'Шея, глаза, дыхание',ids:['a_neck','a_eyes','a_breath']}
+];
+const BMODES={rand:['🎲','Случайно','каждый перерыв — случайная из выбранных'],rot:['🔁','По очереди','каждый перерыв — следующая по списку'],chain:['🔗','Цепочка','весь список подряд за один перерыв']};
+function BP(){const w=W();let b=w.bp;if(!b||typeof b!=='object')b=w.bp={};
+ if(!Array.isArray(b.list)){b.list=ACT.map(a=>({id:a.id,on:ON0.includes(a.id)}));b.mode='rand';b.pos=0;b.custom={};
+  const mv=(w.rituals||[]).find(x=>x.kind==='move'),old=DEF().find(x=>x.kind==='move').steps;
+  if(mv)mv.steps.forEach((t,i)=>{t=String(t||'').trim();if(t&&!old.includes(t)){const id='u_'+Date.now().toString(36)+i;b.custom[id]={ic:'✨',n:t.slice(0,60),m:1,z:'Своё',h:''};b.list.push({id,on:true})}})}
+ if(!BMODES[b.mode])b.mode='rand';b.custom=b.custom||{};b.ov=b.ov||{};b.pos=b.pos|0;
+ ACT.forEach(a=>{if(!b.list.some(x=>x.id===a.id))b.list.push({id:a.id,on:false})});
+ b.list=b.list.filter(x=>x&&(ACT.some(a=>a.id===x.id)||b.custom[x.id]));return b}
+const actDef=id=>{const b=BP(),base=ACT.find(a=>a.id===id)||b.custom[id];if(!base)return null;return Object.assign({},base,b.ov[id]||{},{id})};
+const actMin=id=>{const b=BP(),it=b.list.find(x=>x.id===id),d=actDef(id);return Math.max(1,Math.min(15,+(it&&it.m)||(d&&d.m)||1))};
+const onList=()=>BP().list.filter(x=>x.on&&actDef(x.id));
+const chainSum=()=>onList().reduce((s,x)=>s+actMin(x.id),0);
+const BL=()=>{const w=W(),b=BP();return b.mode==='chain'?Math.max(1,chainSum()):w.brk};
 /* ---------- карточка ---------- */
 const card=document.createElement('div');card.id='wsCard';
 card.className='card ws-card';
-card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><span class="ws-tools"><button class="btn-mini" id="wsHelp" title="Как это работает">❓<span class="lb"> Справка</span></button><button class="btn-mini" id="wsHist" title="История подходов за всё время">🗂<span class="lb"> История</span></button><button class="btn-mini" id="wsAnchor" title="Внешний якорь: дедлайн, когда вас ждут">⚓<span class="lb"> Якорь</span></button><button class="btn-mini" id="wsRit" title="Редактор ритуалов">📋<span class="lb"> Ритуалы</span></button></span></div>
+card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><span class="ws-tools"><button class="btn-mini" id="wsHelp" title="Как это работает">❓<span class="lb"> Справка</span></button><button class="btn-mini" id="wsHist" title="История подходов за всё время">🗂<span class="lb"> История</span></button><button class="btn-mini" id="wsAnchor" title="Внешний якорь: дедлайн, когда вас ждут">⚓<span class="lb"> Якорь</span></button><button class="btn-mini" id="wsRit" title="Редактор ритуалов">📋<span class="lb"> Ритуалы</span></button><button class="btn-mini" id="wsBrkEd" title="Активности перерыва, порядок и разминка">🏃<span class="lb"> Перерывы</span></button><button class="btn-mini" id="wsTg" title="Уведомления на телефон и Telegram-бот">📲<span class="lb"> Телефон</span></button></span></div>
 <div id="wsHelpBox" style="display:none;border:1px solid rgba(6,182,212,.35);border-radius:12px;background:rgba(6,182,212,.07);font-size:13px;line-height:1.55;color:#cbd5e1">
 <b>🧱 Подходы дня — как это работает</b><br>Система коротких рабочих отрезков, где нельзя «провалиться»: остановиться или сорваться можно без штрафа.
 <div style="margin-top:8px"><b>▶ Подход</b><br>1. «Начать подход» — если включён 🚪 Ритуал входа, сначала короткий чек-лист (вода, телефон подальше, вкладки, 3 вдоха), затем выбор миссии и «смехотворно маленького шага».<br>2. Идёт таймер: 10 / 15 / 25 мин (настраивается ниже).<br>3. По окончании: запись в ленту, XP (4–15, до 10 подходов в день), +2 очка ресурса, запись в хронику. При включённом ☕ Авто-перерыве сразу стартует перерыв.<br>4. Цель дня — точки ●●○○. Кнопки − / ＋ меняют цель (1–12). Выполнили цель: +10 XP, дальше только по желанию.</div>
-<div style="margin-top:8px"><b>🏃 Перерыв на движение</b><br>Случайное действие: приседания, разминка шеи, планка, дыхание 4-7-8 и др. «🔀 Другое» — заменить. «✓ Сделал(а)» — +3 XP к силе (до 6 раз в день). Не сделали — ничего не теряете.</div>
+<div style="margin-top:8px"><b>🏃 Перерыв на движение</b><br>Действие из твоего списка («🏃 Перерывы»): случайное, по очереди или цепочкой (например, шея → поясница → приседания). Там же готовые разминки для всего тела, а кнопка «🔥 Разминка» запускает её сразу. «🔀 Другое» — заменить. «✓ Сделал(а)» — +3 XP к силе (до 6 раз в день). Не сделали — ничего не теряете.</div>
 <div style="margin-top:8px"><b>🧪 10 минут и можно остановиться</b><br>Режим, где каждый подход ровно 10 минут. После таймера выбор: «▶ Ещё подход», «🏃 Перерыв» или «✓ На сегодня хватит». Авто-перерыва нет — решаете вы. Обещаете себе только 10 минут, а продолжать или нет — решите потом. Остановиться — тоже победа.</div>
 <div style="margin-top:8px"><b>Выходы без штрафа</b><br>⏹ <i>Остановить без штрафа</i> — прервать подход (не засчитывается, ничего не отнимается).<br>↩ <i>Растёкся? Вернуться на 5 минут</i> — короткий ритуал (выдохнуть, закрыть отвлекающее, вернуться к файлу) и 5-минутный подход. Считается отдельно как «возврат после срыва» (+5 XP).</div>
 <div style="margin-top:8px"><b>⚓ Якорь</b> — внешний дедлайн: время и «кто или что ждёт результата». Создаёт напоминание на сегодня.<br><b>📋 Ритуалы</b> — редактор чек-листов (вход, быстрый вход за 30 сек, возврат после срыва, список движений, утро, закрытие дня).<br><b>Голос:</b> «начни подход» / «запусти подход». <b>Статистика:</b> график за 14 дней во вкладке «Инсайты».</div>
 <div style="text-align:right;margin-top:8px"><button class="btn-mini" id="wsHelpClose">Свернуть ▲</button></div></div><div class="ws-main"><div class="orb ws-orb" id="wsRing"><i class="orb-mist"></i><i class="orb-liq"><u></u><u></u></i><i class="orb-gloss"></i><div class="orb-c"><b id="wsT" style="display:none">15:00</b><div class="fc-host fc-ws" data-src="ws"></div><small id="wsP">готов</small></div></div>
 <div class="ws-side"><div class="ws-dots" id="wsDots"></div><div class="ws-chips" id="wsLine"></div><div class="ws-hint" id="wsHint"></div></div></div>
 <div class="ws-rh" id="wsRh"></div><div class="ws-move" id="wsMove"></div>
-<div class="ws-btns"><button class="btn btn-primary ws-go" id="wsStart">▶ Начать подход</button><button class="btn" id="wsPause" style="display:none">⏸ Пауза</button><button class="btn" id="wsStop" style="display:none">⏹ Остановить</button><button class="btn" id="wsBrk">🏃 Перерыв</button><button class="btn" id="wsRet" title="Растёкся? Короткий ритуал и 5-минутный подход">↩ Вернуться на 5 мин</button></div>
+<div class="ws-btns"><button class="btn btn-primary ws-go" id="wsStart">▶ Начать подход</button><button class="btn" id="wsPause" style="display:none">⏸ Пауза</button><button class="btn" id="wsStop" style="display:none">⏹ Остановить</button><button class="btn" id="wsBrk">🏃 Перерыв</button><button class="btn" id="wsWarm" title="Разминка всего тела по шагам">🔥 Разминка</button><button class="btn" id="wsRet" title="Растёкся? Короткий ритуал и 5-минутный подход">↩ Вернуться на 5 мин</button></div>
 <div class="ws-post" id="wsPost"><button data-a="more">▶ Ещё подход</button><button data-a="brk">🏃 Перерыв</button><button data-a="done">✓ На сегодня хватит</button></div>
 <details class="ws-more"><summary>⚙ Настройка подходов</summary><div class="ws-cfg" id="wsCfg"></div></details>
 <details class="ws-more" id="wsLogBox"><summary>🕒 Лента сегодня</summary><div class="ws-log" id="wsLog"></div></details>`;
@@ -7252,26 +7328,48 @@ function paint(){const w=W(),r=state.workRun,done=todayLog().length,now=Date.now
  T($('wsT'),r?mmss(rem):mmss(curLen()*60));
  T($('wsP'),r?(r.paused?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':'подход '+(done+1)):'готов');
  $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';T($('wsPause'),r&&r.paused?'▶ Продолжить':'⏸ Пауза');
- $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';
+ $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';$('wsWarm').style.display=r?'none':'';
  T($('wsStart'),'▶ Подход '+(done+1)+' · '+curLen()+' мин'+(w.mode!=='box'&&curLen()<w.len?' 🌅':''));
- const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0):(r&&r.phase==='set'&&(r.micro||r.quest)?'s|'+(r.micro||'')+'|'+(r.quest||''):'');
+ const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0)+'|'+(r.ci||0):(r&&r.phase==='set'&&(r.micro||r.quest)?'s|'+(r.micro||'')+'|'+(r.quest||''):'');
  /* кнопки перерыва пересоздаём ТОЛЬКО когда изменился их состав — иначе нажатие «Сделал(а)» терялось между pointerdown и click */
- if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?`<b>🏃 Сейчас:</b> ${esc(r.move)} <div class="ws-btns"><button class="btn btn-gold" data-a="did" ${r.did?'disabled':''}>${r.did?'✓ Отлично!':'✓ Сделал(а)'}</button><button class="btn" data-a="other">🔀 Другое</button></div>`:`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}}
- T($('hudSets'),done+'/'+w.target);$('wsPost').style.display=post&&!r?'flex':'none'}
-function render(){const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0);
+ if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?brkHtml(r):`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}}
+ T($('hudSets'),done+'/'+w.target);$('wsPost').style.display=post&&!r?'flex':'none';
+ const stt=$('wsStepT');if(stt&&r&&r.ends){const ci=r.ci||0;T(stt,mmss(Math.max(0,(r.paused?r.paused-(r.end-r.ends[ci]):r.ends[ci]-now)/1000)))}
+ perfApply()}
+function render(){try{tgKick()}catch(e){}const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0);
  $('wsDots').innerHTML='<b class="ws-cnt">'+done.length+'<span>/'+w.target+'</span></b><div class="ws-pips'+(Math.max(w.target,done.length)>14?' dense':'')+'">'+Array.from({length:Math.max(w.target,done.length)},(_,i)=>`<i class="${i<done.length?'on':''}"></i>`).join('')+'</div><span class="ws-step"><button class="btn-mini" data-t="-1" title="Меньше подходов" aria-label="Меньше подходов">−</button><button class="btn-mini" data-t="1" title="Больше подходов" aria-label="Больше подходов">＋</button></span>';
  $('wsLine').innerHTML=`<span title="Минут фокуса сегодня">⏱ <b>${mins}</b> мин</span><span title="Перерывов на движение">🏃 <b>${m}</b></span><span title="Возвратов после срыва">↩ <b>${rt}</b></span>`;
  
  $('wsHint').innerHTML=w.mode==='box'?'Режим «10 минут»: после таймера можно остановиться — это тоже победа.':'Подход — это короткий отрезок. Выход всегда есть, перерыв только по таймеру.';
- $('wsCfg').innerHTML=`<div class="ws-row"><span>Длина подхода</span><div class="ws-seg">${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>Перерыв</span><div class="ws-seg"><button class="on" disabled>5 мин</button></div></div><div class="ws-row ws-tg"><button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 минут и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button></div><div class="ws-row"><span>🌅 Плавный разгон утром</span><div class="ws-seg">${[0,1,2,3].map(x=>`<button data-r="${x}" class="${w.rampN===x?'on':''}">${x?x+' подх.':'выкл'}</button>`).join('')}</div></div><div class="ws-row"><span>Окно дня</span><span class="ws-tm"><input type="time" data-h="start" value="${w.rh.start}"> – <input type="time" data-h="end" value="${w.rh.end}"></span></div><div class="ws-row"><span>Подходов до 12:00</span><div class="ws-seg">${[0,1,2,3,4,5].map(x=>`<button data-mq="${x}" class="${w.rh.morning===x?'on':''}">${x}</button>`).join('')}</div></div><div class="ws-row ws-tg"><button data-act="plan">🔔 Напомнить по плану сегодня</button></div>`;
+ const cfgH=`<div class="ws-row"><span>Длина подхода</span><div class="ws-seg">${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>Перерыв</span><div class="ws-seg">${BP().mode==='chain'?`<button class="on" disabled>по списку · ${BL()} мин</button>`:[3,5,10,15].map(x=>`<button data-bl="${x}" class="${w.brk===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>🏃 ${BMODES[BP().mode][1]} · ${onList().length} из ${BP().list.length}</span><div class="ws-seg"><button class="on" data-act="brk">Настроить</button><button data-act="warm">🔥 Разминка</button></div></div><div class="ws-row ws-tg"><button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 минут и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button></div><div class="ws-row"><span>🌅 Плавный разгон утром</span><div class="ws-seg">${[0,1,2,3].map(x=>`<button data-r="${x}" class="${w.rampN===x?'on':''}">${x?x+' подх.':'выкл'}</button>`).join('')}</div></div><div class="ws-row"><span>Окно дня</span><span class="ws-tm"><input type="time" data-h="start" value="${w.rh.start}"> – <input type="time" data-h="end" value="${w.rh.end}"></span></div><div class="ws-row"><span>Подходов до 12:00</span><div class="ws-seg">${[0,1,2,3,4,5].map(x=>`<button data-mq="${x}" class="${w.rh.morning===x?'on':''}">${x}</button>`).join('')}</div></div><div class="ws-row"><span>⚡ Плавность</span><div class="ws-seg">${[['auto','Авто'],['lite','Лёгкая'],['full','Красивая']].map(x=>`<button data-pf="${x[0]}" class="${w.perf===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div><div class="ws-row ws-tg"><button data-act="plan">🔔 Напомнить по плану сегодня</button></div>`;setH($('wsCfg'),cfgH,true);
  $('wsLogBox').style.display=done.length?'':'none';$('wsLog').innerHTML=done.length?done.map(x=>`<div class="ws-li"><b>${new Date(x.t).toTimeString().slice(0,5)}</b><span>${x.min} мин${x.ret?' ↩':''}</span>${x.micro?'<em>'+esc(x.micro)+'</em>':''}</div>`).join(''):'';
  paint();rhr()}
 function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:curLen();state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
 function startSet(o){if(state.workRun)return;const w=W();if(w.ritualOn&&!(o&&o.ret)){const r=w.rituals.find(x=>x.id===w.startId&&x.kind==='start')||w.rituals.find(x=>x.kind==='start');if(r)return runRit(r,res=>begin(res));}begin(o)}
-function startBreak(){if(state.workRun)return;try{stopTimer();fcSeq=null}catch(e){}const w=W(),mv=(w.rituals.find(x=>x.kind==='move')||{steps:['Пройтись по комнате']}).steps;let t;for(let i=0;i<6;i++){t=mv[Math.floor(Math.random()*mv.length)];if(t!==lastMove||mv.length<2)break}lastMove=t;
- state.workRun={phase:'break',end:Date.now()+w.brk*60000,total:w.brk*60,move:t,did:false};post=false;persist();playSound('rest');render()}
+/* ---------- запуск перерыва: случайно / по очереди / цепочкой ---------- */
+function startBreak(o){if(state.workRun)return;try{stopTimer();fcSeq=null}catch(e){}o=o||{};const w=W(),b=BP(),en=onList();let steps,mode=b.mode;
+ if(o.ids){steps=o.ids.filter(actDef).map(id=>({id,m:actMin(id)}));mode='chain'}
+ else if(!en.length){steps=[{id:'a_neck',m:actMin('a_neck')}];mode='rand'}
+ else if(mode==='chain')steps=en.map(x=>({id:x.id,m:actMin(x.id)}));
+ else if(mode==='rot'){const i=b.pos%en.length;steps=[{id:en[i].id,m:actMin(en[i].id)}];b.pos=(i+1)%en.length}
+ else{let c;for(let i=0;i<6;i++){c=en[Math.floor(Math.random()*en.length)];if(c.id!==lastMove||en.length<2)break}steps=[{id:c.id,m:actMin(c.id)}]}
+ if(!steps.length)return;lastMove=steps[0].id;
+ const chain=mode==='chain'&&steps.length>1,now=o.from||Date.now();let ends=null,total;
+ if(chain){let t=now;ends=steps.map(s=>t+=s.m*60000);total=steps.reduce((s,x)=>s+x.m,0)*60}else total=w.brk*60;
+ const d=actDef(steps[0].id);
+ state.workRun={phase:'break',t0:now,end:now+total*1000,total,move:d?d.n:'Движение',did:false,steps,ci:0,ends,warm:!!o.warm};post=false;persist();playSound('rest');render();try{tgBreakStart(state.workRun,o)}catch(e){}}
+function startWarm(){if(state.workRun){showToast('Сейчас идёт таймер — сначала останови его','#94a3b8');return}startBreak({ids:PRE[0].ids,warm:true})}
+function advStep(r,auto){const n=(r.steps||[]).length;if(!n||(r.ci||0)>=n-1)return;r.ci=(r.ci||0)+1;const now=Date.now();
+ if(!auto&&r.ends){let t=now;for(let i=r.ci;i<n;i++){t+=r.steps[i].m*60000;r.ends[i]=t}r.ends[r.ci-1]=now;r.end=r.ends[n-1];r.total=Math.max(1,Math.round((r.end-(r.t0||now))/1000))}
+ const d=actDef(r.steps[r.ci].id);if(d)r.move=d.n;playSound('tick')}
+function brkHtml(r){const st=r.steps||[],ci=r.ci||0,s=st[ci],d=s?actDef(s.id):null,ch=st.length>1,last=ci>=st.length-1;
+ return `<b>🏃 Сейчас${ch?' · '+(ci+1)+'/'+st.length:''}:</b> ${d?d.ic+' '+esc(d.n):esc(r.move)}${ch?' <small class="ws-st" id="wsStepT"></small>':''}${d&&d.h?`<div class="ws-how">${esc(d.h)}</div>`:''}${ch?`<div class="ws-chain">${st.map((x,i)=>{const e=actDef(x.id)||{ic:'•',n:''};return `<i class="${i<ci?'d':i===ci?'c':''}" title="${esc(e.n)}">${e.ic}</i>`}).join('')}</div>`:''}<div class="ws-btns"><button class="btn btn-gold" data-a="did" ${r.did&&!ch?'disabled':''}>${ch&&!last?'✓ Сделал(а) · дальше':r.did?'✓ Отлично!':'✓ Сделал(а)'}</button>${ch&&!last?'<button class="btn" data-a="skip">⏭ Пропустить</button>':''}${!ch?'<button class="btn" data-a="other">🔀 Другое</button>':''}</div>`}
+/* лёгкий режим: без размытия фона и декоративных анимаций, пока идёт таймер (иначе мобильный браузер «замерзает») */
+const lite=()=>{const w=W();return w.perf==='lite'||(w.perf!=='full'&&!!(state.workRun||(typeof timerRunning!=='undefined'&&timerRunning)))};
+function perfApply(){const on=lite();if(document.body.classList.contains('rs-lite')!==on)document.body.classList.toggle('rs-lite',on)}
+function setH(el,h,keep){if(!el||el.__h===h)return;if(keep&&el.contains(document.activeElement)&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))return;el.__h=h;el.innerHTML=h}
 function startReturn(){if(state.workRun)return;const r=W().rituals.find(x=>x.kind==='return');showToast('Ок, отвлёкся — бывает. 5 минут — и ты снова в игре 💪','#06b6d4');if(r)runRit(r,()=>begin({ret:true}));else begin({ret:true})}
-function notifyEnd(t,b){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification(t,{body:b,tag:'rs-set'})}catch(e){}}
+function notifyEnd(t,b){try{if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){const o={body:b,tag:'rs-set',renotify:true,vibrate:[200,100,200,100,300]},f=()=>{try{new Notification(t,o)}catch(e){}};if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(g=>g&&g.showNotification?g.showNotification(t,o):f()).catch(f);else f()}}catch(e){}}
 function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;const k=iso();
  if(r.phase==='set'){const min=Math.round(r.total/60);{const e={t:Date.now(),min};if(r.micro)e.micro=r.micro;if(r.quest)e.q=r.quest;if(r.ret)e.ret=1;(w.log[k]=w.log[k]||[]).push(e)}
   const n=(w.xpSets[k]=(w.xpSets[k]||0)+1);let xp=0;if(n<=10){xp=r.ret?5:Math.min(15,Math.max(4,Math.round(min*.6)));reward('INT',SK(),xp);addResourcePoints(2)}
@@ -7279,12 +7377,12 @@ function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;
   logChronicle(`Подход ${min} мин завершён${r.ret?' (возврат после срыва)':''}${r.micro?': '+r.micro:''}`);playSound('timer');fxBurst(innerWidth/2,innerHeight/3,60);notifyEnd('Подход завершён','Отличная работа! Время перерыва.');
   const cnt=w.log[k].length;showToast(`🧱 Подход ${cnt}/${w.target} · +${xp} XP`,'#10b981');
   if(cnt===w.target){reward('INT',SK(),10);fxRain();playSound('levelup');openModal('🏆','Цель дня по подходам выполнена!',`${cnt} подходов за день.\n+10 XP бонус.\nДальше — только по желанию. Можно сделать перерыв и закончить.`)}
-  saveState();if(r.box||r.ret){post=true}else if(w.autoBreak){startBreak();return}else post=true}
+  saveState();if(r.box||r.ret){post=true}else if(w.autoBreak){startBreak({auto:true,from:Date.now()-r.end<20000?r.end:0});return}else post=true}
  else{if(r.did){const c=(w.xpSets['m'+k]=(w.xpSets['m'+k]||0)+1);w.moves[k]=(w.moves[k]||0)+1;if(c<=6){reward('STR',(SKILL_CATALOG.STR||['Тело'])[0],3)}playSound('xp');showToast('🏃 Перерыв на движение засчитан · +3 XP','#10b981');saveState()}
   else{showToast('Перерыв закончился. Ничего страшного — следующий раз подвигайся 🙂');persist()}
   playSound('tick');notifyEnd('Перерыв закончился','Готов к следующему подходу?')}
  render()}
-function tick(){const r=state.workRun;if(!r){return}if(r.paused){if(!document.hidden)paint();return}if(Date.now()>=r.end){if(Date.now()-r.end>600000){state.workRun=null;persist();render();return}complete()}else if(!document.hidden)paint()}
+function tick(){const r=state.workRun;if(!r){return}if(r.paused){if(!document.hidden)paint();return}if(Date.now()>=r.end){if(Date.now()-r.end>600000){state.workRun=null;persist();render();return}complete()}else{if(r.ends){const n=Date.now();while((r.ci||0)<r.steps.length-1&&n>=r.ends[r.ci||0]){advStep(r,true);persist()}}if(!document.hidden)paint()}}
 setInterval(tick,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 /* ---------- ритуалы ---------- */
 function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start',open=state.quests.filter(q=>!isQuestDone(q.id));
@@ -7299,7 +7397,7 @@ function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start',open=
  $('rrOk').onclick=()=>{const m=isStart?$('rrM').value.trim():'',q=isStart?$('rrQ').value:'',k=iso(),w=W();close();const c=(w.rits[k]=(w.rits[k]||0)+1);if(c<=4)reward('INT',SK(),3);playSound('ach');persist();if(after)after({micro:m,quest:q})}}
 let eI=0;
 function rEdit(){const w=W(),r=w.rituals[eI];$('reList').innerHTML=w.rituals.map((x,i)=>`<button data-i="${i}" class="${i===eI?'on':''}">${x.icon} ${esc(x.name)}</button>`).join('')+'<button data-add="1">＋ Новый</button>';
- $('reBody').innerHTML=r?`<div class="rrow"><input type="text" id="reIc" value="${esc(r.icon)}" style="flex:0 0 56px;text-align:center"><input type="text" id="reNm" value="${esc(r.name)}"><select id="reKd">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${r.kind===k?'selected':''}>${v}</option>`).join('')}</select></div>${r.kind==='start'?`<label style="font-size:12px;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="reS" id="reDef" ${w.startId===r.id?'checked':''}> Использовать как ритуал входа перед подходом</label>`:''}
+ $('reBody').innerHTML=r?`${r.kind==='move'?'<div class="ba-note">Перерывами теперь управляет кнопка 🏃 «Перерывы»: порядок, режимы и разминка. Этот список больше не используется.</div>':''}<div class="rrow"><input type="text" id="reIc" value="${esc(r.icon)}" style="flex:0 0 56px;text-align:center"><input type="text" id="reNm" value="${esc(r.name)}"><select id="reKd">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${r.kind===k?'selected':''}>${v}</option>`).join('')}</select></div>${r.kind==='start'?`<label style="font-size:12px;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="reS" id="reDef" ${w.startId===r.id?'checked':''}> Использовать как ритуал входа перед подходом</label>`:''}
  ${r.steps.map((t,i)=>`<div class="rrow"><input type="text" data-s="${i}" value="${esc(t)}"><button data-up="${i}">↑</button><button data-dn="${i}">↓</button><button data-del="${i}">🗑</button></div>`).join('')}
  <div class="rrow"><button data-adds="1">＋ Шаг</button><button data-run="1">▶ Запустить</button><button data-delr="1">Удалить ритуал</button><button data-reset="1">Сбросить к стандартным</button></div>`:'<div style="color:#94a3b8">Ритуалов нет. Нажмите «＋ Новый».</div>'}
 $('reList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W();if(b.dataset.add){w.rituals.push({id:'r_'+Date.now(),name:'Мой ритуал',icon:'✨',kind:'custom',steps:['Первый шаг']});eI=w.rituals.length-1;persist()}else eI=+b.dataset.i;rEdit()};
@@ -7311,14 +7409,208 @@ $('reBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=
  persist();rEdit()};
 $('wsRit').onclick=()=>{eI=0;rEdit();$('ritEdit').classList.add('open')};
 window.rsAddRitual=a=>{if(!a||!a.name||!Array.isArray(a.steps)||!a.steps.length)throw Error('нужны название и шаги');const w=W();w.rituals.push({id:'r_'+Date.now(),name:String(a.name).slice(0,60),icon:a.icon||'✨',kind:KINDS[a.kind]?a.kind:'custom',steps:a.steps.slice(0,12).map(x=>String(x).slice(0,120))});saveState();return 'Ритуал «'+a.name+'» добавлен (редактировать: 📋 Ритуалы)'};
+/* ---------- редактор активностей перерыва ---------- */
+const bM=document.createElement('div');bM.className='rmodal';bM.id='brkEdit';bM.innerHTML='<div class="rbox" id="brkBox"></div>';document.body.appendChild(bM);
+const bx=new Set();
+function bRender(){const b=BP(),on=onList(),sum=chainSum(),box=$('brkBox'),dr={ic:($('baIc')||{}).value,nm:($('baNm')||{}).value,mn:($('baMn')||{}).value,hw:($('baHw')||{}).value,op:!!(box.querySelector('details.ba-add')||{}).open},sc=box.scrollTop;
+ const h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🏃 Перерыв: активности</b><button class="rb" data-a="close">✕</button></div>`+
+ `<div class="ba-note">Выбери, что делать на перерыве, и в каком порядке. Выбрано: <b>${on.length}</b> из ${b.list.length}${b.mode==='chain'?` · цепочка ≈ <b>${sum} мин</b>`:''}.</div>`+
+ `<div class="ba-modes">${Object.entries(BMODES).map(([k,v])=>`<button data-bm="${k}" class="${b.mode===k?'on':''}"><span>${v[0]} ${v[1]}</span><small>${v[2]}</small></button>`).join('')}</div>`+
+ `<div class="ba-sub">Готовые разминки <small>▶ запустить сейчас · ✓ взять как мой список</small></div><div class="ba-pre">${PRE.map(p=>`<span class="ba-p"><b>${p.ic} ${esc(p.n)}</b><small>${p.ids.reduce((s,i)=>s+actMin(i),0)} мин</small><button data-run="${p.id}" title="Запустить сейчас">▶</button><button data-pre="${p.id}" title="Взять как мой список (цепочка)">✓</button></span>`).join('')}</div>`+
+ `<div class="ba-sub">Мои активности <small>порядок — сверху вниз</small></div><div class="ba-list">`+
+ b.list.map((it,i)=>{const d=actDef(it.id),cu=!!b.custom[it.id],op=bx.has(it.id);return `<div class="ba-row${it.on?' on':''}"><div class="ba-top"><label><input type="checkbox" data-on="${i}" ${it.on?'checked':''}><span class="ba-ic">${esc(d.ic)}</span><b>${esc(d.n)}</b></label><span class="ba-z">${esc(d.z||'')}</span></div><div class="ba-ctl"><input type="number" class="ba-m" data-m="${i}" min="1" max="15" value="${actMin(it.id)}" aria-label="минут"><small>мин</small><button data-up="${i}" title="Выше">↑</button><button data-dn="${i}" title="Ниже">↓</button><button data-ex="${esc(it.id)}" title="Как делать">${op?'▲':'ⓘ'}</button><button data-ed="${esc(it.id)}" title="Изменить название и описание">✎</button>${cu?`<button data-del="${i}" title="Удалить">🗑</button>`:''}</div>${op?`<div class="ba-h">${esc(d.h||'Описание не задано — нажми ✎, чтобы добавить.')}</div>`:''}</div>`}).join('')+`</div>`+
+ `<details class="ws-more ba-add" ${dr.op?'open':''}><summary>＋ Своя активность</summary><div class="ws-cfg"><div class="rrow"><input type="text" id="baIc" value="${esc(dr.ic||'✨')}" style="flex:0 0 56px;text-align:center"><input type="text" id="baNm" value="${esc(dr.nm||'')}" placeholder="Название, например «Растяжка у окна»"><input type="number" id="baMn" min="1" max="15" value="${esc(dr.mn||'1')}" style="width:64px"></div><div class="rrow"><input type="text" id="baHw" value="${esc(dr.hw||'')}" placeholder="Как делать (необязательно)"></div><div class="rrow"><button data-a="add">＋ Добавить в список</button></div></div></details>`+
+ `<div class="rrow" style="margin-top:12px"><button class="btn btn-primary" data-a="try" style="flex:1">▶ Попробовать сейчас</button><button class="btn" data-a="reset">↺ Сбросить</button></div>`;
+ box.innerHTML=h;box.scrollTop=sc}
+function bOpen(){bRender();bM.classList.add('open')}
+function applyPre(p){const b=BP(),set=new Set(p.ids),first=p.ids.map(id=>b.list.find(x=>x.id===id)).filter(Boolean),rest=b.list.filter(x=>!set.has(x.id));first.forEach(x=>x.on=true);rest.forEach(x=>x.on=false);b.list=first.concat(rest);b.mode='chain'}
+$('brkBox').onclick=e=>{const bt=e.target.closest('button');if(!bt)return;const b=BP(),d=bt.dataset,busy=()=>{if(state.workRun){showToast('Сейчас идёт таймер — сначала останови его','#94a3b8');return true}return false};
+ if(d.a==='close'){bM.classList.remove('open');render();return}
+ if(d.bm){b.mode=d.bm}
+ else if(d.pre){const p=PRE.find(x=>x.id===d.pre);applyPre(p);showToast('✓ Список: '+p.n,'#10b981')}
+ else if(d.run){if(busy())return;const p=PRE.find(x=>x.id===d.run);bM.classList.remove('open');return startBreak({ids:p.ids,warm:true})}
+ else if(d.up!==undefined){const i=+d.up;if(i>0)[b.list[i-1],b.list[i]]=[b.list[i],b.list[i-1]]}
+ else if(d.dn!==undefined){const i=+d.dn;if(i<b.list.length-1)[b.list[i+1],b.list[i]]=[b.list[i],b.list[i+1]]}
+ else if(d.ex){if(bx.has(d.ex))bx.delete(d.ex);else bx.add(d.ex);return bRender()}
+ else if(d.ed){const id=d.ed,d0=actDef(id),n=prompt('Название активности',d0.n);if(n===null)return;const hw=prompt('Как делать (можно оставить пустым)',d0.h||'');if(hw===null)return;
+  if(b.custom[id]){b.custom[id].n=n.trim()||d0.n;b.custom[id].h=hw.trim()}else b.ov[id]=Object.assign(b.ov[id]||{},{n:n.trim()||d0.n,h:hw.trim()})}
+ else if(d.del!==undefined){const it=b.list[+d.del];if(it){delete b.custom[it.id];b.list.splice(+d.del,1)}}
+ else if(d.a==='add'){const nm=($('baNm').value||'').trim();if(!nm)return showToast('Введите название','var(--accent-red)');const id='u_'+Date.now().toString(36);
+  b.custom[id]={ic:($('baIc').value||'✨').trim().slice(0,4)||'✨',n:nm.slice(0,60),m:Math.max(1,Math.min(15,+$('baMn').value||1)),z:'Своё',h:($('baHw').value||'').trim().slice(0,400)};b.list.push({id,on:true});$('baNm').value='';$('baHw').value='';showToast('Добавлено: '+nm,'#10b981')}
+ else if(d.a==='try'){if(busy())return;bM.classList.remove('open');return startBreak()}
+ else if(d.a==='reset'){return askConfirm('Вернуть стандартный список? Свои активности, порядок и описания будут потеряны.',()=>{delete W().bp;BP();persist();render();bRender()},'Сбросить')}
+ else return;
+ persist();render();bRender()};
+$('brkBox').onchange=e=>{const t=e.target,b=BP(),d=t.dataset;if(d.on!==undefined)b.list[+d.on].on=t.checked;else if(d.m!==undefined){b.list[+d.m].m=Math.max(1,Math.min(15,+t.value||1))}else return;persist();render();bRender()};
+$('wsBrkEd').onclick=bOpen;$('wsWarm').onclick=startWarm;
+/* ---------- телефон и Telegram-бот ---------- */
+const WK=(function(){/* ---------- время ---------- */
+const pad = n => String(n).padStart(2, '0');
+function hhmm(ts, tz) { const d = new Date(ts - (tz || 0) * 60000); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); }
+function left(ms) { ms = Math.max(0, Math.ceil(ms / 1000)); const m = Math.floor(ms / 60), s = ms % 60; return m >= 60 ? Math.floor(m / 60) + ' ч ' + pad(m % 60) + ' мин' : pad(m) + ':' + pad(s); }
+function inMin(ms) { const m = Math.round(ms / 60000); return m <= 0 ? 'сейчас' : m < 60 ? 'через ' + m + ' мин' : 'через ' + Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин'; }
+
+/* ---------- текст статуса (то же, что в приложении) ---------- */
+function fmtStatus(S, now) {
+  if (!S) return 'Приложение ещё ни разу не присылало данные. Открой его и включи режим «Через облако».';
+  const tz = S.tz || 0, L = [];
+  const age = now - (S.ts || 0);
+  const next = (S.plan || []).filter(t => t > now)[0];
+  if (S.phase === 'set') {
+    if (S.paused) L.push('⏸ Подход ' + (S.done + 1) + ' на паузе, осталось ' + left(S.left));
+    else L.push('🧱 Подход ' + (S.done + 1) + '/' + S.N + ' идёт: осталось ' + left(S.end - now) + ' (до ' + hhmm(S.end, tz) + ')');
+    if (!S.paused && S.autoBreak) L.push('Дальше: ☕ перерыв ' + S.brk + ' мин' + (S.nextBreak ? ' (' + S.nextBreak + ')' : '') + ' → подход ' + (S.done + 2) + ' в ' + hhmm(S.end + S.brk * 60000, tz));
+  } else if (S.phase === 'break') {
+    let t = '🏃 Перерыв';
+    if (S.stepN > 1) t += ': ' + (S.stepName || '') + ' (шаг ' + (S.stepI + 1) + '/' + S.stepN + (S.stepEnd ? ', ещё ' + left(S.stepEnd - now) : '') + ')'; else if (S.stepName) t += ': ' + S.stepName;
+    L.push(t);
+    L.push(S.paused ? 'На паузе, осталось ' + left(S.left) : 'Перерыв закончится в ' + hhmm(S.end, tz) + ' (' + inMin(S.end - now) + '). Дальше: подход ' + (S.done + 1) + '/' + S.N);
+  } else {
+    L.push('Таймер сейчас не идёт.');
+    if (next) L.push('Следующий подход по плану — в ' + hhmm(next, tz) + ' (' + inMin(next - now) + ').');
+  }
+  L.push('Сделано сегодня: ' + S.done + '/' + S.N + (S.mins ? ' · фокус ' + S.mins + ' мин' : ''));
+  const rest = (S.plan || []).filter(t => t > now).slice(0, 6);
+  if (rest.length) L.push('По плану дальше: ' + rest.map(t => hhmm(t, tz)).join(', '));
+  if (age > 180000) L.push('\n(данные от ' + hhmm(S.ts, tz) + ': приложение сейчас закрыто, часть времён может устареть)');
+  return L.join('\n');
+}
+function fmtNext(ev, S, now) {
+  const tz = (S && S.tz) || 0, list = (ev || []).filter(e => e.at > now).sort((a, b) => a.at - b.at).slice(0, 4);
+  if (!list.length) return 'Ближайших уведомлений нет. Запусти подход в приложении — расписание обновится.';
+  return 'Ближайшее:\n' + list.map(e => '• ' + hhmm(e.at, tz) + ' (' + inMin(e.at - now) + ') — ' + e.text).join('\n');
+}
+function fmtPlan(S, now) {
+  if (!S) return 'Нет данных от приложения.';
+  const tz = S.tz || 0, pl = S.plan || [], all = S.planAll || pl;
+  if (!all.length) return 'План на сегодня пуст.';
+  return 'План подходов на сегодня (' + S.done + '/' + S.N + ' сделано):\n' + all.map((t, i) => (i < S.done ? '✅' : t > now ? '⏳' : '•') + ' ' + (i + 1) + '. ' + hhmm(t, tz)).join('\n');
+}
+const HELP = 'Команды:\n/status — что сейчас и сколько до следующего подхода\n/next — ближайшие уведомления\n/plan — план подходов на день\n\nУправление (выполнит приложение, когда оно открыто):\n/startset — начать подход\n/break — перерыв\n/warm — разминка всего тела\n/pause — пауза или продолжить\n/stop — остановить без штрафа\n/cmd текст — команда из палитры приложения (например: /cmd миссии)\n/ask текст — написать терминалу сферы (например: /ask скин матрица)\nЛюбой другой текст тоже уходит в терминал сферы.';
+
+
+return {fmtStatus,fmtNext,fmtPlan,hhmm};})();
+const TGK='rs_tg_v1',TGS='rs_tg_sent';
+const TG0={mode:'off',token:'',chat:'',url:'',secret:'',ev:{setStart:false,setEnd:true,brkStart:false,brkEnd:true,steps:false,plan:true,lead:0,rem:true}};
+function TG(){let c={};try{c=JSON.parse(localStorage.getItem(TGK)||'{}')}catch(e){}return Object.assign({},TG0,c,{ev:Object.assign({},TG0.ev,c.ev||{})})}
+function tgSave(c){try{localStorage.setItem(TGK,JSON.stringify(c))}catch(e){}}
+const tgReady=()=>{const c=TG();return c.mode==='direct'?!!(c.token&&c.chat):c.mode==='cloud'?!!(c.url&&c.secret):false};
+const fm=ts=>new Date(ts).toTimeString().slice(0,5);
+let tgEvents=[],tgLastSig='',tgLastSync=0,tgBusy=false;
+function tgStat(t){const e=document.getElementById('tgStat');if(e)e.textContent=t;tgStat.t=t}
+async function tgDirect(text){const c=TG(),r=await fetch('https://api.telegram.org/bot'+c.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:c.chat,text:String(text).slice(0,4000),disable_web_page_preview:'true'})}),j=await r.json();if(!j.ok)throw new Error(j.description||'ошибка Telegram');return true}
+async function cloud(path,body,method){const c=TG(),u=c.url.replace(/\/+$/,''),get=method==='GET',o={method:get?'GET':'POST'};if(!get){o.headers={'Content-Type':'text/plain'};o.body=JSON.stringify(Object.assign({secret:c.secret},body||{}))}
+ const r=await fetch(u+path+(get?(path.includes('?')?'&':'?')+'secret='+encodeURIComponent(c.secret):''),o),j=await r.json();if(!j.ok)throw new Error(j.error||'ошибка облака');return j}
+async function tgSendText(text){const c=TG();if(c.mode==='direct')return tgDirect(text);if(c.mode==='cloud')return cloud('/test',{text});throw new Error('режим не выбран')}
+/* ----- тексты ----- */
+const brkNote=()=>{const b=BP(),en=onList();if(b.mode==='chain')return 'разминка, '+en.length+' шагов';if(!en.length)return 'движение';if(b.mode==='rot'){const d=actDef(en[b.pos%en.length].id);return d?d.ic+' '+d.n:'движение'}return 'случайная активность'};
+function txtSetEnd(n,N,min,endT,auto){const bl=BL();let t='✅ Подход '+n+'/'+N+' завершён · '+min+' мин.';if(n>=N)t+='\n🏁 Цель дня выполнена! Остальное — по желанию.';
+ return t+(auto?'\n☕ Перерыв '+bl+' мин: '+brkNote()+'.\n▶ Следующий подход '+(n+1)+' — в '+fm(endT+bl*60000)+'.':'\nРеши: ещё подход или перерыв.')}
+const txtBrkEnd=(no,warm)=>(warm?'🔥 Разминка закончилась.':'☕ Перерыв закончился.')+'\n▶ Подход '+no+'/'+W().target+' · '+rampLen(no-1)+' мин — пора начинать.';
+function txtBrkStart(r){const st=r.steps||[],nm=st.map(s=>{const d=actDef(s.id);return d?d.ic+' '+d.n:''}).join(' → ');return (r.warm?'🔥 Разминка':'🏃 Перерыв')+' до '+fm(r.end)+(nm?':\n'+nm:'')}
+/* ----- расписание уведомлений ----- */
+function tgBuild(){const w=W(),c=TG(),E=c.ev,now=Date.now(),r=state.workRun,done=todayLog().length,N=w.target,bl=BL()*60000,ev=[],add=(kind,id,at,text)=>ev.push({kind,id,at,text});
+ const d0=new Date();d0.setHours(0,0,0,0);const base=d0.getTime();
+ if(r&&!r.paused){
+  if(r.phase==='set'){const min=Math.round(r.total/60),auto=!!(w.autoBreak&&!r.box&&!r.ret);
+   if(E.setStart){const st=r.end-r.total*1000;if(st>now-120000)add('run','ss'+r.end,st,'🧱 Подход '+(done+1)+'/'+N+' начался · '+min+' мин · до '+fm(r.end))}
+   if(E.setEnd)add('run','se'+r.end,r.end,txtSetEnd(done+1,N,min,r.end,auto));
+   if(auto&&E.brkEnd){const e2=r.end+bl;add('run','be'+e2,e2,txtBrkEnd(done+2,false))}}
+  else if(r.phase==='break'){
+   if(E.brkEnd)add('run','be'+r.end,r.end,txtBrkEnd(done+1,r.warm));
+   if(E.steps&&r.ends&&r.steps)r.steps.forEach((s,i)=>{if(i>(r.ci||0)){const d=actDef(s.id);add('run','st'+r.t0+'-'+i,r.ends[i-1],'🏃 Шаг '+(i+1)+'/'+r.steps.length+': '+(d?d.ic+' '+d.n:'')+' · '+s.m+' мин')}})}}
+ if(E.plan){const lead=(E.lead|0)*60000,days=c.mode==='cloud'?[0,1]:[0],pl=plan();
+  days.forEach(dd=>{const b=base+dd*86400000,ik=localIso(new Date(b));pl.forEach((m,i)=>{if(dd===0&&i<done)return;const t=b+m*60000,at=t-lead;if(at<now-60000)return;
+   if(dd===0&&r&&t<=r.end+bl)return;if(ev.some(x=>x.id[0]==='b'&&x.id[1]==='e'&&Math.abs(x.at-t)<180000))return;
+   add('plan','pl'+ik+'-'+i+'-'+(E.lead|0),at,lead?'🔔 Через '+(E.lead|0)+' мин подход '+(i+1)+'/'+N+' по плану (в '+fm(t)+')':'🔔 Время подхода '+(i+1)+'/'+N+' по плану · '+rampLen(dd?i:i)+' мин. Начни с малого.')})})}
+ if(E.rem)(state.reminders||[]).forEach(q=>{if(q.on&&q.time&&(!q.date||q.date===iso())&&!String(q.id||'').startsWith('wp_')){const t=base+toM(q.time)*60000;if(t>now-60000)add('rem','rm'+iso()+q.id,t,'🔔 '+q.text)}});
+ return ev}
+function tgReg(){const now=Date.now(),fresh=tgBuild(),ids=new Set(fresh.map(e=>e.id)),keep=tgEvents.filter(e=>!ids.has(e.id)&&e.at<=now+3000&&e.at>now-10*60000);tgEvents=fresh.concat(keep).sort((a,b)=>a.at-b.at).slice(0,200);return tgEvents}
+function tgStatusObj(){const w=W(),r=state.workRun,done=todayLog().length,d0=new Date();d0.setHours(0,0,0,0);const base=d0.getTime(),pl=plan().map(m=>base+m*60000),
+ S={tz:new Date().getTimezoneOffset(),ts:Date.now(),phase:r?r.phase:'idle',done,N:w.target,len:curLen(),brk:BL(),autoBreak:!!w.autoBreak,mins:todayLog().reduce((a,x)=>a+x.min,0),plan:pl.filter((t,i)=>i>=done),planAll:pl,nextBreak:brkNote()};
+ if(r){S.end=r.end;S.paused=!!r.paused;if(r.paused)S.left=r.paused;if(r.steps&&r.steps.length){const ci=r.ci||0,d=actDef(r.steps[ci].id);S.stepI=ci;S.stepN=r.steps.length;S.stepName=d?d.ic+' '+d.n:'';if(r.ends)S.stepEnd=r.ends[ci]}}return S}
+/* ----- отправка: напрямую (приложение открыто) ----- */
+const tgSent=()=>{try{return JSON.parse(localStorage.getItem(TGS)||'{}')}catch(e){return{}}};
+function tgDue(){const c=TG();if(c.mode!=='direct'||!tgReady())return;const now=Date.now(),sent=tgSent();let ch=false;
+ tgReg().forEach(e=>{if(e.at<=now&&now-e.at<15*60000&&!sent[e.id]){sent[e.id]=now;ch=true;tgDirect(e.text).then(()=>tgStat('✅ отправлено '+fm(Date.now())),er=>tgStat('⚠ '+er.message))}});
+ if(ch){Object.keys(sent).forEach(k=>{if(now-sent[k]>2*86400000)delete sent[k]});try{localStorage.setItem(TGS,JSON.stringify(sent))}catch(e){}}}
+/* ----- отправка: через облако (работает при закрытом приложении) ----- */
+async function tgSync(force){const c=TG();if(c.mode!=='cloud'||!tgReady()||tgBusy)return;const ev=tgReg().map(e=>({id:e.id,at:e.at,text:e.text})),S=tgStatusObj(),sig=JSON.stringify([ev,Object.assign({},S,{ts:0})]),now=Date.now();
+ if(!force&&sig===tgLastSig&&now-tgLastSync<60000)return;tgBusy=true;
+ try{await cloud('/sync',{events:ev,status:S});tgLastSig=sig;tgLastSync=now;tgStat('☁ расписание в облаке: '+ev.length+' уведомл. · '+fm(now))}catch(e){tgStat('⚠ облако: '+e.message)}finally{tgBusy=false}}
+let tgKickT=0;function tgKick(){if(tgKickT)return;tgKickT=setTimeout(()=>{tgKickT=0;tgSync(false)},1500)}
+function tgBreakStart(r,o){const c=TG();if(!tgReady()||o.auto||!c.ev.brkStart)return;tgEvents.push({kind:'run',id:'bs'+r.t0,at:Date.now(),text:txtBrkStart(r)});tgKick()}
+/* ----- команды из Telegram ----- */
+function askSphere(q){return new Promise(res=>{const out=[];window.rsLogHook=(role,text)=>{if(role==='a')out.push(String(text))};
+ try{window.LivingCore.ask(q)}catch(e){window.rsLogHook=null;return res('Сфера недоступна: '+e.message)}
+ let n=0,last=0;const iv=setInterval(()=>{n++;if(out.length!==last){last=out.length;n=Math.max(n,0)}if((out.length&&n>=4)||n>=48){clearInterval(iv);window.rsLogHook=null;res(out.length?out.join('\n'):'🤖 Передал сфере (текстового ответа не было).')}},250)})}
+const BADCMD=/сброс|удал|reset|принудительно|очист/i;
+function tgPalette(arg,list){const q=arg.toLowerCase().trim(),all=(window.CMDS||[]).filter(c=>!BADCMD.test(c[0]));if(list||!q){const l=q?all.filter(c=>c[0].toLowerCase().includes(q)):all;return 'Команды'+(q?' по «'+arg+'»':'')+':\n'+l.slice(0,40).map(c=>'• '+c[0]).join('\n')+'\n\nЗапуск: /cmd название'}
+ const m=all.filter(c=>c[0].toLowerCase().includes(q)),best=m.find(c=>c[0].toLowerCase().replace(/^[^\wа-яё]+/i,'').startsWith(q))||(m.length===1?m[0]:null);
+ if(!m.length)return 'Не нашёл команду «'+arg+'». Список: /cmds';if(!best)return 'Уточни, подходит несколько:\n'+m.slice(0,8).map(c=>'• '+c[0]).join('\n');
+ try{best[2]();return '✅ '+best[0]}catch(e){return '⚠ '+e.message}}
+async function tgCmd(t){t=String(t||'').trim();const m=/^\/(\w+)(?:@\w+)?\s*(.*)$/s.exec(t),cmd=m?m[1].toLowerCase():'',arg=m?m[2].trim():t,now=Date.now(),r=state.workRun;
+ if(cmd==='start'||cmd==='help')return 'Reality System. /status — что сейчас, /next — ближайшее, /plan — план, /startset, /break, /warm, /pause, /stop, /cmds — команды приложения, /cmd текст, /ask текст (терминал сферы).';
+ if(cmd==='status'||cmd==='s')return WK.fmtStatus(tgStatusObj(),now);
+ if(cmd==='next'||cmd==='n')return WK.fmtNext(tgReg(),tgStatusObj(),now);
+ if(cmd==='plan'||cmd==='p'||cmd==='today')return WK.fmtPlan(tgStatusObj(),now);
+ if(cmd==='startset'||cmd==='go'){if(r)return 'Таймер уже идёт.';begin({});return '▶ Подход начат: '+curLen()+' мин.'}
+ if(cmd==='break'){if(r)return 'Таймер уже идёт.';startBreak();return '🏃 Перерыв начат.'}
+ if(cmd==='warm'){if(r)return 'Таймер уже идёт.';startWarm();return '🔥 Разминка начата.'}
+ if(cmd==='pause'){if(!r)return 'Таймер не идёт.';$('wsPause').click();return state.workRun&&state.workRun.paused?'⏸ Пауза.':'▶ Продолжаю.'}
+ if(cmd==='stop'){if(!r)return 'Таймер не идёт.';state.workRun=null;persist();render();return '⏹ Остановлено без штрафа.'}
+ if(cmd==='cmds')return tgPalette(arg,true);
+ if(cmd==='cmd')return tgPalette(arg,false);
+ return askSphere(cmd==='ask'?arg:t)}
+let tgOff=0,tgPolling=false;
+async function tgPoll(){const c=TG();if(tgPolling||!tgReady())return;tgPolling=true;
+ try{
+  if(c.mode==='direct'){const r=await fetch('https://api.telegram.org/bot'+c.token+'/getUpdates?timeout=0&allowed_updates=%5B%22message%22%5D'+(tgOff?'&offset='+tgOff:'')),j=await r.json();
+   if(j.ok)for(const u of j.result){tgOff=u.update_id+1;const m=u.message;if(m&&String(m.chat.id)===String(c.chat)&&m.text){const a=await tgCmd(m.text);if(a)await tgDirect(a)}}}
+  else{const j=await cloud('/pull',null,'GET');for(const q of j.cmds||[]){const text=q.type==='ask'?'/ask '+q.arg:q.type==='cmd'?'/cmd '+q.arg:'/'+q.type;const a=await tgCmd(text);if(a)await cloud('/reply',{text:a});tgKick()}}
+ }catch(e){}finally{tgPolling=false}}
+setInterval(()=>{if(tgReady()){tgDue();tgPoll()}},4000);setInterval(()=>tgSync(false),30000);setTimeout(()=>tgSync(true),2500);
+/* ----- окно настроек ----- */
+const tgM=document.createElement('div');tgM.className='rmodal';tgM.id='tgModal';tgM.innerHTML='<div class="rbox" id="tgBox"></div>';document.body.appendChild(tgM);
+function tgRender(){const c=TG(),E=c.ev,box=$('tgBox'),sc=box.scrollTop,ck=(k,l)=>`<label class="tg-ck"><input type="checkbox" data-ev="${k}" ${E[k]?'checked':''}><span>${l}</span></label>`;
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📲 Телефон и Telegram-бот</b><button class="rb" data-a="close">✕</button></div>
+ <div class="ba-note">Бот пришлёт в Telegram: когда закончился подход, какая активность на перерыве, когда следующий подход и сколько до него. Команды /status, /next, /plan отвечают в любой момент.</div>
+ <div class="ba-modes">${[['off','🚫','Выкл','ничего не отправлять'],['direct','📱','Из приложения','работает, пока приложение открыто (хоть на телефоне)'],['cloud','☁️','Через облако','работает при закрытом ПК и приложении']].map(x=>`<button data-mode="${x[0]}" class="${c.mode===x[0]?'on':''}"><span>${x[1]} ${x[2]}</span><small>${x[3]}</small></button>`).join('')}</div>
+ ${c.mode==='direct'?`<div class="ba-sub">Бот Telegram</div><div class="rrow"><input type="password" id="tgTok" value="${esc(c.token)}" placeholder="Токен бота от @BotFather" autocomplete="off"></div><div class="rrow"><input type="text" id="tgChat" value="${esc(c.chat)}" placeholder="Chat ID (число)" inputmode="numeric"><button data-a="find">Найти Chat ID</button></div><div class="ba-note">Сначала напиши своему боту любое сообщение (например /start), потом нажми «Найти Chat ID».</div>`:''}
+ ${c.mode==='cloud'?`<div class="ba-sub">Облако (Cloudflare Worker)</div><div class="rrow"><input type="text" id="tgUrl" value="${esc(c.url)}" placeholder="https://имя.workers.dev" autocomplete="off"></div><div class="rrow"><input type="password" id="tgSec" value="${esc(c.secret)}" placeholder="Секрет (переменная SECRET в воркере)" autocomplete="off"></div><div class="rrow"><button data-a="ping">Проверить связь</button><button data-a="setup">Привязать бота</button></div><div class="ba-note">Токен бота хранится только в воркере, в приложение его вводить не нужно. Инструкция: папка telegram-bot/README.md.</div>`:''}
+ ${c.mode!=='off'?`<div class="ba-sub">Что присылать</div><div class="tg-grid">${ck('setEnd','Подход завершён (+ перерыв и время следующего)')}${ck('brkEnd','Перерыв закончился — пора на подход')}${ck('plan','Подходы по плану')}${ck('rem','Мои напоминания')}${ck('steps','Каждый шаг разминки')}${ck('brkStart','Перерыв запущен вручную')}${ck('setStart','Подход начат')}</div>
+ <div class="ws-row" style="margin-top:6px"><span>Напоминать по плану заранее</span><div class="ws-seg">${[0,5,10].map(x=>`<button data-lead="${x}" class="${(E.lead|0)===x?'on':''}">${x?'за '+x+' мин':'в момент'}</button>`).join('')}</div></div>
+ <div class="rrow" style="margin-top:12px"><button class="btn btn-primary" data-a="test" style="flex:1">📨 Отправить тест</button>${c.mode==='cloud'?'<button class="btn" data-a="sync">☁ Обновить расписание</button>':''}</div>`:''}
+ <div class="ba-note" id="tgStat" style="margin-top:10px">${esc(tgStat.t||'')}</div>
+ <div class="ba-note">Уведомления на самом телефоне при закрытом приложении возможны только через Telegram: браузер не умеет будить закрытую страницу. Поэтому режим «Через облако» — для работы при выключенном ПК.</div>`;box.scrollTop=sc}
+$('tgBox').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,c=TG();
+ if(d.a==='close'){tgM.classList.remove('open');return}
+ if(d.mode){c.mode=d.mode;tgSave(c);tgLastSig='';tgRender();if(d.mode==='cloud')tgSync(true);return}
+ if(d.lead!==undefined){c.ev.lead=+d.lead;tgSave(c);tgLastSig='';tgRender();tgSync(true);return}
+ const rd=()=>{const g=id=>($(id)||{}).value;if(c.mode==='direct'){c.token=(g('tgTok')||'').trim();c.chat=(g('tgChat')||'').trim()}else if(c.mode==='cloud'){c.url=(g('tgUrl')||'').trim();c.secret=(g('tgSec')||'').trim()}tgSave(c)};rd();
+ try{
+  if(d.a==='find'){tgStat('Ищу…');const j=await (await fetch('https://api.telegram.org/bot'+c.token+'/getUpdates?timeout=0')).json();if(!j.ok)throw new Error(j.description||'неверный токен');const m=[...j.result].reverse().find(u=>u.message&&u.message.chat);if(!m)throw new Error('напиши боту сообщение и повтори');c.chat=String(m.message.chat.id);tgSave(c);tgRender();tgStat('✅ Chat ID найден: '+c.chat)}
+  else if(d.a==='test'){tgStat('Отправляю…');await tgSendText('🔔 Тест: Reality System на связи. Это сообщение пришло из приложения.');tgStat('✅ Тест отправлен '+fm(Date.now()))}
+  else if(d.a==='ping'){tgStat('Проверяю…');const j=await cloud('/ping',null,'GET');tgStat(j.hasToken&&j.hasChat?'✅ Облако отвечает, токен и chat id заданы':'⚠ Облако отвечает, но в воркере не заданы BOT_TOKEN или CHAT_ID')}
+  else if(d.a==='setup'){tgStat('Привязываю…');const j=await cloud('/setup',null,'GET');tgStat(j.ok?'✅ Бот привязан, ему отправлено приветствие':'⚠ '+JSON.stringify(j.telegram||j))}
+  else if(d.a==='sync'){tgLastSig='';await tgSync(true)}
+ }catch(er){tgStat('⚠ '+er.message)}};
+$('tgBox').onchange=e=>{const t=e.target,c=TG();if(t.dataset.ev){c.ev[t.dataset.ev]=t.checked;tgSave(c);tgLastSig='';tgSync(false)}else if(t.id){tgSave(Object.assign(c,{}))}};
+$('tgBox').oninput=e=>{const t=e.target,c=TG(),m={tgTok:'token',tgChat:'chat',tgUrl:'url',tgSec:'secret'}[t.id];if(m){c[m]=t.value.trim();tgSave(c)}};
+function tgOpen(){tgRender();tgM.classList.add('open')}
+$('wsTg').onclick=tgOpen;
+window.rsTg={open:tgOpen,status:()=>tgCmd('/status'),cmd:tgCmd,events:()=>tgReg(),sync:()=>tgSync(true),send:tgSendText};
 /* ---------- события карточки ---------- */
 $('wsStart').onclick=()=>startSet({});$('wsRet').onclick=startReturn;$('wsBrk').onclick=startBreak;
-$('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){r.end=Date.now()+r.paused;r.paused=null}else r.paused=Math.max(0,r.end-Date.now());persist();paint()};
+$('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){const ne=Date.now()+r.paused,sh=ne-r.end;r.end=ne;if(r.ends)r.ends=r.ends.map(x=>x+sh);r.paused=null}else r.paused=Math.max(0,r.end-Date.now());persist();paint()};
 $('wsStop').onclick=()=>{const r=state.workRun;if(!r)return;askConfirm('Остановить без штрафа? Подход не засчитается, но и ничего страшного — можно вернуться на 5 минут.',()=>{state.workRun=null;persist();render()},'Остановить')};
-$('wsMove').onclick=e=>{const b=e.target.closest('button'),r=state.workRun;if(!b||!r)return;if(b.dataset.a==='did'){r.did=true;playSound('xp');fxBurst(innerWidth/2,innerHeight/2,25,['#10b981','#34d399']);persist();paint()}else if(b.dataset.a==='other'){const mv=(W().rituals.find(x=>x.kind==='move')||{steps:[r.move]}).steps;r.move=mv[Math.floor(Math.random()*mv.length)];persist();paint()}};
+$('wsMove').onclick=e=>{const b=e.target.closest('button'),r=state.workRun;if(!b||!r)return;const a=b.dataset.a;
+ if(a==='did'){const ch=r.steps&&r.steps.length>1;r.did=true;playSound('xp');fxBurst(innerWidth/2,innerHeight/2,25,['#10b981','#34d399']);if(ch&&(r.ci||0)<r.steps.length-1)advStep(r);persist();paint()}
+ else if(a==='skip'){advStep(r);persist();paint()}
+ else if(a==='other'){const cur=r.steps&&r.steps[0]&&r.steps[0].id,all=onList(),pool=all.filter(x=>x.id!==cur),pl=pool.length?pool:all;if(!pl.length)return;const c=pl[Math.floor(Math.random()*pl.length)];r.steps=[{id:c.id,m:actMin(c.id)}];r.ci=0;r.move=actDef(c.id).n;persist();paint()}};
 $('wsPost').onclick=e=>{const b=e.target.closest('button');if(!b)return;post=false;if(b.dataset.a==='more')startSet({});else if(b.dataset.a==='brk')startBreak();else{showToast('Отличная работа! Закончить на сегодня — тоже победа 🌿','#10b981');playSound('rest');paint()}};
 $('wsDots').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W();w.target=Math.min(28,Math.max(1,w.target+ +b.dataset.t));persist();render()};
-$('wsCfg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),d=b.dataset;if(d.l)w.len=+d.l;else if(d.m==='box')w.mode=w.mode==='box'?'full':'box';else if(d.m==='ritual')w.ritualOn=!w.ritualOn;else if(d.m==='auto')w.autoBreak=!w.autoBreak;else if(d.r!==undefined)w.rampN=+d.r;else if(d.mq!==undefined)w.rh.morning=+d.mq;else if(d.act==='plan'){remind();return}persist();render()};
+$('wsCfg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=W(),d=b.dataset;if(d.l)w.len=+d.l;else if(d.m==='box')w.mode=w.mode==='box'?'full':'box';else if(d.m==='ritual')w.ritualOn=!w.ritualOn;else if(d.m==='auto')w.autoBreak=!w.autoBreak;else if(d.r!==undefined)w.rampN=+d.r;else if(d.mq!==undefined)w.rh.morning=+d.mq;else if(d.bl)w.brk=+d.bl;else if(d.pf){w.perf=d.pf;perfApply()}else if(d.act==='brk'){bOpen();return}else if(d.act==='warm'){startWarm();return}else if(d.act==='plan'){remind();return}persist();render()};
 const hb=$('wsHelpBox'),tg=()=>{const o=hb.style.display==='none';hb.style.display=o?'block':'none';$('wsHelp').innerHTML=o?'✖<span class="lb"> Закрыть</span>':'❓<span class="lb"> Справка</span>'};$('wsHelp').onclick=tg;$('wsHelpClose').onclick=tg;
 $('wsAnchor').onclick=()=>{const t=prompt('⚓ Внешний якорь: во сколько вас ждут / дедлайн? (ЧЧ:ММ, лучше раньше реального)','');if(!t||!/^\d{1,2}:\d{2}$/.test(t.trim()))return t&&showToast('Формат времени: 14:30','var(--accent-red)');const x=prompt('Кто или что ждёт результата? (например: «показать сценарий Ане»)','');if(!x)return;
  const hm=t.trim().padStart(5,'0');(state.reminders=state.reminders||[]).push({id:'a_'+Date.now(),time:hm,text:'⚓ '+x.trim(),on:true,date:iso()});persist();showToast('⚓ Якорь поставлен на '+hm+' сегодня','#10b981');playSound('ach')};
@@ -7330,7 +7622,7 @@ function rhStatus(){const w=W(),h=w.rh,S=toM(h.start),E=Math.max(S+60,toM(h.end)
  if(r<=0)return{c:'ok',t:`🏁 Цель дня выполнена: ${dn}/${N}. Остальное — по желанию, вечер лучше оставить свободным.`};
  if(nm<S)return{c:'day',t:`🌅 Старт дня в ${h.start}. Первый подход мягкий — ${rampLen(0)} мин, дальше набираешь темп. Первый слот по плану: ${hhmm(pl.length?pl[0]:S)}.`};
  if(nm>=E)return{c:'lag',t:`🌙 Окно дня закрыто, осталось ${r} из ${N}. Не добивай на усталости: перенеси на завтра и начни с мягкого подхода в ${h.start}.`};
- const last=a.length?tM(a[a.length-1].t):S,gap=nm-last,avail=E-nm,fit=Math.floor(avail/(len+w.brk)),d=dn-exp,am=a.filter(x=>tM(x.t)<720).length;
+ const last=a.length?tM(a[a.length-1].t):S,gap=nm-last,avail=E-nm,fit=Math.floor(avail/(len+BL())),d=dn-exp,am=a.filter(x=>tM(x.t)<720).length;
  if(r>fit)L.push(`⚠ До ${h.end} уместится ещё ~${fit} из ${r} подходов по ${len} мин. Остальные ${r-fit} — на завтра, лучше с утра: вечерний «дожим» не нужен.`);
  else L.push(d>=0?`✅ В ритме: по плану к ${hhmm(nm)} — ${exp}, у тебя ${dn}.`:`🌤 По плану уже ${exp}, у тебя ${dn}. Не догоняй рывком: ровный шаг — подход каждые ~${Math.round(avail/r)} мин.`);
  if(gap>=75&&!state.workRun)L.push(`⏳ Пауза ${gap>=120?Math.floor(gap/60)+' ч '+(gap%60)+' мин':gap+' мин'}. Самый лёгкий вход — «↩ Вернуться на 5 мин».`);
@@ -7351,15 +7643,15 @@ function strip(){const w=W(),h=w.rh,a=todayLog(),S=toM(h.start),E=Math.max(S+60,
  return t+'</div></div></div>'}
 const lenAt=i=>{const w=W();return w.mode==='box'?10:rampLen(i)};
 const workMin=(n,from)=>{let s=0;for(let i=from||0;i<n;i++)s+=lenAt(i);return s};
-function rhTime(){const w=W(),N=w.target,wm=workMin(N),bm=Math.max(0,N-1)*w.brk,a=todayLog(),dn=a.length,dm=a.reduce((x,y)=>x+y.min,0),db=Math.max(0,dn-1)*w.brk;
- let h=`<div class="rh-time"><div class="rh-cell"><small>🎯 План · ${N} подх.</small><b>${fmtT(wm)}</b><span>чистой работы · ${fmtT(wm+bm)} с перерывами по ${w.brk} мин</span></div>`;
+function rhTime(){const w=W(),N=w.target,wm=workMin(N),bm=Math.max(0,N-1)*BL(),a=todayLog(),dn=a.length,dm=a.reduce((x,y)=>x+y.min,0),db=Math.max(0,dn-1)*BL();
+ let h=`<div class="rh-time"><div class="rh-cell"><small>🎯 План · ${N} подх.</small><b>${fmtT(wm)}</b><span>чистой работы · ${fmtT(wm+bm)} с перерывами по ${BL()} мин</span></div>`;
  h+=`<div class="rh-cell dn"><small>✅ Сделано · ${dn}</small><b>${fmtT(dm)}</b><span>${fmtT(dm+db)} с перерывами`;
- if(dn&&dn<N)h+=` · осталось ${fmtT(workMin(N,dn))} + ${fmtT((N-dn)*w.brk)} отдыха`;
+ if(dn&&dn<N)h+=` · осталось ${fmtT(workMin(N,dn))} + ${fmtT((N-dn)*BL())} отдыха`;
  h+='</span></div>';
  const list=[...new Set([4,6,8,10,12,14,16,20,24,28,N])].sort((x,y)=>x-y);
- h+=`<details class="rh-tab"><summary>📊 Сколько часов при разном числе подходов</summary><div class="rh-grid"><b>Подходов</b><b>Работа</b><b>С перерывами</b>${list.map(n=>{const ww=workMin(n),c=n===N?' class="cur"':'';return `<span${c}>${n}</span><span${c}>${fmtT(ww)}</span><span${c}>${fmtT(ww+(n-1)*w.brk)}</span>`}).join('')}</div></details></div>`;
+ h+=`<details class="rh-tab"><summary>📊 Сколько часов при разном числе подходов</summary><div class="rh-grid"><b>Подходов</b><b>Работа</b><b>С перерывами</b>${list.map(n=>{const ww=workMin(n),c=n===N?' class="cur"':'';return `<span${c}>${n}</span><span${c}>${fmtT(ww)}</span><span${c}>${fmtT(ww+(n-1)*BL())}</span>`}).join('')}</div></details></div>`;
  return h}
-function rhr(){const el=$('wsRh');if(!el)return;const d=el.querySelector('.rh-tab'),op=d&&d.open,s=rhStatus();el.innerHTML=`<div class="rh-st ${s.c}">${s.t}</div>`+rhTime()+strip();if(op){const n=el.querySelector('.rh-tab');if(n)n.open=true}}
+function rhr(){const el=$('wsRh');if(!el)return;const d=el.querySelector('.rh-tab'),op=d&&d.open,s=rhStatus();const hh=`<div class="rh-st ${s.c}">${s.t}</div>`+rhTime()+strip();if(el.__h!==hh||(op&&!(el.querySelector('.rh-tab')||{}).open)){el.__h=hh;el.innerHTML=hh;if(op){const n=el.querySelector('.rh-tab');if(n)n.open=true}}}
 function remind(){const w=W(),k=iso(),pl=plan(),nm=nowM(),dn=todayLog().length;state.reminders=(state.reminders||[]).filter(r=>!String(r.id||'').startsWith('wp_'+k));let c=0;
  pl.forEach((m,i)=>{if(m>nm&&i>=dn){state.reminders.push({id:'wp_'+k+'_'+i,time:hhmm(m),text:'🧱 Подход '+(i+1)+' по плану — начни с малого',on:true,date:k});c++}});
  persist();showToast(c?'🔔 Напоминаний на сегодня: '+c:'На сегодня слотов по плану больше нет','#10b981');playSound('ach')}
@@ -7403,9 +7695,9 @@ $('wsHist').onclick=()=>{hShow=30;histRender();hM.classList.add('open')};
 document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div>');
 function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,w.target,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length,H=104,ty=122-H*w.target/mx;
  el.innerHTML=`<div class="ws-ins"><div class="ws-chips ws-chips-l"><span>🧱 <b>${tot}</b> подходов</span><span>📅 <b>${ad}</b>/14 дней</span><span>⌀ <b>${ad?(tot/ad).toFixed(1):0}</b> в день</span><span>🎯 цель <b>${w.target}</b></span></div><div class="ws-bars" role="img" aria-label="Подходы за 14 дней"><i class="ws-goal" style="bottom:calc(22px + (100% - 22px) * ${(w.target/mx).toFixed(3)})" title="Цель: ${w.target}"></i>${d.map((x,i)=>{const hh=x.s?Math.max(6,x.s/mx*100):2;return`<div class="ws-col" title="${x.k}: ${x.s} подх., ${x.m} перерывов на движение"><div class="ws-colb">${x.s?`<em>${x.s}</em>`:''}<span class="ws-bar${x.s>=w.target?' gold':''}${x.s?'':' zero'}" style="height:${hh}%;animation-delay:${i*35}ms"></span>${x.m?'<u></u>':''}</div><small>${x.l}</small></div>`}).join('')}</div><div class="ws-note">Пунктир — цель дня · точка — был перерыв на движение</div></div>`}
-window.rsWork=()=>{const w=W(),k=iso(),last7=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return(w.log[localIso(x)]||[]).length});return{sets_today:(w.log[k]||[]).length,target_sets:w.target,set_minutes:w.len,break_minutes:w.brk,mode:w.mode==='box'?'10 минут, можно остановиться':'обычный',focus_minutes_today:(w.log[k]||[]).reduce((a,x)=>a+x.min,0),movement_breaks_today:w.moves[k]||0,returns_after_lapse_today:w.returns[k]||0,avg_sets_7d:+(last7.reduce((a,b)=>a+b,0)/7).toFixed(1),rituals:w.rituals.map(r=>r.name+' ('+r.kind+')')}};
-window.rsSets={startSet:()=>startSet({}),startBreak,startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};
-CMDS.push(['🧱 Начать подход','',()=>startSet({})],['🏃 Перерыв на движение','',startBreak],['↩ Вернуться на 5 минут после срыва','',startReturn],['📋 Редактор ритуалов','',()=>$('wsRit').click()],['🌙 Ритуал закрытия дня','',()=>window.rsSets.runKind('end')],['☀️ Утренний запуск','',()=>window.rsSets.runKind('morning')]);
+window.rsWork=()=>{const w=W(),k=iso(),last7=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return(w.log[localIso(x)]||[]).length});return{sets_today:(w.log[k]||[]).length,target_sets:w.target,set_minutes:w.len,break_minutes:BL(),break_mode:BMODES[BP().mode][1],break_activities:onList().map(x=>actDef(x.id).n),mode:w.mode==='box'?'10 минут, можно остановиться':'обычный',focus_minutes_today:(w.log[k]||[]).reduce((a,x)=>a+x.min,0),movement_breaks_today:w.moves[k]||0,returns_after_lapse_today:w.returns[k]||0,avg_sets_7d:+(last7.reduce((a,b)=>a+b,0)/7).toFixed(1),rituals:w.rituals.map(r=>r.name+' ('+r.kind+')')}};
+window.rsSets={startSet:()=>startSet({}),startBreak,warmup:startWarm,breaks:bOpen,startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};
+CMDS.push(['🧱 Начать подход','',()=>startSet({})],['🏃 Перерыв на движение','',startBreak],['↩ Вернуться на 5 минут после срыва','',startReturn],['🔥 Разминка всего тела','',startWarm],['🏃 Активности перерыва','',bOpen],['📲 Телефон и Telegram-бот','',()=>window.rsTg&&window.rsTg.open()],['📋 Редактор ритуалов','',()=>$('wsRit').click()],['🌙 Ритуал закрытия дня','',()=>window.rsSets.runKind('end')],['☀️ Утренний запуск','',()=>window.rsSets.runKind('morning')]);
 const _r=window.render;window.render=function(){_r();render();chart()};const _s=window.switchTab;window.switchTab=function(t){_s(t);if(t==='insights')chart()};
 const pr=(W().rituals||[]);(state.reminders||[]).forEach((r,i,a)=>{if(r.date&&r.date<iso())a[i]=null});state.reminders=(state.reminders||[]).filter(Boolean);
 render();tick();
@@ -12363,7 +12655,7 @@ const SKN=(function(){
  const PMAP={}; PARAMS.forEach(p=>PMAP[p.k]=p);
  let tryId=null, ver=0, cache={}, lastTheme=null, lastVer=-1, appliedSig=null, gate=0;
  /* настройки живут в состоянии ядра (state.core.skin): синхронизируются вместе с приложением */
- const st=()=>{ const c=C(); let s=c.skin; if(!s||typeof s!=='object') s=c.skin={pin:'',custom:{},off:false};
+ const st=()=>{ const c=C(); let s=c.skin; if(!s||typeof s!=='object') s=c.skin={pin:'',custom:{},off:false,snd:true};
   if(!s.custom||typeof s.custom!=='object') s.custom={}; if(typeof s.pin!=='string') s.pin=''; return s; };
  const save=()=>{ ver++; try{ saveSoon(); }catch(e){} };
  const V=Object.assign({},NEUTRAL), D={mot:0,ms:8,mt:1,cage:0,ps:0,pd:-1};
@@ -12432,6 +12724,8 @@ const SKN=(function(){
   LIST,CATS,PARAMS,PMAP,MOTIFS,CAGES,PSTY,
   list:()=>Object.keys(LIST), name:id=>(LIST[id]||{}).n||id, eff,
   get on(){ return !st().off; },
+  sndOn:()=>st().snd!==false&&!st().off,
+  setSnd(v){ st().snd=!!v; save(); try{ if(typeof Aud!=='undefined'&&Aud.reDrone) Aud.reDrone(); }catch(e){} return st().snd!==false; },
   setOn(v){ st().off=!v; save(); return !st().off; },
   mode:()=>tryId?'try':((st().pin&&LIST[st().pin])?'pin':'auto'),
   current:()=>themeId(), theme:bodyTheme, pinned:()=>st().pin||'',
@@ -12494,6 +12788,8 @@ const SKP=(function(){
    `<div class="lc-h">Настройка скина «${esc(s.n)}»</div>`+
    (on?groups.map((g,i)=>`<details class="lc-skd"${open.length?(open[i]?' open':''):(i<2?' open':'')}><summary>${g.g}</summary>${g.items.map(P=>ctl(P,s)).join('')}</details>`).join(''):'<p class="lc-note">Скины выключены.</p>')+
    `<div class="lc-row"><button class="lc-btn" data-sk="reset" type="button">↺ Сбросить этот скин</button><button class="lc-btn" data-sk="copy" type="button">📋 Копировать мои настройки</button><button class="lc-btn" data-sk="paste" type="button">⬇ Вставить настройки</button></div>`+
+   `<div class="lc-h">Звуки скина «${esc(s.n)}»</div><div class="lc-sk-st"><div>${esc(SKS.info(cur))}</div><div class="lc-note" style="margin-top:4px">У каждого скина свой синтезируемый набор: голоса сферы, дрон, окраска музыки и фирменный джингл при смене.</div>`+
+   `<div class="lc-row"><button class="lc-btn" data-sk="snd-sig" type="button">🔔 Джингл</button><button class="lc-btn main" data-sk="snd-demo" type="button">▶ Все голоса</button><button class="lc-btn" data-sk="snd-stop" type="button">■ Стоп</button><button class="lc-btn" data-sk="snd-toggle" type="button">${A.sndOn()?'🔊 Звуки скинов: вкл':'🔇 Звуки скинов: выкл'}</button></div></div>`+
    `<p class="lc-note" style="margin-top:8px">То же самое умеет терминал: напиши «скин помощь» в строке вопроса.</p>`;
   if(el.parentNode) el.parentNode.scrollTop=top;
   if(!bound){ bound=true; el.addEventListener('click',onClick); el.addEventListener('input',onInput); el.addEventListener('change',onInput); }
@@ -12507,6 +12803,10 @@ const SKP=(function(){
   else if(a==='pin'){ const r=A.pin(); render(); if(r) toast('📌 Закреплён: '+A.name(r)); }
   else if(a==='toggle'){ A.setOn(!A.on); render(); }
   else if(a==='reset'){ A.reset(cur); render(); toast('Настройки скина сброшены'); }
+  else if(a==='snd-sig'){ SKS.demo('sig',cur); }
+  else if(a==='snd-demo'){ SKS.demo('all',cur); toast('🔊 Играют голоса скина «'+A.name(cur)+'»'); }
+  else if(a==='snd-stop'){ SKS.demoStop(); }
+  else if(a==='snd-toggle'){ A.setSnd(!A.sndOn()); render(); toast(A.sndOn()?'🔊 Звуки скинов включены':'Звуки скинов выключены'); }
   else if(a==='copy') copy(A.exportJson());
   else if(a==='paste'){ const t=prompt('Вставь настройки скинов (JSON):'); if(t){ const r=A.importJson(t); toast(r.ok?'Применено параметров: '+r.n:'Не получилось: '+r.err,r.ok?'#10b981':'#ef4444'); } render(); }
  }
@@ -12552,7 +12852,7 @@ const SKP=(function(){
  const helpLines=()=>[
   '«скины» открывает вкладку. «скин матрица» примеряет скин без смены темы, «скин закрепи» оставляет его, «скин авто» возвращает скин темы.',
   'Настройка: «скин форма куб», «скин узор руны», «скин цвет2 красный», «скин матрица рельеф 0.4». Параметры: форма, рельеф, частота, шипы, нити, радужность, прозрачность, контур, свечение, окраска, узор, масштаб, скорость, сила, клетка, частицы, направление, цвет1–3, мотив1–2.',
-  '«скин инфо» показывает параметры. «скин сброс» сбрасывает этот скин, «скин сброс всё» все. «скин экспорт» и «скин импорт {…}» переносят настройки. «скин выкл» и «скин вкл» выключают и включают скины.'];
+  '«скин звук» проигрывает голоса скина, «скин звук джингл» его мелодию-визитку, «скин звук олимп» — чужой скин, «скин звуки выкл» отключает. «скин инфо» показывает параметры. «скин сброс» сбрасывает этот скин, «скин сброс всё» все. «скин экспорт» и «скин импорт {…}» переносят настройки. «скин выкл» и «скин вкл» выключают и включают скины.'];
  function openTab(){ try{ UI.open(); UI.setTab('skin'); }catch(e){} }
  function command(q,n){
   if(/^(покажи|какие|список|открой|настрой\w*)\s+скин/.test(n)){ openTab(); say('Вкладка «Скины» открыта: примерка, закрепление и настройка.'); return true; }
@@ -12573,6 +12873,15 @@ const SKP=(function(){
    if(/^(все|всё|all)$/.test(w)){ const k=A.resetAll(); refresh(); say(k?'Сброшены настройки скинов: '+k+'.':'Настроенных скинов нет.'); return true; }
    const id=w?find(w):A.current(); if(!id){ nf(w); return true; }
    say(A.reset(id)?'Скин «'+A.name(id)+'» вернулся к заводским настройкам.':'У скина «'+A.name(id)+'» нет личных настроек.'); refresh(); return true; }
+  if(/^(звук|звуки|sound|sounds|snd)$/.test(t0)){
+   const w=toks.slice(1).join(' ');
+   if(/^(выкл|off)$/.test(w)){ A.setSnd(false); refresh(); say('Звуки скинов выключены: сфера говорит обычными голосами.'); return true; }
+   if(/^(вкл|on)$/.test(w)){ A.setSnd(true); refresh(); say('Звуки скинов включены.'); return true; }
+   if(/^(стоп|stop)$/.test(w)){ SKS.demoStop(); say('Остановил.'); return true; }
+   const jin=/^(джингл|jingle|сигнатура)/.test(w), nm=w.replace(/^(джингл|jingle|сигнатура)\s*/,''), id=nm?find(nm):A.current();
+   if(nm&&!id){ nf(nm); return true; }
+   if(!A.sndOn()){ A.setSnd(true); refresh(); }
+   SKS.demo(jin?'sig':'all',id); say('Звук скина «'+A.name(id)+'»: '+SKS.info(id)+'. «скин звуки выкл» отключит звуки скинов.'); return true; }
   if(/^(экспорт|export)$/.test(t0)){ copy(A.exportJson()); say('Настройки скинов скопированы в буфер обмена.'); return true; }
   if(/^(импорт|import)$/.test(t0)){
    const raw=String(q).trim().replace(/^\/?\S+\s+\S+\s*/,''); const r=A.importJson(raw);
@@ -12741,15 +13050,16 @@ const Aud=(()=>{
   const lfoA=ctx.createGain(); lfo.connect(lfoA); lfoA.connect(amp.gain);
   [o1,o2,sub,mod,lfo].concat(harm.map(h=>h.o)).forEach(o=>o.start());
   drone={o1,o2,sub,mod,modG,harm,filt,amp,lfo,lfoF,lfoA,clean,dist};
+  try{ if(Aud.hook&&Aud.hook.droneBuild) Aud.hook.droneBuild(drone); }catch(e){}
  }
  function tuneDrone(a,lv,fast){
-  if(!ctx||!drone) return; const t=ctx.currentTime,tc=fast?.08:.45,f0=a.f0*lv.f0;
+  if(!ctx||!drone) return; const t=ctx.currentTime,tc=fast?.08:.45,hk=Aud.hook,f0=a.f0*lv.f0*(hk&&hk.droneRoot?hk.droneRoot():1);
   drone.o1.frequency.setTargetAtTime(f0,t,tc); drone.o2.frequency.setTargetAtTime(f0,t,tc);
   drone.o2.detune.setTargetAtTime(a.det,t,tc); drone.o1.detune.setTargetAtTime(-a.det*.6,t,tc);
   drone.sub.frequency.setTargetAtTime(f0/2,t,tc);
   drone.mod.frequency.setTargetAtTime(f0*a.fm,t,tc); drone.modG.gain.setTargetAtTime(a.fmI,t,tc);
   drone.harm.forEach((h,i)=>{h.o.frequency.setTargetAtTime(f0*h.r,t,tc);h.g.gain.setTargetAtTime(i<lv.v-1?.16/(i+1):0,t,tc);});
-  drone.filt.frequency.setTargetAtTime(a.cut*(1+(lv.v-1)*.12),t,tc); drone.filt.Q.setTargetAtTime(a.q,t,tc);
+  drone.filt.frequency.setTargetAtTime(a.cut*(1+(lv.v-1)*.12)*(hk&&hk.droneCut?hk.droneCut():1),t,tc); drone.filt.Q.setTargetAtTime(a.q,t,tc);
   drone.lfo.frequency.setTargetAtTime(a.lfo,t,tc); drone.lfoF.gain.setTargetAtTime(a.lfoD*900,t,tc);
   drone.dist.gain.setTargetAtTime(a.dist,t,tc); drone.clean.gain.setTargetAtTime(1-a.dist*.75,t,tc);
   const base=a.g*.2; drone.amp.gain.setTargetAtTime(droneOn?base:0,t,tc);
@@ -12762,7 +13072,7 @@ const Aud=(()=>{
  const VOW={'а':'а','я':'а','о':'о','ё':'о','у':'у','ю':'у','и':'и','ы':'ы','э':'э','е':'э'};
  const JOT={'я':1,'ю':1,'ё':1,'е':1};
  function voiceNote(o){ /* o: t,f,dur,vowel,vol,vib,fs,dest,pan,glideFrom,breath,voices */
-  const t=o.t,dur=o.dur,vf=FORM[o.vowel]||FORM['а'],fs=o.fs||1,v=o.vol==null?.35:o.vol;
+  const t=o.t,dur=o.dur,vf=FORM[o.vowel]||FORM['а'],fs=(o.fs||1)*(Aud.hook&&Aud.hook.fs?Aud.hook.fs():1),v=o.vol==null?.35:o.vol;
   const env=ctx.createGain(); env.gain.setValueAtTime(.0001,t);
   env.gain.exponentialRampToValueAtTime(v,t+Math.min(.06,dur*.3)); env.gain.setValueAtTime(v,t+Math.max(.07,dur*.7)); env.gain.exponentialRampToValueAtTime(.0001,t+dur);
   let out=env; if(o.pan!=null&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=o.pan;env.connect(p);out=p;}
@@ -12804,11 +13114,11 @@ const Aud=(()=>{
  const Laugh={
   play(lv,opt){
    if(!ensure()) return 0; opt=opt||{};
-   const t0=ctx.currentTime+.02,n=opt.n||5+Math.floor(Math.random()*4),gap=opt.gap||.125,base=(opt.f||300)*(lv?lv.f0:1)*(lv&&lv.v>3?.8:1),giggle=!!opt.giggle,times=[];
+   const SKL=Aud.hook&&Aud.hook.laugh?Aud.hook.laugh():null,t0=ctx.currentTime+.02,n=opt.n||5+Math.floor(Math.random()*4),gap=opt.gap||.125,base=(opt.f||300)*(lv?lv.f0:1)*(lv&&lv.v>3?.8:1)*(SKL?SKL.f:1),giggle=!!opt.giggle,times=[];
    for(let i=0;i<n;i++){
     const t=t0+i*gap*(1+i*.03), f=base*(1-i*.035)*(1+(Math.random()-.5)*.05), amp=Math.max(.1,1-i/(n+1)*.9);
     noise({t,type:'bandpass',f:giggle?2800:1900,q:1.2,dur:.05,peak:.2*amp,att:.004,dest:vocBus});
-    voiceNote({t:t+.03,f:f*1.05,f2:f*.95,dur:.1,vowel:giggle?'и':'а',vol:1.7*amp,vib:0,breath:.25,fs:giggle?1.15:1,voices:2,pan:rnd(-.25,.25)});
+    voiceNote({t:t+.03,f:f*1.05,f2:f*.95,dur:.1,vowel:giggle?'и':((SKL&&SKL.vowel)||'а'),vol:1.7*amp,vib:0,breath:.25,fs:giggle?1.15:1,voices:2,pan:rnd(-.25,.25)});
     times.push(t-ctx.currentTime);
    }
    Mus.duck(n*gap+.4);
@@ -12851,7 +13161,9 @@ const Aud=(()=>{
   setVolume(v,m){vol=v;mute=!!m; if(ctx) master.gain.setTargetAtTime(mute?0:vol,ctx.currentTime,.05);},
   setDrone(on){droneOn=!!on; if(on&&ensure()&&!drone) buildDrone(); if(lastTune) tuneDrone(lastTune.a,lastTune.lv,true); else if(drone&&!on) drone.amp.gain.setTargetAtTime(0,ctx.currentTime,.2);},
   tune(a,lv,fast){lastTune={a,lv}; if(droneOn&&ctx) tuneDrone(a,lv,fast);},
-  play(name,lv){ if(mute) return; if(!ensure()) return; try{(V[name]||V.chirp)(lv);}catch(e){console.warn('core sfx',e);} },
+  play(name,lv){ if(mute) return; if(!ensure()) return; try{ if(Aud.hook&&Aud.hook.play&&Aud.hook.play(name,lv)) return; (V[name]||V.chirp)(lv);}catch(e){console.warn('core sfx',e);} },
+   reDrone(){ if(!ctx||!drone) return; try{ if(Aud.hook&&Aud.hook.droneBuild) Aud.hook.droneBuild(drone); if(lastTune) tuneDrone(lastTune.a,lastTune.lv,false); }catch(e){} },
+   get muted(){return mute;},
   level(){ if(!analyser) return 0; const d=new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(d); let s=0; for(let i=0;i<d.length;i++){const x=(d[i]-128)/128;s+=x*x;} return Math.sqrt(s/d.length); }
  };
 })();
@@ -12861,6 +13173,7 @@ const Mus=(()=>{
  const Q={min:[0,3,7],maj:[0,4,7],min7:[0,3,7,10],maj7:[0,4,7,11],min9:[0,3,7,10,14],maj9:[0,4,7,11,14],dom7:[0,4,7,10],dom9:[0,4,7,10,14],sus2:[0,2,7]};
  const SC={min:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],pm:[0,3,5,7,10],pM:[0,2,4,7,9]};
  let R=null,vol=.7,onBeat=null,duckG=null;
+ const mt=(type,role)=>{ const h=Aud.hook; if(!h||!h.mtype||type==='sine') return type; return h.mtype(type,role); };
  const mtof=m=>440*Math.pow(2,(m-69)/12);
  const ctx=()=>Aud.ctx;
  function adsr(g,t,a,peak,dur,r,sus){
@@ -12884,16 +13197,16 @@ const Mus=(()=>{
  function pad(t,notes,dur,o){ o=o||{}; const c=ctx(),f=c.createBiquadFilter(),g=c.createGain(),mix=c.createGain(),nv=o.voices||2,r=o.rel||2;
   f.type='lowpass'; f.frequency.setValueAtTime(o.cut||1000,t); if(o.cut2) f.frequency.linearRampToValueAtTime(o.cut2,t+dur); f.Q.value=o.q||.7;
   mix.gain.value=1/(notes.length*nv); mix.connect(f); f.connect(g); g.connect(o.bus||R.padB); adsr(g,t,o.att||1.5,o.vol||.05,dur,r,1);
-  notes.forEach(m=>{ for(let k=0;k<nv;k++){ const os=c.createOscillator(); os.type=o.type||'sawtooth'; os.frequency.value=mtof(m); os.detune.value=(k-(nv-1)/2)*(o.det||9)*2;
+  notes.forEach(m=>{ for(let k=0;k<nv;k++){ const os=c.createOscillator(); os.type=mt(o.type||'sawtooth','pad'); os.frequency.value=mtof(m); os.detune.value=(k-(nv-1)/2)*(o.det||9)*2;
    if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=o.vibD||8;l.connect(lg);lg.connect(os.detune);l.start(t);l.stop(t+dur+r+.1);}
    os.connect(mix); os.start(t); os.stop(t+dur+r+.1); } }); }
  function bassNote(t,m,dur,o){ o=o||{}; const c=ctx(),os=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
-  os.type=o.type||'sawtooth'; os.frequency.setValueAtTime(mtof(m),t); f.type='lowpass'; f.Q.value=o.q||3;
+  os.type=mt(o.type||'sawtooth','bass'); os.frequency.setValueAtTime(mtof(m),t); f.type='lowpass'; f.Q.value=o.q||3;
   f.frequency.setValueAtTime(o.c0||300,t); f.frequency.exponentialRampToValueAtTime(o.c1||900,t+Math.min(.06,dur)); f.frequency.exponentialRampToValueAtTime(o.c0||300,t+dur);
   os.connect(f); f.connect(g); g.connect(o.bus||R.bassB); adsr(g,t,.005,o.vol||.2,dur,.04,.8); os.start(t); os.stop(t+dur+.1);
   if(o.sub){const s=c.createOscillator(),sg=c.createGain();s.type='sine';s.frequency.value=mtof(m-12);s.connect(sg);sg.connect(o.bus||R.bassB);adsr(sg,t,.01,(o.vol||.2)*.8,dur,.05,1);s.start(t);s.stop(t+dur+.1);} }
  function pluck(t,m,dur,o){ o=o||{}; const c=ctx(),os=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
-  os.type=o.type||'triangle'; os.frequency.value=mtof(m); f.type='lowpass'; f.frequency.setValueAtTime(o.cut||2400,t); f.frequency.exponentialRampToValueAtTime(Math.max(200,(o.cut||2400)*.25),t+dur);
+  os.type=mt(o.type||'triangle','pad'); os.frequency.value=mtof(m); f.type='lowpass'; f.frequency.setValueAtTime(o.cut||2400,t); f.frequency.exponentialRampToValueAtTime(Math.max(200,(o.cut||2400)*.25),t+dur);
   os.connect(f); f.connect(g); g.connect(o.bus||R.leadB);
   g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(o.vol||.06,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+dur); os.start(t); os.stop(t+dur+.05); }
  function rhodes(t,m,dur,vol){ const c=ctx(),f=mtof(m),o1=c.createOscillator(),o2=c.createOscillator(),md=c.createOscillator(),mg=c.createGain(),g=c.createGain(),g2=c.createGain();
@@ -13026,10 +13339,10 @@ const Mus=(()=>{
  function start(genre){
   if(!G[genre]) return false; const c=Aud.ensure(); if(!c) return false;
   if(R) stop(true);
-  const out=c.createGain(); out.gain.value=0; duckG=c.createGain(); duckG.gain.value=1; out.connect(duckG); duckG.connect(Aud.musBus);
-  const mkb=(rv,dl,g)=>{const b=c.createGain(); b.gain.value=g==null?1:g; b.connect(out); if(rv){const s=c.createGain();s.gain.value=rv;b.connect(s);s.connect(Aud.rev);} if(dl){const s=c.createGain();s.gain.value=dl;b.connect(s);s.connect(Aud.dlyIn);} return b;};
+  const out=c.createGain(); out.gain.value=0; duckG=c.createGain(); duckG.gain.value=1; out.connect(duckG); if(Aud.hook&&Aud.hook.mfx) Aud.hook.mfx(c,duckG,Aud.musBus); else duckG.connect(Aud.musBus);
+  const mkb=(rv,dl,g)=>{ if(Aud.hook&&Aud.hook.mrv){ rv=rv*Aud.hook.mrv(); dl=dl*Aud.hook.mdl(); } const b=c.createGain(); b.gain.value=g==null?1:g; b.connect(out); if(rv){const s=c.createGain();s.gain.value=rv;b.connect(s);s.connect(Aud.rev);} if(dl){const s=c.createGain();s.gain.value=dl;b.connect(s);s.connect(Aud.dlyIn);} return b;};
   const keys=KEYS[genre];
-  R={genre,out,step:0,bar:0,nextT:c.currentTime+.12,key:keys[(Math.random()*keys.length)|0],mode:MODE[genre],stoppers:[],
+  R={genre,out,step:0,bar:0,nextT:c.currentTime+.12,key:keys[(Math.random()*keys.length)|0]+(Aud.hook&&Aud.hook.mkey?Aud.hook.mkey():0),mode:MODE[genre],stoppers:[],
    padB:mkb(.5,.12),bassB:mkb(.05,0),drum:mkb(.06,0),snareB:mkb(.35,.1),hatB:mkb(.12,0),keysB:mkb(.4,.2),leadB:mkb(.4,.35),fxB:mkb(.5,.1)};
   R.pat=G[genre](); if(R.pat.init) R.pat.init();
   if(genre==='dub') R.step=3*16; /* сразу последний такт интро: райзер и дроп */
@@ -13116,10 +13429,179 @@ const Sing=(()=>{
   set vars(f){varsFn=f;}, set stage(f){stageFn=f;}, set onEvent(f){evFn=f;}};
 })();
 
+/* ───────── ЗВУКИ СКИНОВ: у каждого скина свой набор синтезируемых звуков ─────────
+   Ничего не записано заранее. Профиль скина задаёт строй (scale), тембр (t/t2), ударный (im), цвет шума (n),
+   регистр (r), скорость (tm), эффекты (rv/dl), дрон (dr), окраску музыки (ms), голос (fs/vw) и фирменный джингл (sg).
+   Одни и те же 13 голосов существа (greet, chirp, trill, fanfare, drop…) звучат у каждого скина по-своему. */
+const SKS=(function(){
+ const A=Aud;
+ /* ── строи в центах ── */
+ const SCALES={
+  alien:[0,150,350,550,700,850,1050,1200], pent:[0,200,400,700,900,1200,1400,1600], minp:[0,300,500,700,1000,1200,1500,1700],
+  whole:[0,200,400,600,800,1000,1200,1400], lyd:[0,200,400,600,700,900,1100,1200], dor:[0,200,300,500,700,900,1000,1200],
+  phr:[0,100,300,500,700,800,1000,1200], pdom:[0,100,400,500,700,800,1000,1200], dharm:[0,100,400,500,700,800,1100,1200],
+  octa:[0,200,300,500,600,800,900,1100], quart:[0,150,300,450,600,750,900,1050], blues:[0,300,500,600,700,1000,1200,1500],
+  maj:[0,200,400,500,700,900,1100,1200], harm:[0,386,702,969,1200,1400,1586,1902], sparse:[0,0,700,700,1200,1200,1900,1900],
+  hira:[0,200,300,700,800,1200,1400,1500], minor:[0,200,300,500,700,800,1000,1200]
+ };
+ /* ── профили. t,t2: тембр (sin bell plk sq gls org bow mar kal met cho pls); im: ударный (kick gong wood clang glitch sub);
+       n: [тип,частота,Q] шума; ar: рисунок арпеджио (up down zig rand); tm: темп жестов; r: регистр; dr: [волна1,волна2,обертоны,срез];
+       ms: [сдвиг тональности, волна пэда, волна баса, срез фильтра музыки, драйв]; fs: сдвиг формант; sg: джингл [[ступень,доля]…] ── */
+ const P={
+  void:{t:'gls',t2:'met',sc:'hira',im:'sub',n:['bandpass',700,.8],ar:'up',tm:1.15,r:1,a:1.6,d:1.4,rv:1.5,dl:1.2,vb:[4.5,14],dr:['sine','triangle',[1.5,2,3],.8],ms:[0,'sine','sine',3800,0],fs:1,sg:[[0,.4],[3,.4],[7,.9]]},
+  neon:{t:'pls',t2:'sq',sc:'pent',im:'kick',n:['highpass',6500,.8],ar:'zig',tm:.85,r:1.35,a:.5,d:.8,rv:.6,dl:1.7,vb:[0,0],dr:['sawtooth','square',[2,3,4.01],1.3],ms:[2,'sawtooth','sawtooth',9000,.2],fs:1.05,sg:[[0,.15],[2,.15],[4,.15],[7,.15],[9,.5]]},
+  forest:{t:'mar',t2:'sin',sc:'pent',im:'wood',n:['bandpass',3200,1.4],ar:'rand',tm:.9,r:1.5,a:.6,d:.9,rv:1,dl:.4,vb:[6,30],dr:['triangle','sine',[1.5,2],.55],ms:[-2,'triangle','sine',2600,0],fs:1.1,sg:[[7,.2],[9,.2],[7,.2],[4,.6]]},
+  dawn:{t:'bell',t2:'org',sc:'lyd',im:'gong',n:['lowpass',1400,.6],ar:'up',tm:1.3,r:.9,a:2,d:1.5,rv:1.4,dl:.8,vb:[4,10],dr:['triangle','sine',[1.5,2,2.5],.9],ms:[3,'triangle','sine',3400,0],fs:1.02,sg:[[0,.5],[2,.5],[4,.5],[7,1.1]]},
+  ocean:{t:'sin',t2:'bow',sc:'dor',im:'sub',n:['lowpass',900,.7],ar:'down',tm:1.4,r:.75,a:2.4,d:1.7,rv:1.8,dl:1,vb:[3,26],dr:['sine','sine',[1.5,2,3],.5],ms:[-4,'sine','sine',1800,0],fs:.94,sg:[[7,.6],[4,.6],[2,.6],[0,1.2]]},
+  graphite:{t:'kal',t2:'sq',sc:'sparse',im:'wood',n:['bandpass',1800,2],ar:'zig',tm:.7,r:.9,a:.3,d:.5,rv:.15,dl:.1,vb:[0,0],dr:['triangle','square',[2],.35],ms:[0,'triangle','square',1400,.1],fs:.97,sg:[[0,.12],[2,.12],[0,.4]]},
+  cyber:{t:'sq',t2:'met',sc:'pdom',im:'glitch',n:['highpass',5200,1],ar:'rand',tm:.6,r:1.1,a:.2,d:.6,rv:.5,dl:.9,vb:[0,0],dr:['sawtooth','square',[3,4.01,5.02],1.6],ms:[1,'sawtooth','square',7000,.9],fs:1.08,sg:[[0,.1],[1,.1],[4,.1],[5,.1],[7,.45]]},
+  dune:{t:'bow',t2:'cho',sc:'pdom',im:'sub',n:['bandpass',500,.6],ar:'down',tm:1.35,r:.6,a:2.2,d:1.8,rv:1.7,dl:.7,vb:[5,34],dr:['sawtooth','sine',[1.5,2,3],.45],ms:[-5,'sawtooth','sine',1600,.1],fs:.82,vw:'о',sg:[[0,.7],[1,.5],[4,.5],[3,1.3]]},
+  interstellar:{t:'org',t2:'bell',sc:'minp',im:'sub',n:['lowpass',600,.5],ar:'up',tm:1.6,r:.7,a:2.6,d:2,rv:2.2,dl:.6,vb:[2,8],dr:['sine','sine',[2,3,4,5],.7],ms:[-3,'sine','sine',2200,0],fs:.9,vw:'у',sg:[[0,.8],[4,.8],[7,.8],[9,.8],[12,1.8]]},
+  inception:{t:'bow',t2:'met',sc:'minor',im:'sub',n:['lowpass',380,.8],ar:'down',tm:1.2,r:.45,a:.9,d:1.6,rv:1.3,dl:.3,vb:[0,0],dr:['sawtooth','sawtooth',[2,3],.3],ms:[-7,'sawtooth','sawtooth',900,.6],fs:.78,sg:[[0,1.1],[0,1.1],[0,1.4]]},
+  bladerunner:{t:'pls',t2:'bell',sc:'minp',im:'kick',n:['bandpass',2400,.9],ar:'zig',tm:1.1,r:.95,a:1.2,d:1.3,rv:1.4,dl:1.9,vb:[5.5,18],dr:['sawtooth','sawtooth',[1.5,2,3],.75],ms:[0,'sawtooth','sawtooth',2600,.15],fs:.96,sg:[[0,.5],[3,.5],[7,.5],[10,1]]},
+  tron:{t:'sq',t2:'met',sc:'maj',im:'clang',n:['highpass',7800,.7],ar:'up',tm:.55,r:1.25,a:.15,d:.7,rv:.5,dl:1.3,vb:[0,0],dr:['square','sawtooth',[2,4.01],1.5],ms:[4,'square','sawtooth',9500,.3],fs:1.1,sg:[[0,.08],[2,.08],[4,.08],[7,.08],[9,.08],[11,.3]]},
+  matrix:{t:'sq',t2:'pls',sc:'whole',im:'glitch',n:['highpass',8000,1.2],ar:'rand',tm:.45,r:1.45,a:.1,d:.4,rv:.25,dl:.5,vb:[0,0],dr:['square','square',[4.01,6.03],1],ms:[-1,'square','square',6000,.7],fs:1.15,sg:[[5,.07],[3,.07],[7,.07],[1,.07],[6,.07],[0,.35]]},
+  olympus:{t:'plk',t2:'cho',sc:'lyd',im:'gong',n:['bandpass',2000,.7],ar:'up',tm:1.1,r:1,a:.8,d:1.6,rv:1.9,dl:.9,vb:[5,20],dr:['triangle','sine',[1.5,2,3,4.01],.8],ms:[2,'triangle','sine',4200,0],fs:1.03,vw:'а',sg:[[0,.3],[4,.3],[7,.3],[11,.3],[14,1.2]]},
+  hades:{t:'bow',t2:'met',sc:'phr',im:'gong',n:['lowpass',260,1],ar:'down',tm:1.5,r:.4,a:1.4,d:2,rv:1.4,dl:.5,vb:[3.5,40],dr:['sawtooth','sawtooth',[1.01,2.02],.4],ms:[-8,'sawtooth','sawtooth',700,.8],fs:.72,vw:'о',sg:[[0,1.2],[1,1.2],[0,1.8]]},
+  odyssey:{t:'plk',t2:'gls',sc:'dor',im:'wood',n:['bandpass',1200,1],ar:'zig',tm:.95,r:.95,a:.7,d:1.2,rv:1.3,dl:.8,vb:[5.5,16],dr:['triangle','sine',[1.5,2],.6],ms:[-1,'triangle','triangle',3000,0],fs:1,sg:[[0,.35],[2,.35],[4,.35],[2,.35],[0,.9]]},
+  ragnarok:{t:'bow',t2:'mar',sc:'minor',im:'kick',n:['bandpass',900,.8],ar:'down',tm:.9,r:.55,a:.5,d:1.1,rv:1.2,dl:.4,vb:[0,0],dr:['sawtooth','square',[2,3],.7],ms:[-6,'sawtooth','sawtooth',2000,.9],fs:.8,vw:'о',sg:[[0,.4],[0,.4],[3,.4],[7,1.2]]},
+  anubis:{t:'kal',t2:'cho',sc:'dharm',im:'gong',n:['bandpass',1500,1.5],ar:'zig',tm:1.2,r:.8,a:.9,d:1.5,rv:1.5,dl:1,vb:[4.8,24],dr:['triangle','sine',[1.5,2.01,3],.5],ms:[-2,'triangle','sine',2300,.1],fs:.9,vw:'у',sg:[[0,.5],[1,.5],[4,.5],[5,.5],[4,1.1]]},
+  nexus:{t:'gls',t2:'pls',sc:'quart',im:'glitch',n:['bandpass',4200,1.2],ar:'rand',tm:.8,r:1.2,a:.7,d:.9,rv:1.1,dl:1.5,vb:[7,10],dr:['sine','triangle',[2,3,5],1],ms:[3,'triangle','sine',6500,.15],fs:1.06,sg:[[0,.2],[3,.2],[6,.2],[9,.2],[12,.8]]},
+  quantum:{t:'bell',t2:'gls',sc:'alien',im:'glitch',n:['highpass',3800,1],ar:'rand',tm:.7,r:1.3,a:.4,d:1.3,rv:1.6,dl:1.4,vb:[8,30],dr:['sine','sine',[1.5,2.7,4.1],1.1],ms:[5,'sine','triangle',7500,.1],fs:1.12,sg:[[7,.12],[2,.12],[5,.12],[0,.12],[6,.12],[3,.12],[7,.7]]},
+  cybercore:{t:'met',t2:'sq',sc:'octa',im:'clang',n:['highpass',4800,1.4],ar:'zig',tm:.65,r:.85,a:.2,d:.7,rv:.4,dl:.6,vb:[0,0],dr:['square','sawtooth',[3,5.02],1.2],ms:[-2,'square','sawtooth',5200,.8],fs:.92,sg:[[0,.12],[3,.12],[0,.12],[6,.12],[3,.5]]},
+  orbital:{t:'org',t2:'sin',sc:'maj',im:'sub',n:['lowpass',1100,.5],ar:'up',tm:1.25,r:1.1,a:1.8,d:1.5,rv:1.7,dl:.9,vb:[2.5,9],dr:['sine','triangle',[2,3,4],.85],ms:[4,'sine','sine',3000,0],fs:1,vw:'о',sg:[[0,.6],[4,.6],[7,.6],[12,1.4]]},
+  swiss:{t:'sin',t2:'sin',sc:'sparse',im:'wood',n:['bandpass',2600,3],ar:'up',tm:.75,r:1.15,a:.2,d:.35,rv:.08,dl:.05,vb:[0,0],dr:['sine','sine',[2],.4],ms:[0,'sine','sine',1800,0],fs:1,sg:[[0,.2],[4,.2],[0,.5]]},
+  liquidglass:{t:'gls',t2:'sin',sc:'whole',im:'gong',n:['bandpass',1800,2.5],ar:'down',tm:1,r:1.2,a:1.1,d:1.2,rv:1.8,dl:1.1,vb:[5,22],dr:['sine','sine',[2.76,5.4],.9],ms:[1,'sine','triangle',5000,0],fs:1.05,sg:[[7,.25],[5,.25],[2,.25],[0,.25],[5,.9]]},
+  monolith:{t:'sin',t2:'org',sc:'sparse',im:'sub',n:['lowpass',200,.7],ar:'down',tm:1.7,r:.4,a:1.6,d:2.4,rv:2,dl:.3,vb:[0,0],dr:['sine','sine',[2],.3],ms:[-9,'sine','sine',600,.4],fs:.7,vw:'у',sg:[[0,2.2]]},
+  aurora:{t:'cho',t2:'bell',sc:'lyd',im:'gong',n:['bandpass',1000,.5],ar:'up',tm:1.5,r:1.05,a:2.5,d:1.8,rv:2.2,dl:1.1,vb:[4,18],dr:['triangle','sine',[1.5,2,3,5],.8],ms:[3,'triangle','sine',3600,0],fs:1.08,vw:'а',sg:[[0,.8],[4,.8],[6,.8],[9,1.6]]},
+  noir:{t:'bow',t2:'kal',sc:'blues',im:'wood',n:['bandpass',2200,1.1],ar:'zig',tm:1.05,r:.7,a:.8,d:1.2,rv:.9,dl:1.3,vb:[5.2,38],dr:['sawtooth','triangle',[1.5,2],.45],ms:[-3,'triangle','sawtooth',1500,.2],fs:.88,vw:'о',sg:[[0,.4],[3,.4],[5,.4],[6,.4],[5,1]]},
+  darts:{t:'plk',t2:'mar',sc:'maj',im:'clang',n:['bandpass',3600,1],ar:'zig',tm:.6,r:1.3,a:.25,d:.5,rv:.5,dl:.3,vb:[0,0],dr:['triangle','square',[2,3],.8],ms:[2,'triangle','triangle',4800,.1],fs:1.04,sg:[[0,.1],[4,.1],[7,.1],[12,.1],[7,.2],[12,.5]]}
+ };
+ const DEFAULT=P.void;
+ /* ── состояние ── */
+ let cur='void', K=P.void, first=true, lastJ=0;
+ const SC=()=>SCALES[K.sc]||SCALES.alien;
+ const hz=(lv,deg)=>{ const s=SC(), n=s.length, o=Math.floor(deg/n), i=((deg%n)+n)%n; return 330*K.r*(lv?lv.f0:1)*Math.pow(2,(s[i]+1200*o)/1200); };
+ const bus=()=>A.bus(A.master,.5*K.rv,.3*K.dl);
+ /* ── тембры: одна нота выбранным инструментом ── */
+ function note(tb,f,t,dur,pk,pan,dest){
+  const d=dur*K.d, at=Math.max(.004,.012*K.a), o={t,f,dur:d,peak:pk,att:at,pan:pan,dest:dest};
+  switch(tb){
+   case 'sin': A.tone(Object.assign(o,{type:'sine',vib:K.vb[0]||0,vibD:K.vb[1]||0})); break;
+   case 'bell': A.tone(Object.assign(o,{type:'sine',fm:3.5,fmI:f*.9,dur:d*1.6})); A.tone({t,type:'sine',f:f*2.01,dur:d*.9,peak:pk*.35,att:at,dest,pan}); break;
+   case 'plk': A.tone(Object.assign(o,{type:'triangle',att:.004,filt:{f:f*7,f2:f*1.2,q:1.2}})); break;
+   case 'sq': A.tone(Object.assign(o,{type:'square',att:.003,peak:pk*.55,dur:d*.7,filt:{f:f*5,f2:f*2,q:.8}})); break;
+   case 'gls': [1,2.76,5.4].forEach((r,i)=>A.tone({t,type:'sine',f:f*r,dur:d*(1.3-i*.25),peak:pk/(1+i*1.4),att:at,dest,pan})); break;
+   case 'org': [1,2,3,4].forEach((r,i)=>A.tone({t,type:'sine',f:f*r,dur:d*1.1,peak:pk*.8/(i*1.2+1),att:at*3,dest,pan,vib:K.vb[0]||0,vibD:K.vb[1]||0})); break;
+   case 'bow': A.tone(Object.assign(o,{type:'sawtooth',att:Math.max(.05,.12*K.a),dur:d*1.2,peak:pk*.7,vib:K.vb[0]||5,vibD:K.vb[1]||20,filt:{f:f*3.2,f2:f*1.6,q:1.5}})); break;
+   case 'mar': A.tone(Object.assign(o,{type:'sine',att:.003,dur:d*.7})); A.tone({t,type:'sine',f:f*4,dur:d*.18,peak:pk*.5,att:.002,dest,pan}); break;
+   case 'kal': A.tone(Object.assign(o,{type:'triangle',att:.003,dur:d*.8})); A.tone({t,type:'sine',f:f*5.9,dur:d*.12,peak:pk*.4,att:.002,dest,pan}); break;
+   case 'met': A.tone(Object.assign(o,{type:'sine',fm:1.414,fmI:f*1.8,dur:d*1.1})); A.tone({t,type:'square',f:f*2.02,dur:d*.25,peak:pk*.12,att:.002,dest,pan,filt:{type:'highpass',f:1800,q:1}}); break;
+   case 'cho': A.voiceNote({t,f,dur:Math.max(.2,d*1.3),vowel:K.vw||'а',vol:pk*1.8,vib:K.vb[1]||16,vibHz:K.vb[0]||5,fs:1,dest:dest||A.vocBus,pan:pan,voices:2,breath:.1}); break;
+   case 'pls': A.tone(Object.assign(o,{type:'sawtooth',att:.005,dur:d*.9,filt:{type:'bandpass',f:f*2,f2:f*5,q:3}})); break;
+   default: A.tone(Object.assign(o,{type:'sine'}));
+  }
+ }
+ /* ── ударные ── */
+ function impact(kind,t,vol,dest){
+  vol=vol||.6; const d=dest||A.sfxBus;
+  switch(kind){
+   case 'gong': [1,1.52,2.38,3.3,4.7].forEach((r,i)=>A.tone({t,type:'sine',f:110*K.r*r,dur:(2.6-i*.3)*K.d,peak:vol*.5/(i+1),att:.01,dest:d})); A.noise({t,type:'bandpass',f:900,q:.7,dur:.4,peak:vol*.15,att:.004,dest:d}); break;
+   case 'wood': A.noise({t,type:'bandpass',f:1100*K.r,q:3,dur:.07,peak:vol*.45,att:.001,dest:d}); A.tone({t,type:'sine',f:420*K.r,f2:210*K.r,dur:.1,peak:vol*.5,att:.002,dest:d}); break;
+   case 'clang': A.tone({t,type:'sine',f:520*K.r,fm:1.5,fmI:900,dur:.7,peak:vol*.35,att:.002,dest:d}); A.noise({t,type:'highpass',f:4000,dur:.18,peak:vol*.25,att:.001,dest:d}); break;
+   case 'glitch': for(let i=0;i<5;i++) A.noise({t:t+i*.045,type:'bandpass',f:rnd(400,6000),q:rnd(2,8),dur:.035,peak:vol*.4,att:.001,dest:d}); A.tone({t,type:'square',f:90*K.r,f2:45,dur:.18,peak:vol*.3,att:.002,dest:d}); break;
+   case 'sub': A.tone({t,type:'sine',f:90*K.r,f2:30,dur:1.1*K.d,peak:vol*.9,att:.006,dest:d}); A.noise({t,type:'lowpass',f:700,f2:80,dur:.8,peak:vol*.3,att:.004,dest:d}); break;
+   default: A.tone({t,type:'sine',f:150*K.r,f2:42,dur:.24,peak:vol,att:.003,dest:d}); A.noise({t,type:'lowpass',f:2000,dur:.05,peak:vol*.25,att:.002,dest:d});
+  }
+ }
+ const nz=(t,dur,pk,rise,f2)=>A.noise({t,type:K.n[0],f:K.n[1],f2:f2,q:K.n[2],dur:dur*K.d,peak:pk,att:rise});
+ const order=(n)=>{ const a=Array.from({length:n},(_,i)=>i); if(K.ar==='down') a.reverse(); else if(K.ar==='zig') a.sort((x,y)=>((x%2)-(y%2))||(x-y)); else if(K.ar==='rand') a.sort(()=>Math.random()-.5); return a; };
+ /* ── 13 голосов существа ── */
+ const VO={
+  greet(lv){ const t=A.ctx.currentTime, d=[0,2,4]; d.forEach((g,i)=>note(K.t,hz(lv,g),t+i*.3*K.tm,1.1,.22,rnd(-.3,.3))); note(K.t2,hz(lv,0)/2,t,1.6,.14); nz(t,1.3,.05,.5); },
+  purr(lv){ const t=A.ctx.currentTime,c=A.ctx,o=c.createOscillator(),g=c.createGain(),l=c.createOscillator(),lg=c.createGain(); o.type=K.dr[0]; o.frequency.value=78*K.r*lv.f0; l.frequency.value=18+K.tm*8; lg.gain.value=.2;
+   g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.3,t+.4*K.a); g.gain.exponentialRampToValueAtTime(.0001,t+2.2*K.d); l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(A.sfxBus); o.start(t); l.start(t); o.stop(t+2.4*K.d); l.stop(t+2.4*K.d); nz(t,2,.05,.4); },
+  sigh(lv){ const t=A.ctx.currentTime; nz(t,2.2,.12,.8,K.n[1]*.35); note(K.t,hz(lv,0)/2,t,2.2,.14); },
+  chirp(lv){ const t=A.ctx.currentTime,n=3+((Math.random()*3)|0),sc=SC().length; for(let i=0;i<n;i++){ const g=2+((Math.random()*sc)|0); note(i%2?K.t2:K.t,hz(lv,g),t+i*.1*K.tm,.2,.2,rnd(-.6,.6)); } },
+  trill(lv){ const t=A.ctx.currentTime,n=lv.v>3?12:8,g=2+((Math.random()*3)|0); for(let i=0;i<n;i++) note(i%2?K.t2:K.t,hz(lv,g+(i%2?1:0)+(i>>2)),t+i*.065*K.tm,.14,.18,rnd(-.8,.8)); },
+  growl(lv){ const t=A.ctx.currentTime; impact('sub',t,.5); A.tone({t,type:K.dr[1]==='sine'?'sawtooth':K.dr[1],f:62*K.r*lv.f0,f2:48*K.r*lv.f0,dur:.9*K.d,peak:.32,fm:.5,fmI:120,vib:30,vibD:60,filt:{f:700,f2:300,q:6}}); nz(t,.8,.12,.02); },
+  drop(lv){ const t=A.ctx.currentTime,b=t+.38; nz(t,.38,.3,.3,K.n[1]*5); impact(K.im,b,.8); A.tone({t:b,type:K.dr[0],f:49*K.r*lv.f0,dur:1.4*K.d,peak:.35,att:.02,filt:{f:1100,f2:200,q:6}}); },
+  panic(lv){ const t=A.ctx.currentTime,sc=SC().length; for(let i=0;i<10;i++) note(K.t2,hz(lv,3+((Math.random()*sc)|0)+1),t+i*.05*K.tm,.09,.15,rnd(-1,1)); },
+  whimper(lv){ const t=A.ctx.currentTime; note(K.t,hz(lv,0),t,1.2,.24); A.tone({t:t+.5,type:'sine',f:hz(lv,-2),f2:hz(lv,-4),dur:1*K.d,peak:.14,att:.1,vib:5,vibD:50}); },
+  fanfare(lv){ const t=A.ctx.currentTime,deg=order(5).map(x=>[0,2,4,7,9][x]); deg.forEach((g,i)=>{ note(K.t,hz(lv,g-4),t+i*.13*K.tm,1,.2); note(K.t2,hz(lv,g),t+i*.13*K.tm,1,.12); }); impact(K.im,t,.25); },
+  riser(lv){ const t=A.ctx.currentTime,b=t+1.2; nz(t,1.2,.4,1,K.n[1]*6); A.tone({t,type:K.dr[0],f:80*K.r,f2:1400*K.r,dur:1.2,peak:.22,att:1}); impact(K.im,b,.85); for(let i=0;i<lv.v;i++) note(K.t,hz(lv,i*2-3),b,2.2,.1,rnd(-.7,.7)); },
+  thump(){ impact(K.im,A.ctx.currentTime,.55); },
+  coin(lv){ const t=A.ctx.currentTime; note(K.t2,hz(lv,6),t,.12,.1); note(K.t2,hz(lv,9),t+.07*K.tm,.3,.1); }
+ };
+ /* ── подставить профиль скина на время вызова (все звуки планируются сразу, поэтому это безопасно) ── */
+ function withKit(id,fn){ const old=K; if(id&&P[id]) K=P[id]; try{ return fn(); } finally{ K=old; } }
+ /* ── фирменный джингл скина ── */
+ function jingle(id){
+  if(!A.ensure()) return;
+  withKit(id,()=>{ const t0=A.ctx.currentTime+.03; let t=t0;
+   (K.sg||[]).forEach(s=>{ note(K.t,hz(null,s[0]),t,Math.max(.25,s[1]*1.6),.2,0); if(K.t2!==K.t) note(K.t2,hz(null,s[0])*2,t,s[1]*1.2,.07,0); t+=s[1]*K.tm; });
+   impact(K.im,t0,.18); });
+ }
+ /* ── включено ли ── */
+ const st=()=>{ try{ return SKN.api&&SKN.api.sndOn?SKN.api.sndOn():true; }catch(e){ return true; } };
+ const active=()=>st();
+ /* ── дрон, тембр голоса, окраска музыки ── */
+ function applyDrone(d){ if(!d||!active()) return; try{ d.o1.type=K.dr[0]; d.o2.type=K.dr[1]; d.sub.type='sine'; d.harm.forEach((h,i)=>{ h.r=K.dr[2][i%K.dr[2].length]*(1+Math.floor(i/K.dr[2].length)*.5); }); }catch(e){} }
+ let mfx=null;
+ function musicFx(ctx,input,output){
+  /* между музыкальной шиной и мастером: тональный фильтр и драйв скина */
+  const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=K.ms[3]; f.Q.value=.7;
+  const ws=ctx.createWaveShaper(), dry=ctx.createGain(), wet=ctx.createGain(), sum=ctx.createGain();
+  ws.curve=A.curve(10+K.ms[4]*60); dry.gain.value=1-K.ms[4]*.5; wet.gain.value=K.ms[4]*.5;
+  input.connect(f); f.connect(dry); f.connect(ws); ws.connect(wet); dry.connect(sum); wet.connect(sum); sum.connect(output);
+  mfx={f,ws,dry,wet}; return f;
+ }
+ function retuneMusicFx(){ if(!mfx||!A.ctx) return; const t=A.ctx.currentTime; try{ mfx.f.frequency.setTargetAtTime(K.ms[3],t,.4); mfx.ws.curve=A.curve(10+K.ms[4]*60); mfx.dry.gain.setTargetAtTime(1-K.ms[4]*.5,t,.4); mfx.wet.gain.setTargetAtTime(K.ms[4]*.5,t,.4); }catch(e){} }
+ /* ── хук для audio.js / music.js ── */
+ const hook={
+  play(name,lv){ if(!active()||!VO[name]) return false; lv=lv||{f0:1,v:1}; try{ VO[name](lv); return true; }catch(e){ console.warn('skin sfx',name,e); return false; } },
+  laugh(){ return active()?{f:K.r>.8?K.r:K.r*1.2,fs:K.fs,vowel:K.vw||null,wave:K.t}:null; },
+  fs(){ return active()?K.fs:1; },
+  vib(){ return active()?K.vb:null; },
+  droneBuild:applyDrone, droneRoot(){ return active()?Math.pow(2,(K.ms[0])/12):1; }, droneCut(){ return active()?K.dr[3]:1; },
+  mtype(type,role){ if(!active()) return type; const w=role==='bass'?K.ms[2]:K.ms[1]; return w||type; },
+  mkey(){ return active()?K.ms[0]:0; },
+  mrv(){ return active()?K.rv:1; }, mdl(){ return active()?K.dl:1; },
+  mfx(ctx,inp,out){ return active()?musicFx(ctx,inp,out):(inp.connect(out),null); }
+ };
+ A.hook=hook;
+ /* ── смена скина: перенастроить дрон и музыку, сыграть джингл ── */
+ function onSkin(id,quiet){
+  const p=P[id]; if(!p) return; const boot=first; first=false; if(id===cur&&!boot) return; cur=id; K=p;
+  try{ if(A.ctx){ A.reDrone&&A.reDrone(); retuneMusicFx(); } }catch(e){}
+  if(boot) return;
+  const now=performance.now(); if(quiet||!active()||!A.ready||now-lastJ<1500) return; lastJ=now;
+  try{ jingle(id); }catch(e){ console.warn('skin jingle',e); }
+ }
+ function init(id){ if(P[id]){ cur=id; K=P[id]; } }
+ /* ── демонстрация ── */
+ const NAMES=['greet','chirp','trill','purr','sigh','whimper','panic','growl','thump','coin','fanfare','drop','riser'];
+ const GAP={greet:1500,purr:2000,sigh:1900,fanfare:1500,drop:2400,riser:3000,growl:1300};
+ let demoT=[];
+ function demoStop(){ demoT.forEach(clearTimeout); demoT=[]; }
+ function demo(which,id){
+  if(!A.ensure()) return 0; demoStop(); id=id||cur;
+  if(which==='sig'){ jingle(id); return 1; }
+  const lv={f0:1,v:3}; let dly=0;
+  NAMES.forEach(n=>{ demoT.push(setTimeout(()=>withKit(id,()=>{ try{ VO[n](lv); }catch(e){ console.warn('demo',n,e); } }),dly)); dly+=GAP[n]||800; });
+  return dly;
+ }
+ /* отпечаток набора: по нему видно, чем скины отличаются */
+ const fingerprint=id=>{ const p=P[id]; return p?[p.t,p.t2,p.sc,p.im,p.n.join(),p.ar,p.tm,p.r,p.a,p.d,p.rv,p.dl,p.dr.join('|'),p.ms.join(),p.fs,p.vw||'',JSON.stringify(p.sg)].join('/'):''; };
+ const info=id=>{ const p=P[id]||DEFAULT; const T={sin:'синус',bell:'FM-колокол',plk:'щипок',sq:'пульс',gls:'стекло',org:'орган',bow:'смычок',mar:'маримба',kal:'калимба',met:'металл',cho:'хор',pls:'аналоговый синт'}, I={kick:'бочка',gong:'гонг',wood:'дерево',clang:'лязг',glitch:'глитч',sub:'саб-удар'};
+  const S={alien:'инопланетный',pent:'пентатоника',minp:'минорная пентатоника',whole:'целотонный',lyd:'лидийский',dor:'дорийский',phr:'фригийский',pdom:'фригийский доминантный',dharm:'гармонический двойной',octa:'уменьшённый',quart:'четвертитоновый',blues:'блюзовый',maj:'мажор',harm:'натуральный (обертоны)',sparse:'разрежённый',hira:'хирадзёси',minor:'минор'}; return (T[p.t]||p.t)+' + '+(T[p.t2]||p.t2)+', строй: '+(S[p.sc]||p.sc)+', удар: '+(I[p.im]||p.im); };
+ return {P,SCALES,VO,hook,onSkin,init,demo,demoStop,jingle,info,fingerprint,note,impact,withKit,NAMES,get current(){return cur;},get kit(){return K;},list:()=>Object.keys(P)};
+})();
+
 /* ───────── ПАМЯТЬ И СВЯЗЬ С ПРИЛОЖЕНИЕМ ───────── */
 const DEF={name:'Ядро',aff:.3,seen:0,mood:'curious',traits:{sass:.5,warmth:.7,humor:.7},genre:'lofi',mvol:.7,mauto:true,speak:false,drone:false,
  prideSfx:true,hidden:false,auto:true,chat:1,songs:0,jokes:0,big:false,stage:0,
- energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',skin:{pin:'',custom:{},off:false},missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
+ energy:.45,kinds:{create:0,explore:0,strategy:0,idea:0,change:0},hist:[],streak:0,lastDay:'',record:0,unlocked:[],init:'rare',skin:{pin:'',custom:{},off:false,snd:true},missions:0,goals:0,mission:0,born:Date.now(),vol:1,pathK:''};
 let fallbackState=null;
 const appState=()=>{ try{ if(typeof state!=='undefined'&&state) return state; }catch(e){} return fallbackState||(fallbackState={}); };
 function C(){
@@ -13423,7 +13905,7 @@ function frame(now){
  const scT=cur.sc*(S.tr?(1-.18*Math.sin(Math.PI*clamp(S.tr.t/S.tr.dur,0,1))):1);
  /* значения для шейдеров */
  const flk=cur.flick>.02?(Math.sin(T*43)*Math.sin(T*97)>.55?1-cur.flick*.85:1):1;
- if(SKN.step(dt)) applyColors();
+ if(SKN.step(dt)){ applyColors(); try{ SKS.onSkin(SKN.api.current()); }catch(e){} }
  const SKo=SKN.out;
  const spike=(cur.spike+spikeBoost*.18+(S.mood==='fear'?.04:0))*lvCur.bris;
  orbitRot.forEach((o,i)=>{ o.rx+=dt*o.sp[0]*(1+cur.rot); o.ry+=dt*o.sp[1]; o.rz+=dt*o.sp[2];
@@ -13923,6 +14405,7 @@ const UI=(()=>{
  }
  function refresh(){ if(!root) return; if(tab==='mem') mem(); if(tab==='evo') evo(); const b=q('#lcMissionBtn'); if(b) b.classList.toggle('on',!!C().mission); }
  function log(role,text){
+  try{ if(window.rsLogHook) window.rsLogHook(role,text); }catch(e){}
   if(!root) return; const el=q('#lcLog'); el.hidden=false; const d=document.createElement('div'); d.className='lc-m-'+role; d.textContent=(role==='u'?'Ты: ':C().name+': ')+text; el.appendChild(d);
   while(el.children.length>8) el.removeChild(el.firstChild); el.scrollTop=el.scrollHeight;
  }

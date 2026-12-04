@@ -3,6 +3,7 @@ const Mus=(()=>{
  const Q={min:[0,3,7],maj:[0,4,7],min7:[0,3,7,10],maj7:[0,4,7,11],min9:[0,3,7,10,14],maj9:[0,4,7,11,14],dom7:[0,4,7,10],dom9:[0,4,7,10,14],sus2:[0,2,7]};
  const SC={min:[0,2,3,5,7,8,10],dorian:[0,2,3,5,7,9,10],pm:[0,3,5,7,10],pM:[0,2,4,7,9]};
  let R=null,vol=.7,onBeat=null,duckG=null;
+ const mt=(type,role)=>{ const h=Aud.hook; if(!h||!h.mtype||type==='sine') return type; return h.mtype(type,role); };
  const mtof=m=>440*Math.pow(2,(m-69)/12);
  const ctx=()=>Aud.ctx;
  function adsr(g,t,a,peak,dur,r,sus){
@@ -26,16 +27,16 @@ const Mus=(()=>{
  function pad(t,notes,dur,o){ o=o||{}; const c=ctx(),f=c.createBiquadFilter(),g=c.createGain(),mix=c.createGain(),nv=o.voices||2,r=o.rel||2;
   f.type='lowpass'; f.frequency.setValueAtTime(o.cut||1000,t); if(o.cut2) f.frequency.linearRampToValueAtTime(o.cut2,t+dur); f.Q.value=o.q||.7;
   mix.gain.value=1/(notes.length*nv); mix.connect(f); f.connect(g); g.connect(o.bus||R.padB); adsr(g,t,o.att||1.5,o.vol||.05,dur,r,1);
-  notes.forEach(m=>{ for(let k=0;k<nv;k++){ const os=c.createOscillator(); os.type=o.type||'sawtooth'; os.frequency.value=mtof(m); os.detune.value=(k-(nv-1)/2)*(o.det||9)*2;
+  notes.forEach(m=>{ for(let k=0;k<nv;k++){ const os=c.createOscillator(); os.type=mt(o.type||'sawtooth','pad'); os.frequency.value=mtof(m); os.detune.value=(k-(nv-1)/2)*(o.det||9)*2;
    if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=o.vibD||8;l.connect(lg);lg.connect(os.detune);l.start(t);l.stop(t+dur+r+.1);}
    os.connect(mix); os.start(t); os.stop(t+dur+r+.1); } }); }
  function bassNote(t,m,dur,o){ o=o||{}; const c=ctx(),os=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
-  os.type=o.type||'sawtooth'; os.frequency.setValueAtTime(mtof(m),t); f.type='lowpass'; f.Q.value=o.q||3;
+  os.type=mt(o.type||'sawtooth','bass'); os.frequency.setValueAtTime(mtof(m),t); f.type='lowpass'; f.Q.value=o.q||3;
   f.frequency.setValueAtTime(o.c0||300,t); f.frequency.exponentialRampToValueAtTime(o.c1||900,t+Math.min(.06,dur)); f.frequency.exponentialRampToValueAtTime(o.c0||300,t+dur);
   os.connect(f); f.connect(g); g.connect(o.bus||R.bassB); adsr(g,t,.005,o.vol||.2,dur,.04,.8); os.start(t); os.stop(t+dur+.1);
   if(o.sub){const s=c.createOscillator(),sg=c.createGain();s.type='sine';s.frequency.value=mtof(m-12);s.connect(sg);sg.connect(o.bus||R.bassB);adsr(sg,t,.01,(o.vol||.2)*.8,dur,.05,1);s.start(t);s.stop(t+dur+.1);} }
  function pluck(t,m,dur,o){ o=o||{}; const c=ctx(),os=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
-  os.type=o.type||'triangle'; os.frequency.value=mtof(m); f.type='lowpass'; f.frequency.setValueAtTime(o.cut||2400,t); f.frequency.exponentialRampToValueAtTime(Math.max(200,(o.cut||2400)*.25),t+dur);
+  os.type=mt(o.type||'triangle','pad'); os.frequency.value=mtof(m); f.type='lowpass'; f.frequency.setValueAtTime(o.cut||2400,t); f.frequency.exponentialRampToValueAtTime(Math.max(200,(o.cut||2400)*.25),t+dur);
   os.connect(f); f.connect(g); g.connect(o.bus||R.leadB);
   g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(o.vol||.06,t+.004); g.gain.exponentialRampToValueAtTime(.0001,t+dur); os.start(t); os.stop(t+dur+.05); }
  function rhodes(t,m,dur,vol){ const c=ctx(),f=mtof(m),o1=c.createOscillator(),o2=c.createOscillator(),md=c.createOscillator(),mg=c.createGain(),g=c.createGain(),g2=c.createGain();
@@ -168,10 +169,10 @@ const Mus=(()=>{
  function start(genre){
   if(!G[genre]) return false; const c=Aud.ensure(); if(!c) return false;
   if(R) stop(true);
-  const out=c.createGain(); out.gain.value=0; duckG=c.createGain(); duckG.gain.value=1; out.connect(duckG); duckG.connect(Aud.musBus);
-  const mkb=(rv,dl,g)=>{const b=c.createGain(); b.gain.value=g==null?1:g; b.connect(out); if(rv){const s=c.createGain();s.gain.value=rv;b.connect(s);s.connect(Aud.rev);} if(dl){const s=c.createGain();s.gain.value=dl;b.connect(s);s.connect(Aud.dlyIn);} return b;};
+  const out=c.createGain(); out.gain.value=0; duckG=c.createGain(); duckG.gain.value=1; out.connect(duckG); if(Aud.hook&&Aud.hook.mfx) Aud.hook.mfx(c,duckG,Aud.musBus); else duckG.connect(Aud.musBus);
+  const mkb=(rv,dl,g)=>{ if(Aud.hook&&Aud.hook.mrv){ rv=rv*Aud.hook.mrv(); dl=dl*Aud.hook.mdl(); } const b=c.createGain(); b.gain.value=g==null?1:g; b.connect(out); if(rv){const s=c.createGain();s.gain.value=rv;b.connect(s);s.connect(Aud.rev);} if(dl){const s=c.createGain();s.gain.value=dl;b.connect(s);s.connect(Aud.dlyIn);} return b;};
   const keys=KEYS[genre];
-  R={genre,out,step:0,bar:0,nextT:c.currentTime+.12,key:keys[(Math.random()*keys.length)|0],mode:MODE[genre],stoppers:[],
+  R={genre,out,step:0,bar:0,nextT:c.currentTime+.12,key:keys[(Math.random()*keys.length)|0]+(Aud.hook&&Aud.hook.mkey?Aud.hook.mkey():0),mode:MODE[genre],stoppers:[],
    padB:mkb(.5,.12),bassB:mkb(.05,0),drum:mkb(.06,0),snareB:mkb(.35,.1),hatB:mkb(.12,0),keysB:mkb(.4,.2),leadB:mkb(.4,.35),fxB:mkb(.5,.1)};
   R.pat=G[genre](); if(R.pat.init) R.pat.init();
   if(genre==='dub') R.step=3*16; /* сразу последний такт интро: райзер и дроп */

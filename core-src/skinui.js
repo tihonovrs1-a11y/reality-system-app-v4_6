@@ -40,6 +40,8 @@ const SKP=(function(){
    `<div class="lc-h">Настройка скина «${esc(s.n)}»</div>`+
    (on?groups.map((g,i)=>`<details class="lc-skd"${open.length?(open[i]?' open':''):(i<2?' open':'')}><summary>${g.g}</summary>${g.items.map(P=>ctl(P,s)).join('')}</details>`).join(''):'<p class="lc-note">Скины выключены.</p>')+
    `<div class="lc-row"><button class="lc-btn" data-sk="reset" type="button">↺ Сбросить этот скин</button><button class="lc-btn" data-sk="copy" type="button">📋 Копировать мои настройки</button><button class="lc-btn" data-sk="paste" type="button">⬇ Вставить настройки</button></div>`+
+   `<div class="lc-h">Звуки скина «${esc(s.n)}»</div><div class="lc-sk-st"><div>${esc(SKS.info(cur))}</div><div class="lc-note" style="margin-top:4px">У каждого скина свой синтезируемый набор: голоса сферы, дрон, окраска музыки и фирменный джингл при смене.</div>`+
+   `<div class="lc-row"><button class="lc-btn" data-sk="snd-sig" type="button">🔔 Джингл</button><button class="lc-btn main" data-sk="snd-demo" type="button">▶ Все голоса</button><button class="lc-btn" data-sk="snd-stop" type="button">■ Стоп</button><button class="lc-btn" data-sk="snd-toggle" type="button">${A.sndOn()?'🔊 Звуки скинов: вкл':'🔇 Звуки скинов: выкл'}</button></div></div>`+
    `<p class="lc-note" style="margin-top:8px">То же самое умеет терминал: напиши «скин помощь» в строке вопроса.</p>`;
   if(el.parentNode) el.parentNode.scrollTop=top;
   if(!bound){ bound=true; el.addEventListener('click',onClick); el.addEventListener('input',onInput); el.addEventListener('change',onInput); }
@@ -53,6 +55,10 @@ const SKP=(function(){
   else if(a==='pin'){ const r=A.pin(); render(); if(r) toast('📌 Закреплён: '+A.name(r)); }
   else if(a==='toggle'){ A.setOn(!A.on); render(); }
   else if(a==='reset'){ A.reset(cur); render(); toast('Настройки скина сброшены'); }
+  else if(a==='snd-sig'){ SKS.demo('sig',cur); }
+  else if(a==='snd-demo'){ SKS.demo('all',cur); toast('🔊 Играют голоса скина «'+A.name(cur)+'»'); }
+  else if(a==='snd-stop'){ SKS.demoStop(); }
+  else if(a==='snd-toggle'){ A.setSnd(!A.sndOn()); render(); toast(A.sndOn()?'🔊 Звуки скинов включены':'Звуки скинов выключены'); }
   else if(a==='copy') copy(A.exportJson());
   else if(a==='paste'){ const t=prompt('Вставь настройки скинов (JSON):'); if(t){ const r=A.importJson(t); toast(r.ok?'Применено параметров: '+r.n:'Не получилось: '+r.err,r.ok?'#10b981':'#ef4444'); } render(); }
  }
@@ -98,7 +104,7 @@ const SKP=(function(){
  const helpLines=()=>[
   '«скины» открывает вкладку. «скин матрица» примеряет скин без смены темы, «скин закрепи» оставляет его, «скин авто» возвращает скин темы.',
   'Настройка: «скин форма куб», «скин узор руны», «скин цвет2 красный», «скин матрица рельеф 0.4». Параметры: форма, рельеф, частота, шипы, нити, радужность, прозрачность, контур, свечение, окраска, узор, масштаб, скорость, сила, клетка, частицы, направление, цвет1–3, мотив1–2.',
-  '«скин инфо» показывает параметры. «скин сброс» сбрасывает этот скин, «скин сброс всё» все. «скин экспорт» и «скин импорт {…}» переносят настройки. «скин выкл» и «скин вкл» выключают и включают скины.'];
+  '«скин звук» проигрывает голоса скина, «скин звук джингл» его мелодию-визитку, «скин звук олимп» — чужой скин, «скин звуки выкл» отключает. «скин инфо» показывает параметры. «скин сброс» сбрасывает этот скин, «скин сброс всё» все. «скин экспорт» и «скин импорт {…}» переносят настройки. «скин выкл» и «скин вкл» выключают и включают скины.'];
  function openTab(){ try{ UI.open(); UI.setTab('skin'); }catch(e){} }
  function command(q,n){
   if(/^(покажи|какие|список|открой|настрой\w*)\s+скин/.test(n)){ openTab(); say('Вкладка «Скины» открыта: примерка, закрепление и настройка.'); return true; }
@@ -119,6 +125,15 @@ const SKP=(function(){
    if(/^(все|всё|all)$/.test(w)){ const k=A.resetAll(); refresh(); say(k?'Сброшены настройки скинов: '+k+'.':'Настроенных скинов нет.'); return true; }
    const id=w?find(w):A.current(); if(!id){ nf(w); return true; }
    say(A.reset(id)?'Скин «'+A.name(id)+'» вернулся к заводским настройкам.':'У скина «'+A.name(id)+'» нет личных настроек.'); refresh(); return true; }
+  if(/^(звук|звуки|sound|sounds|snd)$/.test(t0)){
+   const w=toks.slice(1).join(' ');
+   if(/^(выкл|off)$/.test(w)){ A.setSnd(false); refresh(); say('Звуки скинов выключены: сфера говорит обычными голосами.'); return true; }
+   if(/^(вкл|on)$/.test(w)){ A.setSnd(true); refresh(); say('Звуки скинов включены.'); return true; }
+   if(/^(стоп|stop)$/.test(w)){ SKS.demoStop(); say('Остановил.'); return true; }
+   const jin=/^(джингл|jingle|сигнатура)/.test(w), nm=w.replace(/^(джингл|jingle|сигнатура)\s*/,''), id=nm?find(nm):A.current();
+   if(nm&&!id){ nf(nm); return true; }
+   if(!A.sndOn()){ A.setSnd(true); refresh(); }
+   SKS.demo(jin?'sig':'all',id); say('Звук скина «'+A.name(id)+'»: '+SKS.info(id)+'. «скин звуки выкл» отключит звуки скинов.'); return true; }
   if(/^(экспорт|export)$/.test(t0)){ copy(A.exportJson()); say('Настройки скинов скопированы в буфер обмена.'); return true; }
   if(/^(импорт|import)$/.test(t0)){
    const raw=String(q).trim().replace(/^\/?\S+\s+\S+\s*/,''); const r=A.importJson(raw);
