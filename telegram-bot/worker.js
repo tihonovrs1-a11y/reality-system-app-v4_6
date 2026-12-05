@@ -296,7 +296,7 @@ export async function handle(request, env, now) {
     return J({ ok: !!(r && r.ok), webhook: hook, telegram: r });
   }
   if (path === '/sync' && request.method === 'POST') {
-    const evs = (Array.isArray(body.events) ? body.events : []).filter(e => e && e.id && e.at && e.text).slice(0, 200);
+    const evs = (Array.isArray(body.events) ? body.events : []).filter(e => e && e.id && e.at && e.text).slice(0, 500);
     await put(env, 'ev', evs);
     await put(env, 'snap', Object.assign({}, body.status || {}, { ts: now }));
     if (Array.isArray(body.people)) await put(env, 'ppl', body.people.filter(x => x && x.n).slice(0, 150).map(x => ({ n: String(x.n).slice(0, 80), l: String(x.l || ''), c: +x.c || 0, b: String(x.b || ''), s: String(x.s || '') })));

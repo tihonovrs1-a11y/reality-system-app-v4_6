@@ -2214,6 +2214,14 @@ html.rl-pcforce body{min-width:1280px}
         <input type="number" id="editMissionXp" class="input" style="width:100%;" value="15" min="5" max="150">
       </div>
     </div>
+    <div style="margin-bottom:14px;">
+      <label style="font-size: 11px; color: var(--text-muted); display:block; margin-bottom:4px;">Тип миссии</label>
+      <select id="editMissionLife" class="attr-select" style="width:100%;" onchange="this.dataset.touched='1'">
+        <option value="once">☝️ Разовая — после выполнения исчезнет при «Завершить день»</option>
+        <option value="repeat">🔁 Регулярная — каждый день снова в списке</option>
+      </select>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">Разовая живёт до первого выполнения. Ежедневные категории по умолчанию регулярные.</div>
+    </div>
     <div style="display: flex; gap: 8px;">
       <button class="btn" style="flex:1; justify-content:center;" onclick="closeEditModal()">Отмена</button>
       <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="saveEditedMission()">Сохранить</button>
@@ -3627,6 +3635,24 @@ html.rl-pcforce body{min-width:1280px}
     toggleQuest(id, partial);
   }
 
+  /* тип миссии: «разовая» = срок жизни 1 день (исчезает после выполнения и закрытия дня), «регулярная» = 'repeat' */
+  const rsDailyCat = g => /ежедневн|дня/i.test(g || '');
+  const rsNewLife = g => rsDailyCat(g) ? 'repeat' : 1;
+  function fillLifeSelect(life, touched) {
+    const sel = document.getElementById('editMissionLife'); if (!sel) return;
+    sel.querySelectorAll('option[value="keep"]').forEach(o => o.remove());
+    if (typeof life === 'number' && life > 1) { const o = document.createElement('option'); o.value = 'keep'; o.textContent = '⏳ Живёт ' + life + ' дн. (как задано)'; sel.appendChild(o); sel.value = 'keep'; }
+    else sel.value = life === 1 ? 'once' : 'repeat';
+    sel.dataset.touched = touched ? '1' : '';
+  }
+  function readLife(prev) {
+    const v = (document.getElementById('editMissionLife') || {}).value;
+    return v === 'once' ? 1 : v === 'repeat' ? 'repeat' : prev;
+  }
+  document.getElementById('editMissionCat').addEventListener('change', () => {
+    const sel = document.getElementById('editMissionLife');
+    if (editingTarget && editingTarget.type === 'new' && sel && !sel.dataset.touched) sel.value = rsDailyCat(readCatValue()) ? 'repeat' : 'once';
+  });
   function populateSkillSelect(attr, selectedSkill = null) {
     const sel = document.getElementById('editMissionSkill');
     const list = SKILL_CATALOG[attr] || SKILL_CATALOG.PRO;
@@ -3647,6 +3673,7 @@ html.rl-pcforce body{min-width:1280px}
     document.getElementById('editMissionAttr').value = item.attr || 'PRO';
     populateSkillSelect(item.attr || 'PRO', item.skill);
     document.getElementById('editMissionXp').value = item.xp || 15;
+    fillLifeSelect(item.life != null ? item.life : (state.lifeDefault == null ? 'repeat' : state.lifeDefault), true);
     document.getElementById('editModalBackdrop').classList.add('open');
   }
 
@@ -3660,6 +3687,7 @@ html.rl-pcforce body{min-width:1280px}
     document.getElementById('editMissionAttr').value = 'AUTO';
     populateSkillSelect('AUTO');
     document.getElementById('editMissionXp').value = 20;
+    fillLifeSelect(rsNewLife(readCatValue()), false);
     document.getElementById('editModalBackdrop').classList.add('open');
   }
 
@@ -3684,7 +3712,7 @@ html.rl-pcforce body{min-width:1280px}
     let autoFlag = false;
     if (attr === 'AUTO') { const c = zenClassify(name + ' ' + parsedTitles.join(' '), cat, parsedTitles.length, 'mission'); attr = c.attr; skill = c.skill; if (xpIsDefault) xp = c.xp; autoFlag = true; }
     if (editingTarget.type === 'new') {
-      state.quests.push({ id: 'q_' + Date.now(), group: cat, name, hook, xp, attr, skill, auto: autoFlag, subtasks: makeSubtasks(parsedTitles) });
+      state.quests.push({ id: 'q_' + Date.now(), group: cat, name, hook, xp, attr, skill, auto: autoFlag, life: readLife(rsNewLife(cat)), subtasks: makeSubtasks(parsedTitles) });
       if (state.focusMode) { state.focusMode = false; showToast('Миссия добавлена. Режим «Фокус» выключен, чтобы показать весь журнал.'); }
       else showToast('Миссия добавлена');
     } else {
@@ -3692,6 +3720,7 @@ html.rl-pcforce body{min-width:1280px}
       if (q) {
         revertQuestEarned(q);
         q.group = cat; q.name = name; q.hook = hook; q.attr = attr; q.skill = skill; q.xp = xp;
+        { const lf = readLife(q.life); if (lf != null) q.life = lf; }
         const oldSubs = q.subtasks || [];
         q.subtasks = parsedTitles.map((title, idx) => {
           const ex = oldSubs.find(o => o.title === title) || oldSubs[idx];
@@ -3798,7 +3827,7 @@ html.rl-pcforce body{min-width:1280px}
 
     logChronicle(`Завершён день (${todayXp} XP, Ранг ${getRankInfo(todayXp).letter})`);
     const rsGone = window.rsLifeSweep ? window.rsLifeSweep() : 0;
-    if (rsGone) msg += `\n\n🧹 Выполненное с истёкшим сроком жизни исчезло: ${rsGone}.`;
+    if (rsGone) { const gn = (window.rsLifeGoneNames || []).slice(0, 8); msg += `\n\n🧹 Выполненное с истёкшим сроком жизни исчезло: ${rsGone}.` + (gn.length ? '\n' + gn.map(x => '• ' + x).join('\n') : ''); if (gn.length) logChronicle('Разовые миссии выполнены и убраны: ' + gn.join('; ')); }
     state.completedToday = [];
     state.partialCompletions = {};
     state.hookDoneToday = {};
@@ -4588,7 +4617,7 @@ html.rl-pcforce body{min-width:1280px}
   }
   function zenNewQuest(group, name, like) {
     const c = zenClassify(name || '', group, 0, 'mission');
-    return { id: 'q_' + Date.now() + Math.random().toString(36).slice(2, 6), group, name: name || '', hook: 'Сделать первый шаг за 3 минуты', xp: c.xp, attr: c.attr, skill: c.skill, auto: true, subtasks: [] };
+    return { id: 'q_' + Date.now() + Math.random().toString(36).slice(2, 6), group, name: name || '', hook: 'Сделать первый шаг за 3 минуты', xp: c.xp, attr: c.attr, skill: c.skill, auto: true, life: like && like.life != null ? like.life : rsNewLife(group), subtasks: [] };
   }
   function zenNewQt(title, idPart) {
     const c = zenClassify(title || '', '', 0, 'quick');
@@ -5797,6 +5826,7 @@ html.rl-pcforce body{min-width:1280px}
     const unitXp = subs.length > 0 ? Math.max(3, Math.round((q.xp * state.multiplier * 0.85) / subs.length)) : 0;
 
     const partialBadge = isDone && partial < 1 ? `<span class="partial-badge">${Math.round(partial * 100)}%</span>` : '';
+    const lifeBadge = q.life === 1 ? `<span class="q-subcount-pill" title="Разовая: исчезнет после выполнения и «Завершить день»">☝️ разовая</span>` : '';
     const subCountBadge = subs.length > 0 ? `<span class="q-subcount-pill">🧩 ${doneSubsCount}/${subs.length} шагов</span>` : '';
     const staleBadge = !isDone && stale >= 2 ? `<span class="q-stale-pill" onclick="openEditHookModal('${q.id}', event)">⚠️ ${stale} дн.</span>` : '';
 
@@ -5823,7 +5853,7 @@ html.rl-pcforce body{min-width:1280px}
               <div class="q-name">${esc(q.name)}${partialBadge}</div>
               <div class="q-meta">
                 <span class="q-skill-pill">${attr} • ${esc(skill)}</span>
-                ${subCountBadge}${staleBadge}
+                ${lifeBadge}${subCountBadge}${staleBadge}
               </div>
             </div>
           </div>
@@ -6566,7 +6596,7 @@ const mins=h=>+h.slice(0,2)*60+ +h.slice(3,5);
 function notify(id,t,b,force){if(!force&&state.remLast[id]===iso())return;state.remLast[id]=iso();persist();showToast('🔔 '+t+(b?' — '+b:''),'#f59e0b');playSound('ach');
  try{rsNotify(t,b,id)}catch(e){}}
 function check(){const n=new Date(),now=n.getHours()*60+n.getMinutes(),xp=getTodayXp(),s=getActiveSeason(),d=s&&s.days.find(x=>x.isoStr===iso()),rest=d&&d.status==='rest';
- state.reminders.forEach(r=>{if(r.on&&r.time&&(!r.date||r.date===iso())){const df=now-mins(r.time);if(df>=0&&df<=10)notify(r.id,'Reality System',r.text)}});
+ state.reminders.forEach(r=>{if(r.on&&r.time&&!r.rep&&(!r.date||r.date===iso())){const df=now-mins(r.time);if(df>=0&&df<=10)notify(r.id,'Reality System',r.text)}});
  if(state.remSmart&&!rest){const a=now-1080,b=now-1200;
   if(a>=0&&a<=10&&xp<30)notify('s18','День ещё можно спасти','Сегодня '+xp+' XP — хватит одной зацепки на 3 минуты');
   if(b>=0&&b<=10&&state.streak>=3&&xp<30)notify('s20','Серия '+state.streak+' дн. под угрозой','Закрой хотя бы одну миссию до конца дня')}}
@@ -6890,7 +6920,7 @@ const today=()=>{const s=getActiveSeason();return s&&s.days.find(d=>d.isoStr===l
 const ACT={
  create_quest(a){if(!a.name)throw Error('нет названия');const attr=ATTRS.includes(a.attr)?a.attr:'PRO',list=SKILL_CATALOG[attr]||[],skill=list.includes(a.skill)?a.skill:list[0];
   const subs=(Array.isArray(a.subtasks)?a.subtasks:[]).map(x=>String(x).trim()).filter(Boolean).slice(0,10);
-  state.quests.push({id:'q_'+Date.now()+Math.random().toString(36).slice(2,5),group:'Активные миссии кампании',name:String(a.name).slice(0,120),hook:String(a.hook||'Сделать первый шаг за 3 минуты').slice(0,160),xp:Math.min(40,Math.max(5,parseInt(a.xp,10)||15)),attr,skill,subtasks:makeSubtasks(subs),goalId:(findGoal(a.goal_id,a.goal_title)||{}).id});
+  state.quests.push({id:'q_'+Date.now()+Math.random().toString(36).slice(2,5),group:'Активные миссии кампании',life:1,name:String(a.name).slice(0,120),hook:String(a.hook||'Сделать первый шаг за 3 минуты').slice(0,160),xp:Math.min(40,Math.max(5,parseInt(a.xp,10)||15)),attr,skill,subtasks:makeSubtasks(subs),goalId:(findGoal(a.goal_id,a.goal_title)||{}).id});
   state.focusMode=false;logChronicle('ИИ создал миссию «'+a.name+'»');saveState();return `Миссия «${a.name}» создана (${subs.length} подзадач)`},
  add_subtasks(a){const q=findQ(a.quest_id,a.quest_name);if(!q)throw Error('миссия не найдена');const t=(a.subtasks||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,10);
   q.subtasks=(q.subtasks||[]).concat(makeSubtasks(t));normalizeCompletion(q);syncQuestXp(q);saveState();return `В «${q.name}» добавлено подзадач: ${t.length}`},
@@ -7216,11 +7246,14 @@ window.aiRoute=route;
 @container ws (max-width:300px){.ws-chips{grid-template-columns:1fr 1fr}.ws-tools .btn-mini{padding:0 7px}}
 @media (max-width:520px){.card.ws-card{padding:16px 14px}}
 /* ===== HUD: сворачиваемая панель ===== */
-.hud-more{display:none}
-.hud-right.more-open .hud-more{display:contents}
+.hud-more{display:none;position:fixed;z-index:1350;width:min(360px,calc(100vw - 16px));max-height:calc(100vh - 24px);overflow:auto;flex-wrap:wrap;gap:8px;padding:12px;background:#0f131f;border:1px solid var(--accent-cyan);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+.hud-right.more-open .hud-more{display:flex;animation:popIn .15s}
+.hud-more>.btn{flex:1 1 auto;justify-content:center;white-space:nowrap}
+.hud-more .hm-t{flex:0 0 100%;font-size:11px;color:#94a3b8;letter-spacing:.04em;text-transform:uppercase}
 .hud-toggle .chev{display:inline-block;transition:transform .25s}
 .hud-right.more-open .hud-toggle .chev{transform:rotate(180deg)}
 .hud-toggle{opacity:.9}
+.hud-toggle.has-dot{position:relative}.hud-toggle.has-dot:after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#f59e0b}
 
 .rmodal{position:fixed;inset:0;z-index:1280;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px}.rmodal.open{display:flex}
 .rbox{background:var(--bg-card);border:1px solid var(--accent-cyan);border-radius:16px;width:min(560px,100%);max-height:92vh;overflow:auto;padding:16px;animation:popIn .2s}
@@ -7323,7 +7356,10 @@ const KINDS={start:'Вход в подход',return:'Возврат после 
 function sid(){return 's_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=[3,5,10,15].includes(w.brk)?w.brk:5;w.perf=w.perf||'auto';w.target=w.target||4;w.mode=w.mode||'full';if(w.ritualOn===undefined)w.ritualOn=true;if(w.autoBreak===undefined)w.autoBreak=true;
  ['log','moves','returns','rits','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';const h=w.rh=w.rh||{};h.start=h.start||'09:00';h.end=h.end||'19:00';if(!Array.isArray(h.off))h.off=[];if(!Array.isArray(h.slots))h.slots=[];if(Array.isArray(h.pins)){h.pins.forEach(t=>{if(t>=0&&t<1440)h.slots.push({id:sid(),t:t,lock:1})});delete h.pins}
- if(h.slotsDay!==iso()){if(h.slotsDay)h.slots=[];h.slotsDay=iso()}if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
+ if(h.slotsDay!==iso()){if(h.slotsDay)h.slots=[];h.slotsDay=iso();
+  /* смена дня: возвращаем значения до вчерашнего плана (если их не правили вручную) и применяем план на сегодня, составленный накануне */
+  if(w.ov&&w.ov.day!==iso()){const o=w.ov;if(w.target===o.val.target)w.target=o.prev.target;if(h.start===o.val.start)h.start=o.prev.start;if(h.end===o.val.end)h.end=o.prev.end;delete w.ov}
+  const t=w.tm;if(t){if(t.for===iso()){w.ov={day:iso(),prev:{target:w.target,start:h.start,end:h.end},val:{target:t.target,start:t.start,end:t.end}};w.target=t.target;h.start=t.start;h.end=t.end;h.slots=(t.slots||[]).map(x=>({id:x.id||sid(),t:x.t,lock:1}));h.slotsDay=iso();w.tmApplied=iso()}if(t.for<=iso())delete w.tm}}if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const todayLog=()=>W().log[iso()]||[];
 let post=false,lastMove='';
@@ -7392,7 +7428,7 @@ const BL=()=>{const w=W(),b=BP();return b.mode==='chain'?Math.max(1,chainSum()):
 /* ---------- карточка ---------- */
 const card=document.createElement('div');card.id='wsCard';
 card.className='card ws-card';
-card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><span class="ws-tools"><button class="btn-mini" id="wsHelp" title="Как это работает">❓<span class="lb"> Справка</span></button><button class="btn-mini" id="wsHist" title="История подходов за всё время">🗂<span class="lb"> История</span></button><button class="btn-mini" id="wsAnchor" title="Внешний якорь: дедлайн, когда вас ждут">⚓<span class="lb"> Якорь</span></button><button class="btn-mini" id="wsRit" title="Редактор ритуалов">📋<span class="lb"> Ритуалы</span></button><button class="btn-mini" id="wsBrkEd" title="Активности перерыва, порядок и разминка">🏃<span class="lb"> Перерывы</span></button><button class="btn-mini" id="wsTg" title="Уведомления на телефон и Telegram-бот">📲<span class="lb"> Телефон</span></button></span></div>
+card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><span class="ws-tools"><button class="btn-mini" id="wsHelp" title="Как это работает">❓<span class="lb"> Справка</span></button><button class="btn-mini" id="wsHist" title="История подходов за всё время">🗂<span class="lb"> История</span></button><button class="btn-mini" id="wsTm" title="Спланировать завтрашний день: подходы, старт, закреплённое время">📅<span class="lb"> Завтра</span></button><button class="btn-mini" id="wsAnchor" title="Внешний якорь: дедлайн, когда вас ждут">⚓<span class="lb"> Якорь</span></button><button class="btn-mini" id="wsRit" title="Редактор ритуалов">📋<span class="lb"> Ритуалы</span></button><button class="btn-mini" id="wsBrkEd" title="Активности перерыва, порядок и разминка">🏃<span class="lb"> Перерывы</span></button><button class="btn-mini" id="wsTg" title="Уведомления на телефон и Telegram-бот">📲<span class="lb"> Телефон</span></button></span></div>
 <div id="wsHelpBox" style="display:none;border:1px solid rgba(6,182,212,.35);border-radius:12px;background:rgba(6,182,212,.07);font-size:13px;line-height:1.55;color:#cbd5e1">
 <b>🧱 Подходы дня — как это работает</b><br>Система коротких рабочих отрезков, где нельзя «провалиться»: остановиться или сорваться можно без штрафа.
 <div style="margin-top:8px"><b>▶ Подход</b><br>1. «Начать подход» — если включён 🚪 Ритуал входа, сначала короткий чек-лист (вода, телефон подальше, вкладки, 3 вдоха), затем выбор миссии и «смехотворно маленького шага».<br>2. Идёт таймер: 10 / 15 / 25 мин (настраивается ниже).<br>3. По окончании: запись в ленту, XP (4–15, до 10 подходов в день), +2 очка ресурса, запись в хронику. При включённом ☕ Авто-перерыве сразу стартует перерыв.<br>4. Цель дня — точки ●●○○. Кнопки − / ＋ меняют цель (1–12). Выполнили цель: +10 XP, дальше только по желанию.</div>
@@ -7631,16 +7667,17 @@ function tgBuild(){const w=W(),c=TG(),E=c.ev,now=Date.now(),r=state.workRun,done
   else if(r.phase==='break'){
    if(E.brkEnd)add('run','be'+r.end,r.end,txtBrkEnd(done+1,r.warm));
    if(E.steps&&r.ends&&r.steps)r.steps.forEach((s,i)=>{if(i>(r.ci||0)){const d=actDef(s.id);add('run','st'+r.t0+'-'+i,r.ends[i-1],'🏃 Шаг '+(i+1)+'/'+r.steps.length+': '+(d?d.ic+' '+d.n:'')+' · '+s.m+' мин')}})}}
- if(E.plan){const lead=(E.lead|0)*60000,days=c.mode==='cloud'?[0,1]:[0],pl=plan();
-  days.forEach(dd=>{const b=base+dd*86400000,ik=localIso(new Date(b));pl.forEach((m,i)=>{if(dd===0&&i<done)return;const t=b+m*60000,at=t-lead;if(at<now-60000)return;
+ if(E.plan){const lead=(E.lead|0)*60000,days=c.mode==='cloud'?[0,1]:[0],pl0=plan();
+  days.forEach(dd=>{const b=base+dd*86400000,ik=localIso(new Date(b)),tp=dd?tmPlan():null,pl=tp?tp.map(x=>x.t):pl0,N=tp?W().tm.target:w.target;pl.forEach((m,i)=>{if(dd===0&&i<done)return;const t=b+m*60000,at=t-lead;if(at<now-60000)return;
    if(dd===0&&r&&t<=r.end+bl)return;if(ev.some(x=>x.id[0]==='b'&&x.id[1]==='e'&&Math.abs(x.at-t)<180000))return;
    add('plan','pl'+ik+'-'+i+'-'+(E.lead|0),at,lead?'🔔 Через '+(E.lead|0)+' мин подход '+(i+1)+'/'+N+' по плану (в '+fm(t)+')':'🔔 Время подхода '+(i+1)+'/'+N+' по плану · '+rampLen(dd?i:i)+' мин. Начни с малого.')})})}
  if(E.plan)offList().forEach(o=>{const st=base+o.s*60000,en=base+o.e*60000,ik=iso(),dpl=dayPlan(),nx=dpl.findIndex((x,i)=>i>=done&&x.t>=o.e);
   if(st>now-60000)add('plan','bs'+ik+o.id+o.s,st,(o.ic||'⏸')+' '+o.n+' '+fm(st)+'–'+fm(en)+'. Отдыхай, подходы в это время не планируются.');
   if(en>now-60000)add('plan','be'+ik+o.id+o.e,en,'▶ '+o.n+' закончился.'+(nx>=0?' Мягкий вход: подход '+(nx+1)+'/'+N+' в '+fm(base+dpl[nx].t*60000)+'.':''))});
- if(E.rem)(state.reminders||[]).forEach(q=>{if(q.on&&q.time&&(!q.date||q.date===iso())&&!String(q.id||'').startsWith('wp_')){const t=base+toM(q.time)*60000;if(t>now-60000)add('rem','rm'+iso()+q.id,t,'🔔 '+q.text)}});
+ if(E.rem&&window.rsRemTg)try{rsRemTg(now,base,c.mode==='cloud').forEach(x=>ev.push(x))}catch(er){}
+ if(E.rem)(state.reminders||[]).forEach(q=>{if(q.on&&q.time&&!q.rep&&(!q.date||q.date===iso())&&!String(q.id||'').startsWith('wp_')){const t=base+toM(q.time)*60000;if(t>now-60000)add('rem','rm'+iso()+q.id,t,'🔔 '+q.text)}});
  return ev}
-function tgReg(){const now=Date.now(),fresh=tgBuild().concat(window.CompassPeopleTg?(()=>{try{return CompassPeopleTg.events(state,now)}catch(e){return[]}})():[]).concat(window.rsPathTg?(()=>{try{return rsPathTg(now)}catch(e){return[]}})():[]),ids=new Set(fresh.map(e=>e.id)),keep=tgEvents.filter(e=>!ids.has(e.id)&&e.at<=now+3000&&e.at>now-10*60000);tgEvents=fresh.concat(keep).sort((a,b)=>a.at-b.at).slice(0,200);return tgEvents}
+function tgReg(){const now=Date.now(),fresh=tgBuild().concat(window.CompassPeopleTg?(()=>{try{return CompassPeopleTg.events(state,now)}catch(e){return[]}})():[]).concat(window.rsPathTg?(()=>{try{return rsPathTg(now)}catch(e){return[]}})():[]),ids=new Set(fresh.map(e=>e.id)),keep=tgEvents.filter(e=>!ids.has(e.id)&&e.at<=now+3000&&e.at>now-10*60000);tgEvents=fresh.concat(keep).sort((a,b)=>a.at-b.at).slice(0,500);return tgEvents}
 function tgStatusObj(){const w=W(),r=state.workRun,done=todayLog().length,d0=new Date();d0.setHours(0,0,0,0);const base=d0.getTime(),pl=plan().map(m=>base+m*60000),
  S={tz:new Date().getTimezoneOffset(),ts:Date.now(),phase:r?r.phase:'idle',done,N:w.target,len:curLen(),brk:BL(),autoBreak:!!w.autoBreak,mins:todayLog().reduce((a,x)=>a+x.min,0),plan:pl.filter((t,i)=>i>=done),planAll:pl,nextBreak:brkNote()};
  if(r){S.end=r.end;S.paused=!!r.paused;if(r.paused)S.left=r.paused;if(r.steps&&r.steps.length){const ci=r.ci||0,d=actDef(r.steps[ci].id);S.stepI=ci;S.stepN=r.steps.length;S.stepName=d?d.ic+' '+d.n:'';if(r.ends)S.stepEnd=r.ends[ci]}}return S}
@@ -7738,6 +7775,46 @@ $('tgBox').oninput=e=>{const t=e.target,c=TG(),m={tgTok:'token',tgChat:'chat',tg
 function tgOpen(){tgRender();tgM.classList.add('open')}
 $('wsTg').onclick=tgOpen;
 window.rsTg={missions:tgMisObj,open:tgOpen,status:()=>tgCmd('/status'),cmd:tgCmd,events:()=>tgReg(),sync:()=>tgSync(true),send:tgSendText};
+/* ---------- план на завтра ---------- */
+const tmIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return localIso(d)};
+const tmWd=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})};
+function tmGet(){const w=W(),t=w.tm;return t&&t.for===tmIso()?t:null}
+function tmPlan(){const t=tmGet();return t?dayPlanFor({N:t.target,start:t.start,end:t.end,slots:t.slots||[],morning:W().rh.morning}):null}
+function tmEnsure(){const w=W(),h=w.rh;let t=tmGet();if(!t){t=w.tm={for:tmIso(),target:w.target,start:h.start,end:h.end,slots:[]};persist()}return t}
+function tmHint(){const t=tmGet();return t?`<div class="rh-st ok tm-hint">📅 Завтра: <b>${t.target}</b> подх. · ${esc(t.start)}–${esc(t.end)}${(t.slots||[]).length?' · 🔒 '+t.slots.length:''} <button class="rb" data-tm="open">изменить</button></div>`:`<div class="rh-st tm-hint">📅 <button class="rb" data-tm="open">Спланировать завтра</button></div>`}
+const tmM=document.createElement('div');tmM.className='rmodal';tmM.id='wsTmM';tmM.innerHTML='<div class="rbox" id="wsTmBox"></div>';document.body.appendChild(tmM);
+const tmCss=document.createElement('style');tmCss.textContent='#wsTmBox .tm-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;font-size:13px}#wsTmBox .tm-n{display:flex;gap:8px;align-items:center}#wsTmBox .tm-n b{font-size:22px;min-width:28px;text-align:center}#wsTmBox .tm-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#wsTmBox .tm-chip{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);border-radius:99px;padding:3px 4px 3px 10px;font-size:12px}#wsTmBox .tm-chip button{background:none;border:0;color:#94a3b8;cursor:pointer;padding:0 6px}#wsTmBox .tm-bar{position:relative;height:34px;border-radius:10px;background:rgba(6,182,212,.1);border:1px solid var(--border-glow);margin:8px 0 4px;overflow:hidden}#wsTmBox .tm-bar i{position:absolute;top:5px;bottom:5px;border-radius:6px;background:var(--accent-cyan)}#wsTmBox .tm-bar i.pin{background:var(--accent-gold)}#wsTmBox .tm-bar u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(139,92,246,.35) 0 4px,rgba(139,92,246,.15) 4px 8px);text-decoration:none}#wsTmBox .tm-ax{display:flex;justify-content:space-between;font-size:10px;color:#94a3b8}#wsTmBox .tm-list{font-size:12px;color:#cbd5e1;line-height:1.7}.tm-hint .rb{margin-left:6px;background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer;font-size:11px}';document.head.appendChild(tmCss);
+function tmRender(){const t=tmEnsure(),w=W(),pl=tmPlan()||[],S=toM(t.start),E=Math.max(S+60,toM(t.end)),L=Math.max(5,(w.len|0)||15),box=$('wsTmBox'),sc=box.scrollTop,span=E-S;
+ const pc=m=>Math.max(0,Math.min(100,(m-S)/span*100)).toFixed(2)+'%',wd=m=>(Math.max(0,Math.min(E,m+L)-Math.max(S,m))/span*100).toFixed(2)+'%';
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📅 План на завтра</b><button class="rb" data-a="close">✕</button></div>
+ <div class="ba-note">${esc(tmWd())}. Утром этот план автоматически станет планом дня, а уведомления в Telegram придут по нему. Перерывы дня (обед, сон) берутся из общих настроек.</div>
+ <div class="tm-row"><span>Подходов</span><span class="tm-n"><button class="rb" data-a="dec">−</button><b>${t.target}</b><button class="rb" data-a="inc">＋</button></span></div>
+ <div class="tm-row"><span>Начало дня</span><input type="time" id="tmS" value="${esc(t.start)}"></div>
+ <div class="tm-row"><span>Конец окна</span><input type="time" id="tmE" value="${esc(t.end)}"></div>
+ <div class="ba-sub">Закрепить подход на время</div>
+ <div class="tm-chips">${(t.slots||[]).map((x,i)=>`<span class="tm-chip">🔒 ${hhmm(x.t)}<button data-a="unpin" data-i="${i}" aria-label="Убрать">✕</button></span>`).join('')||'<small style="color:#94a3b8">Нет закреплённых: подходы расставятся сами.</small>'}</div>
+ <div class="rrow"><input type="time" id="tmP" value="10:00"><button data-a="pin">＋ Закрепить</button></div>
+ <div class="ba-sub">Как получится</div>
+ <div class="tm-bar">${offList().map(o=>`<u style="left:${pc(o.s)};width:${(Math.max(0,Math.min(E,o.e)-Math.max(S,o.s))/span*100).toFixed(2)}%"></u>`).join('')}${pl.map(x=>`<i class="${x.pin?'pin':''}" style="left:${pc(x.t)};width:${wd(x.t)}" title="${hhmm(x.t)}"></i>`).join('')}</div>
+ <div class="tm-ax"><span>${hhmm(S)}</span><span>${hhmm(E)}</span></div>
+ <div class="tm-list">${pl.map((x,i)=>`${i+1}. ${hhmm(x.t)}${x.pin?' 🔒':''}${x.over?' (за окном)':''}`).join(' · ')||'—'}</div>
+ <div class="rrow" style="margin-top:14px"><button data-a="same" style="flex:1">↺ Как сегодня</button><button data-a="clear">🗑 Сбросить план</button><button class="btn btn-primary" data-a="close" style="flex:1">Готово</button></div>`;box.scrollTop=sc}
+function tmSave(){persist();tmRender();rhr(true);try{tgKick()}catch(e){}}
+function tmOpen(){tmEnsure();tmRender();tmM.classList.add('open')}
+tmM.addEventListener('click',e=>{if(e.target===tmM){tmM.classList.remove('open');return}const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,t=tmGet();if(!t)return;
+ if(a==='close'){tmM.classList.remove('open');rhr(true);return}
+ if(a==='inc')t.target=Math.min(28,t.target+1);else if(a==='dec')t.target=Math.max(1,t.target-1);
+ else if(a==='pin'){const m=toM($('tmP').value);if(!/^\d/.test($('tmP').value))return;if((t.slots||[]).length>=t.target)return showToast('Закреплённых не может быть больше подходов: увеличь число подходов','var(--accent-gold)');t.slots=(t.slots||[]).concat([{id:sid(),t:m,lock:1}]).sort((x,y)=>x.t-y.t)}
+ else if(a==='unpin')t.slots.splice(+b.dataset.i,1);
+ else if(a==='same'){const h=W().rh;t.target=W().target;t.start=h.start;t.end=h.end;t.slots=[]}
+ else if(a==='clear'){delete W().tm;tmM.classList.remove('open');persist();rhr(true);try{tgKick()}catch(e){}return}
+ else return;tmSave()});
+tmM.addEventListener('change',e=>{const t=tmGet(),i=e.target.id;if(!t)return;if(i==='tmS'&&e.target.value){t.start=e.target.value;if(toM(t.end)<toM(t.start)+60)t.end=hhmm(Math.min(1439,toM(t.start)+60));tmSave()}else if(i==='tmE'&&e.target.value){t.end=e.target.value;tmSave()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tmM.classList.contains('open')){tmM.classList.remove('open');rhr(true)}});
+$('wsTm').onclick=tmOpen;
+$('wsRh').addEventListener('click',e=>{if(e.target.closest('[data-tm="open"]'))tmOpen()});
+try{CMDS.push(['📅 План подходов на завтра','',()=>tmOpen()])}catch(e){}
+window.rsTomorrow={open:tmOpen,get:tmGet,plan:tmPlan};
 /* ---------- события карточки ---------- */
 $('wsStart').onclick=()=>startSet({});$('wsRet').onclick=startReturn;$('wsBrk').onclick=startBreak;
 $('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){const ne=Date.now()+r.paused,sh=ne-r.end;r.end=ne;if(r.ends)r.ends=r.ends.map(x=>x+sh);r.paused=null}else r.paused=Math.max(0,r.end-Date.now());persist();paint()};
@@ -7758,7 +7835,9 @@ const ENERGY=m=>m<390?.3:m<750?1:m<900?.55:m<1110?.85:m<1230?.5:.3;
 const r5=m=>Math.round(m/5)*5;
 const offList=()=>{const h=W().rh;return (Array.isArray(h.off)?h.off:[]).filter(o=>o&&o.e>o.s).sort((a,b)=>a.s-b.s)};
 const offIn=(a,b)=>offList().reduce((s,o)=>s+Math.max(0,Math.min(b,o.e)-Math.max(a,o.s)),0);
-function dayPlan(){const w=W(),h=w.rh,N=w.target,S=toM(h.start),E=Math.max(S+60,toM(h.end)),brk=Math.max(5,BL()),L=Math.max(5,(w.len|0)||15),offs=offList(),lockSl=h.slots.filter(x=>x.lock&&x.t>=0&&x.t<1440).sort((a,b)=>a.t-b.t).slice(0,N),pins=lockSl.map(x=>x.t);
+function dayPlan(){const w=W(),h=w.rh;return dayPlanFor({N:w.target,start:h.start,end:h.end,slots:h.slots,morning:h.morning})}
+/* план на произвольный день: o={N подходов, start, end, slots закреплённые, morning}; перерывы дня и длина подхода общие */
+function dayPlanFor(o){const w=W(),h=w.rh,N=o.N,S=toM(o.start),E=Math.max(S+60,toM(o.end)),brk=Math.max(5,BL()),L=Math.max(5,(w.len|0)||15),offs=offList(),lockSl=o.slots.filter(x=>x.lock&&x.t>=0&&x.t<1440).sort((a,b)=>a.t-b.t).slice(0,N),pins=lockSl.map(x=>x.t);
  /* занятое: перерывы дня (после длинного — буфер на «мягкий вход») и закреплённые подходы */
  const busy=offs.map(o=>({s:o.s,e:o.e+(o.e-o.s>=45?10:0),soft:o.e-o.s>=45}));pins.forEach(t=>busy.push({s:t-brk,e:t+L+brk}));busy.sort((x,y)=>x.s-y.s);
  let wins=[{a:S,b:E,soft:false}];
@@ -7766,14 +7845,14 @@ function dayPlan(){const w=W(),h=w.rh,N=w.target,S=toM(h.start),E=Math.max(S+60,
  const sp=[];wins.forEach(q=>{if(q.a<720&&q.b>720+brk&&720-q.a>=L&&q.b-720-brk>=L)sp.push({a:q.a,b:720,soft:q.soft},{a:720+brk,b:q.b,soft:false});else sp.push(q)});
  wins=sp.filter(q=>q.b-q.a>=L);
  wins.forEach(q=>{q.k=0;q.cap=Math.floor((q.b-q.a+brk)/(L+brk));let wt=0;for(let m=q.a;m<q.b;m+=15)wt+=ENERGY(m)*Math.min(15,q.b-m);q.wt=wt||1});
- let R=Math.max(0,N-pins.length),mo=S>=690?0:Math.min(h.morning|0,R);
+ let R=Math.max(0,N-pins.length),mo=S>=690?0:Math.min(o.morning|0,R);
  for(const q of wins){if(mo<=0)break;if(q.a<720){const t=Math.min(q.cap,mo);q.k+=t;mo-=t;R-=t}}
  while(R>0){let best=null,bv=-1;wins.forEach(q=>{if(q.k<q.cap){const v=q.wt/(q.k+1);if(v>bv){bv=v;best=q}}});if(!best)break;best.k++;R--}
  const out=lockSl.map(x=>({t:x.t,pin:1,id:x.id,task:x.task||null}));
  wins.forEach(q=>{for(let j=0;j<q.k;j++){const t=q.k===1?q.a:q.a+Math.round(j*(q.b-q.a-L)/(q.k-1));out.push({t:r5(Math.min(t,q.b-L)),soft:j===0&&q.soft})}});
  for(let j=0;j<R;j++)out.push({t:Math.min(1439-L,E+j*(L+brk)),over:1});
  /* привязка сохранённых слотов (id, задача) к вычисленным неблокированным подходам: по ближайшему времени, один к одному */
- const fr=out.filter(x=>!x.pin),rc=h.slots.filter(x=>!x.lock),pr=[];fr.forEach((x,a)=>rc.forEach((r,b)=>pr.push({a,b,d:Math.abs(x.t-r.t)})));pr.sort((x,y)=>x.d-y.d);
+ const fr=out.filter(x=>!x.pin),rc=o.slots.filter(x=>!x.lock),pr=[];fr.forEach((x,a)=>rc.forEach((r,b)=>pr.push({a,b,d:Math.abs(x.t-r.t)})));pr.sort((x,y)=>x.d-y.d);
  const ua={},ub={};pr.forEach(q=>{if(ua[q.a]||ub[q.b])return;ua[q.a]=ub[q.b]=1;const x=fr[q.a],r=rc[q.b];x.id=r.id;x.task=r.task||null;r.t=x.t});
  return out.sort((x,y)=>x.t-y.t)}
 function plan(){return dayPlan().map(x=>x.t)}
@@ -7903,7 +7982,7 @@ function ideal(){const h=W().rh,nl=h.slots.filter(x=>x.lock).length,add=[];
  if(!h.off.some(o=>o.ic==='😴'||/сон|отдых/i.test(o.n))){const s=freeStart(870,20,lockBusy());h.off.push({id:newId(),n:'Отдых',ic:'😴',s,e:s+20});add.push('отдых 20 мин')}
  persist();rhr(true);render();showToast('✨ Идеальный день: '+(add.length?'добавил '+add.join(', ')+'; ':'')+'подходы расставлены с учётом перерывов'+(nl?' и замков (🔒 '+nl+')':''),'#10b981');playSound('ach')}
 function rhr(force){const el=$('wsRh');if(!el||drag)return;const ae=document.activeElement;if(!force&&ae&&el.contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
- const open=[...el.querySelectorAll('details')].map(d=>d.open),s=rhStatus(),hh=`<div class="rh-st ${s.c}">${s.t}</div>`+rhTime()+strip()+rhCtl();
+ const open=[...el.querySelectorAll('details')].map(d=>d.open),s=rhStatus(),hh=`<div class="rh-st ${s.c}">${s.t}</div>`+tmHint()+rhTime()+strip()+rhCtl();
  if(el.__h!==hh){el.__h=hh;el.innerHTML=hh;el.querySelectorAll('details').forEach((d,i)=>{if(open[i])d.open=true})}}
 /* перетаскивание подходов и перерывов по дорожке */
 let drag=null;const rhEl=$('wsRh');
@@ -10950,26 +11029,36 @@ if(typeof A0==='function'){window.applyUi=function(){const r=A0.apply(this,argum
 
 <script id="rsHudTidy">
 (function(){
-  /* Сворачиваемая панель кнопок в HUD: Экран · Настройки · Тема · Напоминания */
+  /* Главный экран: на виду «Только миссии», «Напоминания», ☁️ и «Ещё». Всё остальное живёт в плавающем окне «Ещё»,
+     оно открывается поверх экрана и ничего не сдвигает (раньше панель раскрывалась в строке и сжимала соседние блоки). */
   const hr=document.querySelector('.hud-right'); if(!hr) return;
-  const find=f=>Array.from(hr.querySelectorAll(':scope > button')).find(f);
-  const oc=b=>b.getAttribute('onclick')||'';
-  const items=[
-    find(b=>/RSLayout\.open/.test(oc(b))),
-    document.getElementById('rsOpen'),
-    hr.querySelector('.theme-btn'),
-    find(b=>/openRem\(/.test(oc(b)))
-  ].filter(Boolean);
   const more=document.createElement('div'); more.className='hud-more'; more.id='hudMore';
-  items.forEach(b=>more.appendChild(b));
+  more.innerHTML='<div class="hm-t">Ещё</div>';
   const tg=document.createElement('button'); tg.className='btn hud-toggle'; tg.id='hudMoreBtn'; tg.type='button';
-  tg.innerHTML='🎛 Ещё <span class="chev">▾</span>'; tg.title='Экран, настройки, тема, напоминания';
-  hr.appendChild(tg); hr.appendChild(more);
-  const key='rs_hud_more';
-  const set=o=>{hr.classList.toggle('more-open',o); tg.setAttribute('aria-expanded',o); try{localStorage.setItem(key,o?'1':'0')}catch(e){}};
-  tg.onclick=()=>set(!hr.classList.contains('more-open'));
-  let o=false; try{o=localStorage.getItem(key)==='1'}catch(e){}
-  set(o);
+  tg.innerHTML='🎛 Ещё <span class="chev">▾</span>'; tg.title='Путь, Компас, список, команды, экран, настройки, тема';
+  hr.appendChild(tg); document.body.appendChild(more);
+  const oc=b=>b.getAttribute('onclick')||'';
+  const isKeep=b=>b.id==='zenBtn'||/openRem\(/.test(oc(b))||b.classList.contains('rs-cloud')||b===tg;
+  const order=b=>b.classList.contains('rs-cloud')?3:b.id==='zenBtn'?1:/openRem\(/.test(oc(b))?2:9;
+  function tidy(){
+    Array.from(hr.children).forEach(b=>{if(b.tagName==='BUTTON'&&!isKeep(b))more.appendChild(b)});
+    Array.from(hr.children).filter(b=>b!==tg).sort((a,b)=>order(a)-order(b)).forEach(b=>hr.insertBefore(b,tg));
+  }
+  tidy();
+  let busy=false; new MutationObserver(()=>{if(busy)return;busy=true;setTimeout(()=>{try{tidy()}finally{busy=false}},0)}).observe(hr,{childList:true});
+  function place(){const r=tg.getBoundingClientRect(),w=more.offsetWidth||360;
+    more.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
+    const below=r.bottom+8,h=more.offsetHeight||200;more.style.top=(below+h>innerHeight&&r.top-h-8>8?r.top-h-8:below)+'px'}
+  const set=o=>{hr.classList.toggle('more-open',o);more.classList.toggle('open',o);tg.setAttribute('aria-expanded',o);if(o)place()};
+  /* открытое состояние показываем классом на .hud-right, поэтому .hud-more внутри body слушает его же */
+  const css=document.createElement('style');css.textContent='.hud-right.more-open ~ .x{}body .hud-more.open{display:flex;animation:popIn .15s}';document.head.appendChild(css);
+  tg.onclick=e=>{e.stopPropagation();set(!more.classList.contains('open'))};
+  more.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>set(false),0)});
+  document.addEventListener('pointerdown',e=>{if(more.classList.contains('open')&&!e.target.closest('#hudMore,#hudMoreBtn'))set(false)},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&more.classList.contains('open'))set(false)});
+  addEventListener('resize',()=>{if(more.classList.contains('open'))place()});
+  /* точка на «Ещё», если у кнопки внутри есть значок (например, у Компаса) */
+  setInterval(()=>{const has=!!more.querySelector('.badge,[class*="badge"],i.rs-cl-b.on,.cp-badge');tg.classList.toggle('has-dot',has)},3000);
 })();
 
 </script>
@@ -11616,7 +11705,8 @@ const expired=(it,life)=>typeof life==='number'&&(seq()+1-(it.doneSeq!=null?it.d
 function remaining(it,life){return typeof life==='number'?life-(seq()-(it.doneSeq!=null?it.doneSeq:seq())):null}
 window.rsLifeSweep=function(){
   lifeStamp();let n=0;const goneQ=new Set();
-  state.quests.forEach(q=>{if(isQuestDone(q.id)&&expired(q,lifeVal(q)))goneQ.add(q.id)});
+  window.rsLifeGoneNames=[];
+  state.quests.forEach(q=>{if(isQuestDone(q.id)&&expired(q,lifeVal(q))){goneQ.add(q.id);window.rsLifeGoneNames.push(q.name)}});
   state.quests.forEach(q=>{if(goneQ.has(q.id)||!q.subtasks)return;const keep=q.subtasks.filter(x=>!(x.done&&expired(x,lifeVal(x,q))));n+=q.subtasks.length-keep.length;q.subtasks=keep});
   if(goneQ.size){n+=goneQ.size;state.quests=state.quests.filter(q=>!goneQ.has(q.id));
     goneQ.forEach(id=>{[state.partialCompletions,state.hookDoneToday,state.staleDays,state.earned,state.collapsedMissions].forEach(o=>{if(o)delete o[id]})})}
@@ -14830,6 +14920,193 @@ var m0=RX.exec(location.hash);if(m0)setTimeout(function(){if(!isOpen()){openUI(m
 })();
 </script>
 <!--RSCOMPASS:END-->
+<!--RSREMIND:BEGIN-->
+<style id="rsRemindCss">
+/* 🔔 Периодические напоминания: плашки в приложении + окно раздела */
+#rsRemBan{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:1500;display:flex;flex-direction:column;gap:8px;width:min(460px,calc(100vw - 16px));pointer-events:none}
+.rr-ban{pointer-events:auto;background:linear-gradient(135deg,#1a2338,#131a2c);border:1px solid var(--accent-gold);border-left:5px solid var(--accent-gold);border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 24px rgba(245,158,11,.25);color:#fff;animation:rrIn .35s cubic-bezier(.2,1.2,.4,1)}
+.rr-ban.out{animation:rrOut .25s forwards}
+@media(max-width:700px){#rsRemBan{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}}
+@keyframes rrIn{from{transform:translateY(30px) scale(.96);opacity:0}}@keyframes rrOut{to{transform:translateY(20px);opacity:0}}
+.rr-ban .t{display:flex;gap:8px;align-items:center;font-size:11px;color:#fbbf24;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.rr-ban .t .bell{display:inline-block;animation:rrRing 1.2s ease-in-out 3}
+@keyframes rrRing{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}}
+.rr-ban .t i{margin-left:auto;font-style:normal;color:#94a3b8;font-weight:500;text-transform:none;letter-spacing:0}
+.rr-ban .x{font-size:15px;font-weight:600;line-height:1.35;margin:6px 0 10px;word-break:break-word}
+.rr-ban .b{display:flex;gap:6px;flex-wrap:wrap}
+.rr-ban button{background:rgba(255,255,255,.08);border:1px solid var(--border-glow);color:#fff;border-radius:9px;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}
+.rr-ban button.p{background:var(--accent-gold);border-color:var(--accent-gold);color:#1a1200;font-weight:700}
+.rr-ban button:hover{filter:brightness(1.15)}
+#rsRem .rbox{width:min(680px,100%)}
+#rsRem .rr-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#rsRem .rr-hd b{font-size:17px}
+#rsRem .rr-perm{font-size:12px;margin:8px 0 12px;color:#cbd5e1}
+#rsRem .rr-card{border:1px solid var(--border-glow);background:rgba(255,255,255,.03);border-radius:12px;padding:10px 12px;margin:8px 0;transition:.2s}
+#rsRem .rr-card.off{opacity:.5}
+#rsRem .rr-top{display:flex;gap:8px;align-items:center}
+#rsRem .rr-top input[type=text]{flex:1;min-width:0}
+#rsRem .rr-sw{position:relative;width:38px;height:22px;flex:0 0 38px}
+#rsRem .rr-sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+#rsRem .rr-sw s{position:absolute;inset:0;background:#2a3550;border-radius:99px;transition:.2s}
+#rsRem .rr-sw s:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cbd5e1;transition:.2s}
+#rsRem .rr-sw input:checked+s{background:var(--accent-green)}#rsRem .rr-sw input:checked+s:after{left:19px;background:#fff}
+#rsRem .rr-grid{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:9px;font-size:12px;color:#cbd5e1}
+#rsRem .rr-grid label{display:flex;align-items:center;gap:6px}
+#rsRem select{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+#rsRem .rr-days{display:flex;gap:4px}
+#rsRem .rr-days button{width:30px;height:28px;padding:0;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--border-glow);color:#94a3b8;font-size:11px;cursor:pointer}
+#rsRem .rr-days button.on{background:rgba(6,182,212,.25);border-color:var(--accent-cyan);color:#fff}
+#rsRem .rr-ch{display:flex;gap:10px;flex-wrap:wrap}
+#rsRem .rr-ch label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#rsRem .rr-next{font-size:11px;color:#94a3b8;margin-top:8px}#rsRem .rr-next b{color:#fbbf24}
+#rsRem .rr-new{border:1px dashed var(--accent-cyan);background:rgba(6,182,212,.05)}
+#rsRem .rr-presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+#rsRem .rr-presets button,#rsRem .rr-act button{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+#rsRem .rr-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+#rsRem .rr-act .p{background:var(--accent-cyan);border-color:var(--accent-cyan);color:#001a1f;font-weight:700}
+#rsRem .rr-note{font-size:11px;color:#94a3b8;margin-top:10px;line-height:1.5}
+@media(max-width:520px){#rsRem .rr-top{flex-wrap:wrap}#rsRem .rr-top input[type=time]{flex:0 0 96px}}
+
+</style>
+<script id="rsRemindJs">
+/* 🔔 Раздел «Напоминания»: повтор с выбранной периодичностью.
+   • плашка-уведомление в приложении (держится, пока не нажмёшь «Понял» / «Отложить»), звук и системное уведомление;
+   • сообщение в Telegram: события уходят в то же расписание, что и подходы (rsRemTg → tgBuild), поэтому при режиме
+     «Через облако» приходят и при закрытом приложении (расписание на ближайшие 24 ч обновляется, пока приложение открыто).
+   Данные: state.reminders[i] = {id,time,text,on, rep:{every,to,days}, pop, tg}
+     time — начало, every — период в минутах (0 = один раз в день), to — конец окна (пусто = до 23:59), days — дни недели (0=Пн…6=Вс).
+   Старые напоминания без rep превращаются в «раз в день, каждый день». Напоминания с датой (якоря, «подходы по плану») остаются прежними. */
+(function(){
+'use strict';
+var KF='rs_rem_fired',KS='rs_rem_snooze',KX='rs_rem_skip',GRACE=10*60000,MIN_EVERY=5;
+var DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],ALL=[0,1,2,3,4,5,6];
+var EV=[['Раз в день',0],['5 мин',5],['10 мин',10],['15 мин',15],['20 мин',20],['30 мин',30],['45 мин',45],['1 час',60],['1,5 часа',90],['2 часа',120],['3 часа',180],['4 часа',240],['6 часов',360]];
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function p2(n){return n<10?'0'+n:''+n}
+function toM(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?Math.min(1439,+m[1]*60+ +m[2]):null}
+function hhmm(m){return p2(Math.floor(m/60))+':'+p2(m%60)}
+function isoOf(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function ls(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function R(){return Array.isArray(state.reminders)?state.reminders:(state.reminders=[])}
+function mine(r){return r&&r.rep&&!/^wp_/.test(r.id||'')}
+function save(){try{persist()}catch(e){}}
+
+/* ---------- миграция: старые ежедневные → rep ---------- */
+function migrate(){var ch=false;R().forEach(function(r){if(r&&!r.rep&&!r.date&&!/^wp_/.test(r.id||'')){r.rep={every:0,to:'',days:ALL.slice()};if(r.pop===undefined)r.pop=true;if(r.tg===undefined)r.tg=true;ch=true}});if(ch)save()}
+
+/* ---------- расписание ---------- */
+function everyOf(r){var e=+(r.rep&&r.rep.every)||0;return e>0?Math.max(MIN_EVERY,e):0}
+function daysOf(r){var d=r.rep&&r.rep.days;return Array.isArray(d)&&d.length?d:ALL}
+/* моменты срабатывания в конкретные сутки (day — любая дата внутри суток) */
+function slotsOn(r,day){var wd=(day.getDay()+6)%7;if(daysOf(r).indexOf(wd)<0)return[];var st=toM(r.time);if(st==null)return[];
+ var ev=everyOf(r),en=ev?(toM(r.rep.to)==null?1439:toM(r.rep.to)):st,out=[];if(en<st)en=1439;
+ for(var m=st;m<=en;m+=ev||1e9)out.push(new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,m).getTime());return out}
+function slotsBetween(r,a,b){var out=[],d=new Date(a);d.setHours(12,0,0,0);var end=new Date(b);end.setHours(12,0,0,0);
+ for(;d<=end;d.setDate(d.getDate()+1))slotsOn(r,d).forEach(function(t){if(t>=a&&t<=b)out.push(t)});return out}
+function skipped(r,t){return ls(KX)[r.id]===isoOf(new Date(t))}
+function nextSlot(r,now){var s=slotsBetween(r,now,now+8*864e5).filter(function(t){return!skipped(r,t)});return s[0]}
+function freq(r){var e=everyOf(r),days=daysOf(r),dt=days.length===7?'каждый день':days.join()==='0,1,2,3,4'?'по будням':days.join()==='5,6'?'по выходным':days.map(function(d){return DN[d]}).join(', ');
+ if(!e)return 'раз в день в '+r.time+', '+dt;var lab=(EV.filter(function(x){return x[1]===e})[0]||[0,0])[0]||('каждые '+e+' мин');
+ return (/^\d|,/.test(lab)&&lab!=='Раз в день'?'каждые '+lab:lab)+' с '+r.time+' до '+(toM(r.rep.to)==null?'23:59':r.rep.to)+', '+dt}
+
+/* ---------- плашки ---------- */
+function host(){var h=$('rsRemBan');if(!h){h=document.createElement('div');h.id='rsRemBan';document.body.appendChild(h)}return h}
+function closeBan(el){if(!el||el.classList.contains('out'))return;el.classList.add('out');setTimeout(function(){el.remove()},260)}
+function banner(r,at,opt){opt=opt||{};var h=host(),old=h.querySelector('[data-id="'+(r.id||'')+'"]'),n=1;
+ if(old){n=(+old.dataset.n||1)+1;old.remove()}
+ var el=document.createElement('div');el.className='rr-ban';el.dataset.id=r.id||'';el.dataset.n=n;
+ var rep=everyOf(r)?' · ещё '+(function(){var s=nextSlot(r,Date.now());return s?hhmm(new Date(s).getHours()*60+new Date(s).getMinutes()):'—'})():'';
+ el.innerHTML='<div class="t"><span class="bell">🔔</span>Напоминание'+(n>1?' · пропущено ещё '+(n-1):'')+'<i>'+hhmm(new Date(at).getHours()*60+new Date(at).getMinutes())+(opt.test?' · тест':'')+'</i></div>'
+  +'<div class="x">'+esc(r.text)+'</div><div class="b"><button class="p" data-a="ok">✓ Понял</button><button data-a="sn">⏰ +10 мин</button><button data-a="sn30">+30 мин</button>'+(everyOf(r)&&!opt.test?'<button data-a="skip">Не сегодня</button>':'')+'</div>';
+ el.onclick=function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;
+  if(a==='sn'||a==='sn30'){var z=ls(KS);z[r.id]={at:Date.now()+(a==='sn'?10:30)*60000,text:r.text};lsSet(KS,z);toast('⏰ Напомню через '+(a==='sn'?10:30)+' мин')}
+  if(a==='skip'){var x=ls(KX);x[r.id]=isoOf(new Date());lsSet(KX,x);toast('Сегодня больше не напомню')}
+  closeBan(el)};
+ h.appendChild(el);while(h.children.length>4)h.firstChild.remove()}
+function toast(m){try{showToast(m,'#f59e0b')}catch(e){}}
+function alertUser(r,at,opt){banner(r,at,opt);try{playSound('ach')}catch(e){}
+ try{if(window.rsNotify&&(document.hidden||(window.rsAway&&rsAway())))rsNotify('🔔 '+r.text,'Reality System','rr-'+r.id)}catch(e){}}
+
+/* ---------- проверка: что пора показать ---------- */
+function check(){var now=Date.now(),fired=ls(KF),ch=false,z=ls(KS),zc=false;
+ Object.keys(z).forEach(function(id){if(z[id].at<=now){var r=R().filter(function(x){return x.id===id})[0]||{id:id,text:z[id].text,rep:{}};delete z[id];zc=true;alertUser(r,now)}});
+ if(zc)lsSet(KS,z);
+ R().forEach(function(r){if(!mine(r)||!r.on||r.pop===false)return;var s=slotsBetween(r,now-GRACE,now);if(!s.length)return;var last=s[s.length-1];
+  if(skipped(r,last)||(fired[r.id]||0)>=last)return;fired[r.id]=last;ch=true;alertUser(r,last)});
+ if(ch){var cut=now-3*864e5;Object.keys(fired).forEach(function(k){if(fired[k]<cut)delete fired[k]});lsSet(KF,fired)}}
+function quiet(id){var f=ls(KF);f[id]=Date.now();lsSet(KF,f)}
+
+/* ---------- Telegram: события в общее расписание (вызывается из tgBuild) ---------- */
+window.rsRemTg=function(now,base,cloud){var out=[],hz=now+(cloud?24:1)*3600000;
+ R().forEach(function(r){if(!mine(r)||!r.on||r.tg===false)return;
+  slotsBetween(r,now-60000,hz).slice(0,150).forEach(function(t){if(skipped(r,t))return;
+   out.push({kind:'rem',id:'rr'+r.id+'-'+Math.round(t/60000),at:t,text:'🔔 '+r.text+(everyOf(r)?'\n(повтор: '+freq(r).split(',')[0]+')':'')})})});return out};
+function tgSyncNow(){try{rsTg.sync()}catch(e){}}
+function tgOn(){try{var c=JSON.parse(localStorage.getItem('rs_tg_v1')||'{}');return c.mode&&c.mode!=='off'?c:null}catch(e){return null}}
+
+/* ---------- окно раздела ---------- */
+var M=document.createElement('div');M.className='rmodal';M.id='rsRem';M.innerHTML='<div class="rbox" id="rsRemBox"></div>';document.body.appendChild(M);
+var draft=null,tmo=0;
+function newDraft(){var n=new Date(),m=n.getHours()*60+Math.ceil((n.getMinutes()+1)/5)*5;if(m>1439)m=540;return{id:'r_'+Date.now(),time:hhmm(m),text:'',on:true,pop:true,tg:true,rep:{every:60,to:'21:00',days:ALL.slice()}}}
+function card(r,i,isNew){
+ var e=everyOf(r),on=r.on!==false,ns=nextSlot(r,Date.now()),nx=ns?(function(d){var t=new Date(ns),td=isoOf(t)===isoOf(new Date());return (td?'сегодня ':DN[(t.getDay()+6)%7]+' ')+hhmm(t.getHours()*60+t.getMinutes())})():'—';
+ return '<div class="rr-card'+(on?'':' off')+(isNew?' rr-new':'')+'" data-i="'+i+'">'
+ +'<div class="rr-top"><label class="rr-sw"><input type="checkbox" data-f="on" '+(on?'checked':'')+'><s></s></label>'
+ +'<input type="time" data-f="time" value="'+esc(r.time)+'"><input type="text" data-f="text" value="'+esc(r.text)+'" placeholder="Текст напоминания…">'
+ +(isNew?'':'<button class="rb" data-a="del" title="Удалить">🗑️</button>')+'</div>'
+ +'<div class="rr-grid"><label>Повторять <select data-f="every">'+EV.map(function(x){return '<option value="'+x[1]+'"'+(x[1]===e||(!EV.some(function(y){return y[1]===e})&&x[1]===60)?' selected':'')+'>'+x[0]+'</option>'}).join('')+'</select></label>'
+ +(e?'<label>до <input type="time" data-f="to" value="'+esc(r.rep.to||'21:00')+'"></label>':'')
+ +'<div class="rr-days">'+DN.map(function(n,d){return '<button data-d="'+d+'" class="'+(daysOf(r).indexOf(d)>=0?'on':'')+'">'+n+'</button>'}).join('')+'</div></div>'
+ +'<div class="rr-grid"><div class="rr-ch"><label><input type="checkbox" data-f="pop" '+(r.pop!==false?'checked':'')+'> 🪧 Плашка в приложении</label><label><input type="checkbox" data-f="tg" '+(r.tg!==false?'checked':'')+'> ✈️ Telegram</label></div></div>'
+ +(isNew?'<div class="rr-act"><button class="p" data-a="add">＋ Добавить напоминание</button><button data-a="cancel">Отмена</button></div>'
+  :'<div class="rr-next">'+esc(freq(r))+' · ближайшее: <b>'+nx+'</b></div>')+'</div>'}
+function render(){var box=$('rsRemBox'),sc=box.scrollTop,p='Notification' in window?Notification.permission:'none',tg=tgOn(),
+ list=R().map(function(r,i){return mine(r)?card(r,i,false):''}).join(''),oth=R().filter(function(r){return r&&!mine(r)&&!/^wp_/.test(r.id||'')});
+ box.innerHTML='<div class="rr-hd"><b>🔔 Напоминания</b><button class="rb" data-a="close">✕</button></div>'
+ +'<div class="rr-perm">'+(p==='granted'?'✅ Системные уведомления браузера включены':p==='denied'?'⛔ Системные уведомления заблокированы в браузере — плашка в приложении всё равно покажется':p==='none'?'ℹ️ Браузер не поддерживает системные уведомления — будет плашка в приложении':'🔕 Системные уведомления выключены <button class="rb" data-a="perm">Включить</button>')
+ +'<br>'+(tg?(tg.mode==='cloud'?'✈️ Telegram: через облако — сообщения придут и при закрытом приложении':'✈️ Telegram: из приложения — сообщения идут, пока приложение открыто'):'✈️ Telegram не подключён <button class="rb" data-a="tgset">Настроить</button>')+'</div>'
+ +'<div class="rr-presets">Быстро:'+[['💧 Выпить воды','Выпей воды и разомни плечи',60,'09:00','21:00'],['🧘 Размяться','Встань, пройдись, потянись 2 минуты',90,'10:00','20:00'],['🎯 Вернуться к фокусу','Один маленький шаг по главной цели — прямо сейчас',120,'10:00','20:00'],['🌙 Итоги дня','Заверши день и зафиксируй итоги',0,'21:00','']].map(function(x,k){return '<button data-p="'+k+'">'+x[0]+'</button>'}).join('')+'</div>'
+ +(list||'<div class="rr-note">Периодических напоминаний пока нет. Добавь первое ниже.</div>')
+ +(draft?card(draft,-1,true):'<div class="rr-act"><button class="p" data-a="new">＋ Новое напоминание</button><button data-a="test">🔔 Проверить плашку и Telegram</button></div>')
+ +(oth.length?'<div class="rr-note">Разовые напоминания (якоря и т.п.): '+oth.map(function(r){return esc(r.time)+' — '+esc(r.text)}).join('; ')+'</div>':'')
+ +'<label class="rr-note" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="rrSmart" '+(state.remSmart?'checked':'')+'> Умные: в 18:00, если мало XP, и в 20:00, если под угрозой серия</label>'
+ +'<div class="rr-note">Плашка висит, пока не нажмёшь «Понял» или «Отложить». Пока вкладка открыта, всё срабатывает в точное время. Telegram: в режиме «Через облако» расписание на ближайшие 24 часа хранится в облаке, поэтому сообщения идут и при закрытом приложении; чтобы оно не кончилось, открывай приложение хотя бы раз в сутки. Минимальный период — 5 минут. Выключатель «Мои напоминания» в окне «📲 Телефон» отключает отправку в Telegram для всех.</div>';
+ box.scrollTop=sc}
+function open(){migrate();render();M.classList.add('open')}
+function close(){M.classList.remove('open');draft=null;save()}
+function field(i,f,t){var r=i<0?draft:R()[i];if(!r)return;
+ if(f==='on'||f==='pop'||f==='tg')r[f]=t.checked;else if(f==='every'){r.rep.every=+t.value;if(+t.value&&!r.rep.to)r.rep.to='21:00'}else if(f==='to')r.rep.to=t.value;else if(f==='time')r.time=t.value;else if(f==='text')r.text=t.value;
+ if(i>=0){quiet(r.id);save();if(f==='on'||f==='every'||f==='pop'||f==='tg'||f==='time'||f==='to')render();tgSyncNow()}else if(f==='every')render()}
+M.addEventListener('change',function(e){var t=e.target;if(t.id==='rrSmart'){state.remSmart=t.checked;save();return}
+ var c=t.closest('.rr-card');if(!c||!t.dataset.f)return;field(+c.dataset.i,t.dataset.f,t)});
+M.addEventListener('input',function(e){var t=e.target,c=t.closest&&t.closest('.rr-card');if(c&&t.dataset.f==='text'){var i=+c.dataset.i,r=i<0?draft:R()[i];if(r){r.text=t.value;if(i>=0){clearTimeout(tmo);tmo=setTimeout(function(){save();tgSyncNow()},600)}}}});
+M.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a,c=b.closest('.rr-card');
+ if(b.dataset.d!==undefined&&c){var i=+c.dataset.i,r=i<0?draft:R()[i],d=+b.dataset.d,ds=daysOf(r).slice(),k=ds.indexOf(d);if(k>=0){if(ds.length>1)ds.splice(k,1)}else ds.push(d);ds.sort();r.rep.days=ds;if(i>=0){quiet(r.id);save();tgSyncNow()}render();return}
+ if(b.dataset.p!==undefined){var P=[['Выпей воды и разомни плечи',60,'09:00','21:00'],['Встань, пройдись, потянись 2 минуты',90,'10:00','20:00'],['Один маленький шаг по главной цели — прямо сейчас',120,'10:00','20:00'],['Заверши день и зафиксируй итоги',0,'21:00','']][+b.dataset.p];
+  draft=newDraft();draft.text=P[0];draft.rep.every=P[1];draft.time=P[2];draft.rep.to=P[3];render();return}
+ if(a==='close')close();
+ else if(a==='new'){draft=newDraft();render()}
+ else if(a==='cancel'){draft=null;render()}
+ else if(a==='add'){if(!draft.text.trim()||toM(draft.time)==null)return toast('Укажи время и текст');draft.text=draft.text.trim();R().push(draft);quiet(draft.id);var nm=draft;draft=null;save();render();tgSyncNow();toast('✅ Напоминание добавлено: '+freq(nm))}
+ else if(a==='del'&&c){var i2=+c.dataset.i;R().splice(i2,1);save();render();tgSyncNow()}
+ else if(a==='perm'){try{Notification.requestPermission().then(render)}catch(er){}}
+ else if(a==='tgset'){try{close();rsTg.open()}catch(er){}}
+ else if(a==='test'){var r0={id:'rr_test',text:'Так будет выглядеть напоминание',rep:{}};alertUser(r0,Date.now(),{test:true});
+  if(tgOn()){try{rsTg.send('🔔 Тест напоминаний: Telegram работает.').then(function(){toast('✈️ Тест отправлен в Telegram')},function(er){toast('⚠ Telegram: '+er.message)})}catch(er){}}else toast('Telegram не подключён: показана только плашка')}});
+M.addEventListener('mousedown',function(e){if(e.target===M)close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&M.classList.contains('open'))close()});
+
+/* ---------- подключение ---------- */
+window.openRem=open;window.closeRem=close;window.renderRem=function(){if(M.classList.contains('open'))render()};
+window.rsRemind={open:open,check:check,slots:slotsBetween,next:function(){var o=[];R().forEach(function(r){if(mine(r)&&r.on){var s=nextSlot(r,Date.now());if(s)o.push([s,r.text])}});return o.sort(function(a,b){return a[0]-b[0]})}};
+migrate();setInterval(check,5000);setTimeout(check,1500);try{rsPulse.add(check)}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+})();
+
+</script>
+<!--RSREMIND:END-->
 <!--RSPATH:BEGIN-->
 <style id="rsPathCss">
 #rsPathBar{display:none;margin:8px 0 0;padding:8px 12px;border:1px solid var(--border-glow);border-radius:12px;background:var(--bg-card);color:var(--text-main);font-size:13px;cursor:pointer;align-items:center;gap:10px;flex-wrap:wrap}

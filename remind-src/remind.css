@@ -1,0 +1,44 @@
+/* 🔔 Периодические напоминания: плашки в приложении + окно раздела */
+#rsRemBan{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:1500;display:flex;flex-direction:column;gap:8px;width:min(460px,calc(100vw - 16px));pointer-events:none}
+.rr-ban{pointer-events:auto;background:linear-gradient(135deg,#1a2338,#131a2c);border:1px solid var(--accent-gold);border-left:5px solid var(--accent-gold);border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 24px rgba(245,158,11,.25);color:#fff;animation:rrIn .35s cubic-bezier(.2,1.2,.4,1)}
+.rr-ban.out{animation:rrOut .25s forwards}
+@media(max-width:700px){#rsRemBan{bottom:auto;top:calc(10px + env(safe-area-inset-top,0px))}}
+@keyframes rrIn{from{transform:translateY(30px) scale(.96);opacity:0}}@keyframes rrOut{to{transform:translateY(20px);opacity:0}}
+.rr-ban .t{display:flex;gap:8px;align-items:center;font-size:11px;color:#fbbf24;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.rr-ban .t .bell{display:inline-block;animation:rrRing 1.2s ease-in-out 3}
+@keyframes rrRing{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}}
+.rr-ban .t i{margin-left:auto;font-style:normal;color:#94a3b8;font-weight:500;text-transform:none;letter-spacing:0}
+.rr-ban .x{font-size:15px;font-weight:600;line-height:1.35;margin:6px 0 10px;word-break:break-word}
+.rr-ban .b{display:flex;gap:6px;flex-wrap:wrap}
+.rr-ban button{background:rgba(255,255,255,.08);border:1px solid var(--border-glow);color:#fff;border-radius:9px;padding:7px 11px;font:inherit;font-size:12px;cursor:pointer}
+.rr-ban button.p{background:var(--accent-gold);border-color:var(--accent-gold);color:#1a1200;font-weight:700}
+.rr-ban button:hover{filter:brightness(1.15)}
+#rsRem .rbox{width:min(680px,100%)}
+#rsRem .rr-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#rsRem .rr-hd b{font-size:17px}
+#rsRem .rr-perm{font-size:12px;margin:8px 0 12px;color:#cbd5e1}
+#rsRem .rr-card{border:1px solid var(--border-glow);background:rgba(255,255,255,.03);border-radius:12px;padding:10px 12px;margin:8px 0;transition:.2s}
+#rsRem .rr-card.off{opacity:.5}
+#rsRem .rr-top{display:flex;gap:8px;align-items:center}
+#rsRem .rr-top input[type=text]{flex:1;min-width:0}
+#rsRem .rr-sw{position:relative;width:38px;height:22px;flex:0 0 38px}
+#rsRem .rr-sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+#rsRem .rr-sw s{position:absolute;inset:0;background:#2a3550;border-radius:99px;transition:.2s}
+#rsRem .rr-sw s:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#cbd5e1;transition:.2s}
+#rsRem .rr-sw input:checked+s{background:var(--accent-green)}#rsRem .rr-sw input:checked+s:after{left:19px;background:#fff}
+#rsRem .rr-grid{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:9px;font-size:12px;color:#cbd5e1}
+#rsRem .rr-grid label{display:flex;align-items:center;gap:6px}
+#rsRem select{background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+#rsRem .rr-days{display:flex;gap:4px}
+#rsRem .rr-days button{width:30px;height:28px;padding:0;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--border-glow);color:#94a3b8;font-size:11px;cursor:pointer}
+#rsRem .rr-days button.on{background:rgba(6,182,212,.25);border-color:var(--accent-cyan);color:#fff}
+#rsRem .rr-ch{display:flex;gap:10px;flex-wrap:wrap}
+#rsRem .rr-ch label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#rsRem .rr-next{font-size:11px;color:#94a3b8;margin-top:8px}#rsRem .rr-next b{color:#fbbf24}
+#rsRem .rr-new{border:1px dashed var(--accent-cyan);background:rgba(6,182,212,.05)}
+#rsRem .rr-presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+#rsRem .rr-presets button,#rsRem .rr-act button{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12px}
+#rsRem .rr-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+#rsRem .rr-act .p{background:var(--accent-cyan);border-color:var(--accent-cyan);color:#001a1f;font-weight:700}
+#rsRem .rr-note{font-size:11px;color:#94a3b8;margin-top:10px;line-height:1.5}
+@media(max-width:520px){#rsRem .rr-top{flex-wrap:wrap}#rsRem .rr-top input[type=time]{flex:0 0 96px}}
