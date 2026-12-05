@@ -51,7 +51,34 @@ export function fmtPlan(S, now) {
   if (!all.length) return 'План на сегодня пуст.';
   return 'План подходов на сегодня (' + S.done + '/' + S.N + ' сделано):\n' + all.map((t, i) => (i < S.done ? '✅' : t > now ? '⏳' : '•') + ' ' + (i + 1) + '. ' + hhmm(t, tz)).join('\n');
 }
-const HELP = 'Команды:\n/status — что сейчас и сколько до следующего подхода\n/next — ближайшие уведомления\n/plan — план подходов на день\n\nУправление (выполнит приложение, когда оно открыто):\n/startset — начать подход\n/break — перерыв\n/warm — разминка всего тела\n/pause — пауза или продолжить\n/stop — остановить без штрафа\n/cmd текст — команда из палитры приложения (например: /cmd миссии)\n/ask текст — написать терминалу сферы (например: /ask скин матрица)\nЛюбой другой текст тоже уходит в терминал сферы.';
+/* ---------- «Люди» из Компаса (то же, что compass/ptg.js) ---------- */
+const p2 = n => String(n).padStart(2, '0');
+const pluralRu = (n, a, b, c) => { const m = Math.abs(n) % 100, k = m % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k >= 2 && k <= 4 ? b : c; };
+const dparse = iso => { const a = String(iso).split('-').map(Number); return Date.UTC(a[0], a[1] - 1, a[2]); };
+const ddiff = (a, b) => Math.round((dparse(b) - dparse(a)) / DAY);
+const dadd = (iso, n) => new Date(dparse(iso) + n * DAY).toISOString().slice(0, 10);
+function nextBd(bd, iso) {
+  const m = /^(\d{4}|--)-(\d{2})-(\d{2})$/.exec(bd || ''); if (!m) return null;
+  const y = +iso.slice(0, 4), mo = +m[2], d = +m[3];
+  const at = yy => { let dd = d; if (mo === 2 && d === 29 && !(yy % 4 === 0 && (yy % 100 !== 0 || yy % 400 === 0))) dd = 28; return yy + '-' + p2(mo) + '-' + p2(dd); };
+  let t = at(y); if (t < iso) t = at(y + 1);
+  return { days: ddiff(iso, t), date: t, age: m[1] === '--' ? null : +t.slice(0, 4) - (+m[1]) };
+}
+export function fmtPeople(items, now, tz) {
+  if (!items || !items.length) return 'Список людей пуст или приложение ещё не присылало его. Открой Компас → «Люди» и дождись синхронизации.';
+  const iso = new Date(now - (tz || 0) * 60000).toISOString().slice(0, 10), over = [], bds = [];
+  for (const x of items) {
+    const last = x.l || iso, cad = +x.c || 0;
+    if (cad > 0 && !(x.s && x.s > iso)) { const o = ddiff(dadd(last, cad), iso); if (o >= 0) over.push({ n: x.n, since: ddiff(last, iso), cad, o }); }
+    const b = nextBd(x.b, iso); if (b && b.days <= 30) bds.push({ n: x.n, days: b.days, age: b.age, date: b.date });
+  }
+  over.sort((a, b) => b.o - a.o); bds.sort((a, b) => a.days - b.days);
+  const L = [];
+  L.push(over.length ? '🫂 Давно не писал:\n' + over.slice(0, 8).map(r => '• ' + r.n + ' — ' + r.since + ' ' + pluralRu(r.since, 'день', 'дня', 'дней') + ' (хотел раз в ' + r.cad + ')').join('\n') + (over.length > 8 ? '\nи ещё ' + (over.length - 8) : '') : '🫂 Все на связи: просроченных контактов нет.');
+  if (bds.length) L.push('🎂 Дни рождения (30 дней):\n' + bds.slice(0, 8).map(r => '• ' + r.n + ' — ' + (r.days === 0 ? 'сегодня' : r.days === 1 ? 'завтра' : 'через ' + r.days + ' ' + pluralRu(r.days, 'день', 'дня', 'дней')) + ' (' + r.date.slice(8) + '.' + r.date.slice(5, 7) + (r.age ? ', ' + r.age : '') + ')').join('\n'));
+  return L.join('\n\n');
+}
+const HELP = 'Команды:\n/status — что сейчас и сколько до следующего подхода\n/next — ближайшие уведомления\n/plan — план подходов на день\n/people (или /люди) — кому давно не писал и ближайшие дни рождения\n\nУправление (выполнит приложение, когда оно открыто):\n/startset — начать подход\n/break — перерыв\n/warm — разминка всего тела\n/pause — пауза или продолжить\n/stop — остановить без штрафа\n/cmd текст — команда из палитры приложения (например: /cmd миссии)\n/ask текст — написать терминалу сферы (например: /ask скин матрица)\nЛюбой другой текст тоже уходит в терминал сферы.';
 
 /* ---------- Telegram ---------- */
 async function tg(env, method, body) {
@@ -84,12 +111,13 @@ export async function runDue(env, now) {
 export async function onMessage(env, text, now) {
   now = now || Date.now();
   const t = String(text || '').trim(); if (!t) return null;
-  const m = /^\/(\w+)(?:@\w+)?\s*(.*)$/s.exec(t), cmd = m ? m[1].toLowerCase() : '', arg = m ? m[2].trim() : t;
+  const m = /^\/([\w\u0400-\u04FF]+)(?:@\w+)?\s*(.*)$/s.exec(t), cmd = m ? m[1].toLowerCase() : '', arg = m ? m[2].trim() : t;
   const S = await get(env, 'snap', null), ev = await get(env, 'ev', []);
   if (cmd === 'start' || cmd === 'help' || cmd === 'помощь') return 'Привет! Я бот Reality System: пришлю уведомления о подходах и перерывах.\n\n' + HELP;
   if (cmd === 'status' || cmd === 's') return fmtStatus(S, now);
   if (cmd === 'next' || cmd === 'n') return fmtNext(ev, S, now);
   if (cmd === 'plan' || cmd === 'p' || cmd === 'today') return fmtPlan(S, now);
+  if (cmd === 'people' || cmd === 'люди') return fmtPeople(await get(env, 'ppl', []), now, S && S.tz);
   const map = { startset: 'startset', start_set: 'startset', go: 'startset', break: 'break', warm: 'warm', pause: 'pause', stop: 'stop', cmd: 'cmd', ask: 'ask' };
   let type = map[cmd];
   if (!type && !m) type = 'ask';
@@ -132,6 +160,7 @@ export async function handle(request, env, now) {
     const evs = (Array.isArray(body.events) ? body.events : []).filter(e => e && e.id && e.at && e.text).slice(0, 200);
     await put(env, 'ev', evs);
     await put(env, 'snap', Object.assign({}, body.status || {}, { ts: now }));
+    if (Array.isArray(body.people)) await put(env, 'ppl', body.people.filter(x => x && x.n).slice(0, 150).map(x => ({ n: String(x.n).slice(0, 80), l: String(x.l || ''), c: +x.c || 0, b: String(x.b || ''), s: String(x.s || '') })));
     return J({ ok: true, events: evs.length });
   }
   if (path === '/test' && request.method === 'POST') {

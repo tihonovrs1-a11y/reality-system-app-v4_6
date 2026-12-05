@@ -41,6 +41,10 @@
   {
    "name": "Конструктор экрана",
    "url": "./index.html#layout"
+  },
+  {
+   "name": "Компас",
+   "url": "./index.html#compass"
   }
  ]
 }
