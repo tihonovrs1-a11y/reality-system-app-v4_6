@@ -7142,8 +7142,8 @@ window.aiRoute=route;
 /* таймлайн дня (HTML вместо растягиваемого SVG) */
 .rh-tl{display:flex;flex-direction:column;gap:6px;padding:12px 14px 10px;border-radius:12px;border:1px solid var(--border-glow);background:rgba(255,255,255,.03)}
 .rh-tl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
-.rh-lg{display:inline-flex;gap:10px;font-weight:600;letter-spacing:0;text-transform:none;font-size:11px}
-.rh-lg em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.rh-lg{display:inline-flex;flex-wrap:wrap;gap:4px 10px;font-weight:600;letter-spacing:0;text-transform:none;font-size:11px}
+.rh-lg em{font-style:normal;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .rh-lg i{display:inline-block}
 .rh-lg .p{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--text-muted)}
 .rh-lg .d{width:14px;height:6px;border-radius:3px;background:var(--accent-cyan)}
@@ -7270,6 +7270,18 @@ window.aiRoute=route;
 .rh-pb.drag,.rh-off.drag{cursor:grabbing;z-index:6;overflow:visible;box-shadow:0 4px 14px rgba(0,0,0,.45);border-color:var(--accent-gold)}
 .rh-pb.drag::before,.rh-off.drag::before{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px);padding:2px 7px;border-radius:7px;background:var(--accent-gold);color:#000;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rh-dn{top:35px}
+.rh-gap.big{color:var(--accent-gold);border-top:2px solid var(--accent-gold);background:color-mix(in srgb,var(--accent-gold) 12%,transparent);font-weight:800;overflow:visible}.rh-gap u{text-decoration:none}.rh-gap.nar u{position:absolute;left:50%;top:-18px;transform:translateX(-50%);padding:0 3px;border-radius:5px;background:color-mix(in srgb,var(--accent-gold) 18%,var(--bg-card,#0f172a));font-size:9.5px;line-height:13px}
+.rh-lg em i.g{background:var(--accent-gold);width:12px;height:3px;border-radius:2px}.rh-g.big{color:var(--accent-gold);font-weight:700}.rh-gs{font-size:12px;color:var(--text-muted)}.rh-gs select{background:var(--bg-card,#1e293b);color:inherit;border:1px solid var(--border,#344466);border-radius:8px;padding:3px 6px;font-size:12px}
+.rh-vs{margin-left:8px;border:1px solid var(--border-glow);background:rgba(255,255,255,.05);color:inherit;border-radius:10px;min-height:28px;padding:0 10px;font:inherit;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer}
+.rh-vt{position:relative}.rh-vax{position:absolute;left:0;top:0;bottom:0;width:44px}.rh-vax span{position:absolute;left:0;transform:translateY(-50%);font-size:10px;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.rh-v .rh-in{left:50px;right:4px;top:0;bottom:0}.rh-vl{position:absolute;left:0;right:0;height:0;border-top:1px solid rgba(255,255,255,.06)}.rh-vl.noon{border-top:1px dotted color-mix(in srgb,var(--text-muted) 70%,transparent)}
+.rh-v .rh-win{left:0;right:0;bottom:auto}.rh-v .rh-now{left:-6px;right:0;bottom:auto;width:auto;height:0;border-left:0;border-top:2px dashed var(--accent-purple)}.rh-v .rh-now::before{left:-1px;top:-4px}
+.rh-v .rh-pb,.rh-v .rh-off{left:0;width:52%;min-width:0;min-height:22px;display:flex;align-items:center;padding:0 8px;font-size:11px;font-style:normal;white-space:nowrap}
+.rh-v .rh-pb::after,.rh-v .rh-off::after{inset:0}.rh-vtx{overflow:hidden;text-overflow:ellipsis;pointer-events:none;font-variant-numeric:tabular-nums}
+.rh-v .rh-lk{left:auto;right:4px;top:50%;transform:translateY(-50%)}
+.rh-v .rh-dn{left:54%;width:12%;min-width:0;min-height:8px;border-radius:4px;cursor:pointer}
+.rh-v .rh-gap{left:68%;right:0;width:auto;min-height:0;border-top:0;border-left:2px dashed color-mix(in srgb,var(--text-muted) 45%,transparent);display:flex;align-items:center;justify-content:flex-start;padding-left:6px;line-height:1;text-align:left}
+.rh-v .rh-gap.big{border-left:3px solid var(--accent-gold);border-top:0}.rh-v .rh-gap u{position:static;transform:none;padding:0;background:none}
 .rh-gap{position:absolute;top:47px;height:14px;font-style:normal;font-weight:600;font-size:9.5px;line-height:14px;text-align:center;color:var(--text-muted);border-top:1px dashed color-mix(in srgb,var(--text-muted) 45%,transparent);overflow:hidden;white-space:nowrap;pointer-events:none}
 .rh-box{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .rh-pre{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rh-pre small{color:var(--text-muted);font-size:11px}
@@ -7282,6 +7294,12 @@ window.aiRoute=route;
 .rh-r{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:8px;background:rgba(255,255,255,.03)}.rh-r.d{opacity:.55}
 .rh-r.o{background:color-mix(in srgb,var(--accent-purple) 13%,transparent)}.rh-r em{font-style:normal;color:var(--text-muted);font-size:11px}.rh-r em.w{color:#f87171}
 .rh-g{color:var(--text-muted);font-size:11px;padding-left:12px}
+.rh-r[data-rh=card]{cursor:pointer}.rh-pb[data-i],.rh-dn[data-di]{cursor:pointer}.sc-b{margin:10px 0 2px;font-size:14px}.sc-t{font-size:12px;color:#94a3b8;margin-top:4px}.sc-k{font-size:11px;color:#94a3b8;margin-top:12px;text-transform:uppercase;letter-spacing:.04em}.sc-v{font-size:14px;margin-top:2px;word-break:break-word}
+.tbt-r{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px;padding:4px 0;align-items:baseline}.tbt-r>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tbt-r i{grid-column:1/-1;display:block;height:4px;border-radius:3px;background:var(--accent-cyan,#06b6d4);opacity:.75}.tbt-r.none i{background:#64748b}.tbt-s{display:flex;justify-content:space-between;gap:8px;padding:2px 0 2px 14px;font-size:11px;color:var(--text-muted)}.tbt summary{cursor:pointer;list-style:none}.tbt summary::-webkit-details-marker{display:none}.tbt-h{font-size:12px;color:var(--text-muted);line-height:1.5}.tbt-p{margin-bottom:8px}
+.rh-pb.pin{cursor:pointer;touch-action:auto}.rh-lk{position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-size:11px;line-height:1;padding:3px 4px;text-decoration:none;cursor:pointer;z-index:3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.rh-lk::after{content:"";position:absolute;inset:-6px}
+.rh-lb{margin-left:auto;font-size:12px;padding:2px 7px;border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;opacity:.45}.rh-lb.on{opacity:1;border-color:var(--accent-purple);background:color-mix(in srgb,var(--accent-purple) 18%,transparent)}.rh-lb+.rh-tk{margin-left:6px}
+#scTm{background:var(--bg-card,#1e293b);color:inherit;border:1px solid var(--border,#344466);border-radius:8px;padding:6px 8px;font-size:14px}
+.rh-tk{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:10px;border:1px dashed var(--border,#344466);background:transparent;color:var(--text-muted);cursor:pointer;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rh-tk.on{border-style:solid;color:var(--accent-cyan,#06b6d4)}
 .rh-rec{font-size:12px;line-height:1.65;padding:10px 12px;border-radius:12px;border-left:3px solid var(--accent-cyan);background:rgba(6,182,212,.07)}
 .rh-hint{font-size:12px;color:var(--text-muted);line-height:1.5}
 /* лёгкий режим: пока идёт таймер, не размываем фон и не гоняем декоративные анимации */
@@ -7301,8 +7319,10 @@ const DEF=()=>[
 {id:'r_morning',name:'Утренний запуск',icon:'☀️',kind:'morning',steps:['💧 Стакан воды','🌞 Свет или свежий воздух 2 минуты','🚶 Лёгкая зарядка 3 минуты','📋 Посмотреть «Следующий шаг» в системе','🎯 Выбрать одну главную миссию дня']},
 {id:'r_end',name:'Закрытие дня',icon:'🌙',kind:'end',steps:['✍️ Записать итог дня одной строкой','🎯 Выбрать первый микрошаг на завтра','🗂 Подготовить среду: открыть нужный файл, убрать лишнее со стола','🔌 Поставить телефон на зарядку подальше от кровати','💧 Выпить воды, приглушить свет']}];
 const KINDS={start:'Вход в подход',return:'Возврат после срыва',move:'Движение на перерыве (список)',morning:'Утро',end:'Закрытие дня',custom:'Другое'};
+function sid(){return 's_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=[3,5,10,15].includes(w.brk)?w.brk:5;w.perf=w.perf||'auto';w.target=w.target||4;w.mode=w.mode||'full';if(w.ritualOn===undefined)w.ritualOn=true;if(w.autoBreak===undefined)w.autoBreak=true;
- ['log','moves','returns','rits','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';const h=w.rh=w.rh||{};h.start=h.start||'09:00';h.end=h.end||'19:00';if(!Array.isArray(h.off))h.off=[];if(!Array.isArray(h.pins))h.pins=[];if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
+ ['log','moves','returns','rits','xpSets'].forEach(k=>w[k]=w[k]||{});if(!Array.isArray(w.rituals)||!w.rituals.length)w.rituals=DEF();w.startId=w.startId||'r_enter';const h=w.rh=w.rh||{};h.start=h.start||'09:00';h.end=h.end||'19:00';if(!Array.isArray(h.off))h.off=[];if(!Array.isArray(h.slots))h.slots=[];if(Array.isArray(h.pins)){h.pins.forEach(t=>{if(t>=0&&t<1440)h.slots.push({id:sid(),t:t,lock:1})});delete h.pins}
+ if(h.slotsDay!==iso()){if(h.slotsDay)h.slots=[];h.slotsDay=iso()}if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const todayLog=()=>W().log[iso()]||[];
 let post=false,lastMove='';
@@ -7398,9 +7418,9 @@ function paint(){const w=W(),r=state.workRun,done=todayLog().length,now=Date.now
  $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';T($('wsPause'),r&&r.paused?'▶ Продолжить':'⏸ Пауза');
  $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';$('wsWarm').style.display=r?'none':'';
  T($('wsStart'),'▶ Подход '+(done+1)+' · '+curLen()+' мин'+(w.mode!=='box'&&curLen()<w.len?' 🌅':''));
- const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0)+'|'+(r.ci||0):(r&&r.phase==='set'&&(r.micro||r.quest)?'s|'+(r.micro||'')+'|'+(r.quest||''):'');
+ const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0)+'|'+(r.ci||0):(r&&r.phase==='set'?'s|'+(r.micro||'')+'|'+(taskLabel(r.task)||r.quest||''):'');
  /* кнопки перерыва пересоздаём ТОЛЬКО когда изменился их состав — иначе нажатие «Сделал(а)» терялось между pointerdown и click */
- if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?brkHtml(r):`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${r.quest?' <small>· '+esc(r.quest)+'</small>':''}`}}
+ if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?brkHtml(r):`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${(r.task||r.quest)?' <small>· '+esc(taskLabel(r.task)||r.quest)+'</small>':' <small>· без задачи</small>'} <button class="btn-mini" data-tk="run" aria-label="Выбрать задачу">🎯 Задача</button>`}}
  T($('hudSets'),done+'/'+w.target);$('wsPost').style.display=post&&!r?'flex':'none';
  const stt=$('wsStepT');if(stt&&r&&r.ends){const ci=r.ci||0;T(stt,mmss(Math.max(0,(r.paused?r.paused-(r.end-r.ends[ci]):r.ends[ci]-now)/1000)))}
  perfApply()}
@@ -7410,9 +7430,32 @@ function render(){try{tgKick()}catch(e){}const w=W(),done=todayLog(),m=w.moves[i
  
  $('wsHint').innerHTML=w.mode==='box'?'Режим «10 минут»: после таймера можно остановиться — это тоже победа.':'Подход — это короткий отрезок. Выход всегда есть, перерыв только по таймеру.';
  const cfgH=`<div class="ws-row"><span>Длина подхода</span><div class="ws-seg">${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>Перерыв</span><div class="ws-seg">${BP().mode==='chain'?`<button class="on" disabled>по списку · ${BL()} мин</button>`:[3,5,10,15].map(x=>`<button data-bl="${x}" class="${w.brk===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>🏃 ${BMODES[BP().mode][1]} · ${onList().length} из ${BP().list.length}</span><div class="ws-seg"><button class="on" data-act="brk">Настроить</button><button data-act="warm">🔥 Разминка</button></div></div><div class="ws-row ws-tg"><button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 минут и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button></div><div class="ws-row"><span>🌅 Плавный разгон утром</span><div class="ws-seg">${[0,1,2,3].map(x=>`<button data-r="${x}" class="${w.rampN===x?'on':''}">${x?x+' подх.':'выкл'}</button>`).join('')}</div></div><div class="ws-row"><span>Окно дня</span><span class="ws-tm"><input type="time" data-h="start" value="${w.rh.start}"> – <input type="time" data-h="end" value="${w.rh.end}"></span></div><div class="ws-row"><span>Подходов до 12:00</span><div class="ws-seg">${[0,1,2,3,4,5].map(x=>`<button data-mq="${x}" class="${w.rh.morning===x?'on':''}">${x}</button>`).join('')}</div></div><div class="ws-row"><span>⚡ Плавность</span><div class="ws-seg">${[['auto','Авто'],['lite','Лёгкая'],['full','Красивая']].map(x=>`<button data-pf="${x[0]}" class="${w.perf===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div><div class="ws-row ws-tg"><button data-act="plan">🔔 Напомнить по плану сегодня</button></div>`;setH($('wsCfg'),cfgH,true);
- $('wsLogBox').style.display=done.length?'':'none';$('wsLog').innerHTML=done.length?done.map(x=>`<div class="ws-li"><b>${new Date(x.t).toTimeString().slice(0,5)}</b><span>${x.min} мин${x.ret?' ↩':''}</span>${x.micro?'<em>'+esc(x.micro)+'</em>':''}</div>`).join(''):'';
+ $('wsLogBox').style.display=done.length?'':'none';$('wsLog').innerHTML=done.length?done.map(x=>`<div class="ws-li"><b>${new Date(x.t).toTimeString().slice(0,5)}</b><span>${x.min} мин${x.ret?' ↩':''}</span>${logTask(x)?'<em>🎯 '+esc(taskLabel(logTask(x)))+'</em>':''}${x.micro?'<em>'+esc(x.micro)+'</em>':''}</div>`).join(''):'';
  paint();rhr()}
-function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:curLen();state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:o.quest||'',ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
+/* ---------- задача подхода: миссия (+ подзадача), ссылка по id, имена — снимок на случай переименования/удаления ---------- */
+const qById=id=>(id===undefined||id===null||id==='')?null:state.quests.find(q=>String(q.id)===String(id))||null;
+function taskNew(qid,sid){const q=qById(qid);if(!q)return null;const t={q:q.id,qn:q.name},s=sid?(q.subtasks||[]).find(x=>String(x.id)===String(sid)):null;if(s){t.s=s.id;t.sn=s.title}return t}
+function taskMission(t){if(!t)return'';const q=qById(t.q);return q?q.name:(t.qn||'')}
+function taskLabel(t){if(!t)return'';const q=qById(t.q),s=t.s!==undefined&&q?(q.subtasks||[]).find(x=>String(x.id)===String(t.s)):null;return taskMission(t)+(s?' › '+s.title:(t.s!==undefined&&t.sn?' › '+t.sn:''))}
+/* задача записи лога: новое поле task, иначе старое q (название миссии) — сопоставляем по названию, если миссия одна */
+function logTask(e){if(!e)return null;if(e.task)return e.task;if(e.q){const m=state.quests.filter(q=>q.name===e.q);return m.length===1?{q:m[0].id,qn:m[0].name}:{q:'',qn:e.q}}return null}
+function subOpts(qid,sid){const q=qById(qid),subs=q?(q.subtasks||[]).filter(x=>!x.done||String(x.id)===String(sid)):[];return '<option value="">— вся миссия —</option>'+subs.map(x=>`<option value="${esc(x.id)}"${sid!==undefined&&String(x.id)===String(sid)?' selected':''}>${esc(x.title)}</option>`).join('')}
+function taskPick(id,cur){const open=state.quests.filter(q=>!isQuestDone(q.id)||(cur&&String(cur.q)===String(q.id)));
+ return `<select id="${id}Q" data-tp="${id}" style="flex:1"><option value="">— без миссии —</option>${open.map(q=>`<option value="${esc(q.id)}"${cur&&String(cur.q)===String(q.id)?' selected':''}>${esc(q.name)}</option>`).join('')}</select></div><div class="rrow"><select id="${id}S" style="flex:1">${subOpts(cur&&cur.q,cur&&cur.s)}</select>`}
+const taskRead=id=>{const q=$(id+'Q').value,s=$(id+'S').value;return q?taskNew(q,s):null};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.tp){const id=t.dataset.tp,sel=$(id+'S');if(sel)sel.innerHTML=subOpts(t.value,undefined)}});
+const slotTask=()=>{const sl=dayPlan()[todayLog().length];return sl&&sl.task?sl.task:null};
+/* окно выбора задачи (для идущего подхода и для слота плана) */
+function taskModal(title,cur,onOk){const box=$('ritRunBox'),cl=()=>$('ritRun').classList.remove('open');box.onchange=null;
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🎯 ${esc(title)}</b><button class="rb" id="tkX">✕</button></div><div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">Один подход — одна задача. Время засчитается на неё.</div><div class="rrow">${taskPick('tk',cur)}</div><div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="tkOk" style="flex:1">Готово</button><button class="btn" id="tkNo">Отмена</button></div>`;
+ $('ritRun').classList.add('open');$('tkX').onclick=cl;$('tkNo').onclick=cl;$('tkOk').onclick=()=>{const t=taskRead('tk');cl();onOk(t)}}
+function pickRunTask(){const r=state.workRun;if(!r||r.phase!=='set')return;taskModal('Над чем подход?',r.task,t=>{if(state.workRun!==r)return;r.task=t;r.quest=taskMission(t);persist();paint()})}
+function setSlotTask(i,t){const h=W().rh,sl=dayPlan()[i];if(!sl)return;
+ if(sl.id){const rec=h.slots.find(x=>x.id===sl.id);if(rec){if(t)rec.task=t;else delete rec.task;if(!rec.lock&&!rec.task)h.slots=h.slots.filter(x=>x!==rec)}}
+ else if(t)h.slots.push({id:sid(),t:sl.t,lock:0,task:t});
+ persist();rhr(true);render()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b&&b.dataset.tk==='run')pickRunTask()});
+function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:curLen(),tk=o.task!==undefined?o.task:(o.ret?null:slotTask());state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:tk?taskMission(tk):(o.quest||''),task:tk||null,ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
 function startSet(o){if(state.workRun)return;const w=W();if(w.ritualOn&&!(o&&o.ret)){const r=w.rituals.find(x=>x.id===w.startId&&x.kind==='start')||w.rituals.find(x=>x.kind==='start');if(r)return runRit(r,res=>begin(res));}begin(o)}
 /* ---------- запуск перерыва: случайно / по очереди / цепочкой ---------- */
 function startBreak(o){if(state.workRun)return;try{stopTimer();fcSeq=null}catch(e){}o=o||{};const w=W(),b=BP(),en=onList();let steps,mode=b.mode;
@@ -7439,10 +7482,10 @@ function setH(el,h,keep){if(!el||el.__h===h)return;if(keep&&el.contains(document
 function startReturn(){if(state.workRun)return;const r=W().rituals.find(x=>x.kind==='return');showToast('Ок, отвлёкся — бывает. 5 минут — и ты снова в игре 💪','#06b6d4');if(r)runRit(r,()=>begin({ret:true}));else begin({ret:true})}
 function notifyEnd(t,b){try{if(window.rsAway&&rsAway())rsNotify(t,b,'rs-set',{vibrate:[200,100,200,100,300]})}catch(e){}}
 function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;const k=iso();
- if(r.phase==='set'){const min=Math.round(r.total/60);{const e={t:Date.now(),min};if(r.micro)e.micro=r.micro;if(r.quest)e.q=r.quest;if(r.ret)e.ret=1;(w.log[k]=w.log[k]||[]).push(e)}
+ if(r.phase==='set'){const min=Math.round(r.total/60);{const e={t:Date.now(),min};if(r.micro)e.micro=r.micro;if(r.quest)e.q=r.quest;if(r.task)e.task=r.task;if(r.ret)e.ret=1;(w.log[k]=w.log[k]||[]).push(e)}
   const n=(w.xpSets[k]=(w.xpSets[k]||0)+1);let xp=0;if(n<=10){xp=r.ret?5:Math.min(15,Math.max(4,Math.round(min*.6)));reward('INT',SK(),xp);addResourcePoints(2)}
   if(r.ret){w.returns[k]=(w.returns[k]||0)+1}
-  logChronicle(`Подход ${min} мин завершён${r.ret?' (возврат после срыва)':''}${r.micro?': '+r.micro:''}`);playSound('timer');fxBurst(innerWidth/2,innerHeight/3,60);notifyEnd('Подход завершён','Отличная работа! Время перерыва.');
+  logChronicle(`Подход ${min} мин завершён${r.ret?' (возврат после срыва)':''}${r.task?' · 🎯 '+taskLabel(r.task):''}${r.micro?': '+r.micro:''}`);playSound('timer');fxBurst(innerWidth/2,innerHeight/3,60);notifyEnd('Подход завершён','Отличная работа! Время перерыва.');
   const cnt=w.log[k].length;showToast(`🧱 Подход ${cnt}/${w.target} · +${xp} XP`,'#10b981');
   if(cnt===w.target){reward('INT',SK(),10);fxRain();playSound('levelup');openModal('🏆','Цель дня по подходам выполнена!',`${cnt} подходов за день.\n+10 XP бонус.\nДальше — только по желанию. Можно сделать перерыв и закончить.`)}
   saveState();if(r.box||r.ret){post=true}else if(w.autoBreak){startBreak({auto:true,from:Date.now()-r.end<20000?r.end:0});return}else post=true}
@@ -7453,16 +7496,16 @@ function complete(){const w=W(),r=state.workRun;if(!r)return;state.workRun=null;
 function tick(){const r=state.workRun;if(!r){return}if(r.paused){if(!document.hidden)paint();return}if(Date.now()>=r.end){if(Date.now()-r.end>600000){state.workRun=null;persist();render();return}complete()}else{if(r.ends){const n=Date.now();while((r.ci||0)<r.steps.length-1&&n>=r.ends[r.ci||0]){advStep(r,true);persist()}}if(!document.hidden)paint()}}
 setInterval(tick,300);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});rsPulse.add(tick);
 /* ---------- ритуалы ---------- */
-function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start',open=state.quests.filter(q=>!isQuestDone(q.id));
+function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start';
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${r.icon} ${esc(r.name)}</b><button class="rb" id="rrX">✕</button></div><div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">${isStart?'Один и тот же набор действий снижает сопротивление: мозг привыкает связывать ритуал с работой.':'Отмечайте шаги по ходу — не обязательно все.'}</div>`+
  r.steps.map((t,i)=>`<label class="st"><input type="checkbox" data-i="${i}"> <span>${esc(t)}</span></label>`).join('')+
- (isStart?`<div style="margin-top:10px;font-size:13px">🎯 Над чем подход?<div class="rrow"><select id="rrQ" style="flex:1"><option value="">— без миссии —</option>${open.map(q=>`<option>${esc(q.name)}</option>`).join('')}</select></div><div class="rrow"><input type="text" id="rrM" placeholder="Смехотворно маленький шаг: например, открыть файл и написать заголовок"></div></div>`:'')+
+ (isStart?`<div style="margin-top:10px;font-size:13px">🎯 Над чем подход?<div class="rrow">${taskPick('rr',slotTask())}</div><div class="rrow"><input type="text" id="rrM" placeholder="Смехотворно маленький шаг: например, открыть файл и написать заголовок"></div></div>`:'')+
  `<div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="rrOk" style="flex:1">✅ Готово${isStart?' — начать подход':''}</button><button class="btn" id="rrSkip">${isStart?'Пропустить ритуал':'Закрыть'}</button></div>`;
  const close=()=>$('ritRun').classList.remove('open');$('ritRun').classList.add('open');
  box.onchange=e=>{const l=e.target.closest('label.st');if(l)l.classList.toggle('ok',e.target.checked);if(e.target.checked)playSound('click')};
  $('rrX').onclick=close;
- $('rrSkip').onclick=()=>{close();if(isStart&&after)after({micro:'',quest:''})};
- $('rrOk').onclick=()=>{const m=isStart?$('rrM').value.trim():'',q=isStart?$('rrQ').value:'',k=iso(),w=W();close();const c=(w.rits[k]=(w.rits[k]||0)+1);if(c<=4)reward('INT',SK(),3);playSound('ach');persist();if(after)after({micro:m,quest:q})}}
+ $('rrSkip').onclick=()=>{close();if(isStart&&after)after({micro:''})};
+ $('rrOk').onclick=()=>{const m=isStart?$('rrM').value.trim():'',tk=isStart?taskRead('rr'):undefined,k=iso(),w=W();close();const c=(w.rits[k]=(w.rits[k]||0)+1);if(c<=4)reward('INT',SK(),3);playSound('ach');persist();if(after)after(isStart?{micro:m,task:tk}:{micro:m})}}
 let eI=0;
 function rEdit(){const w=W(),r=w.rituals[eI];$('reList').innerHTML=w.rituals.map((x,i)=>`<button data-i="${i}" class="${i===eI?'on':''}">${x.icon} ${esc(x.name)}</button>`).join('')+'<button data-add="1">＋ Новый</button>';
  $('reBody').innerHTML=r?`${r.kind==='move'?'<div class="ba-note">Перерывами теперь управляет кнопка 🏃 «Перерывы»: порядок, режимы и разминка. Этот список больше не используется.</div>':''}<div class="rrow"><input type="text" id="reIc" value="${esc(r.icon)}" style="flex:0 0 56px;text-align:center"><input type="text" id="reNm" value="${esc(r.name)}"><select id="reKd">${Object.entries(KINDS).map(([k,v])=>`<option value="${k}" ${r.kind===k?'selected':''}>${v}</option>`).join('')}</select></div>${r.kind==='start'?`<label style="font-size:12px;display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="reS" id="reDef" ${w.startId===r.id?'checked':''}> Использовать как ритуал входа перед подходом</label>`:''}
@@ -7692,7 +7735,7 @@ const ENERGY=m=>m<390?.3:m<750?1:m<900?.55:m<1110?.85:m<1230?.5:.3;
 const r5=m=>Math.round(m/5)*5;
 const offList=()=>{const h=W().rh;return (Array.isArray(h.off)?h.off:[]).filter(o=>o&&o.e>o.s).sort((a,b)=>a.s-b.s)};
 const offIn=(a,b)=>offList().reduce((s,o)=>s+Math.max(0,Math.min(b,o.e)-Math.max(a,o.s)),0);
-function dayPlan(){const w=W(),h=w.rh,N=w.target,S=toM(h.start),E=Math.max(S+60,toM(h.end)),brk=Math.max(5,BL()),L=Math.max(5,(w.len|0)||15),offs=offList(),pins=h.pins.filter(t=>t>=0&&t<1440).sort((a,b)=>a-b).slice(0,N);
+function dayPlan(){const w=W(),h=w.rh,N=w.target,S=toM(h.start),E=Math.max(S+60,toM(h.end)),brk=Math.max(5,BL()),L=Math.max(5,(w.len|0)||15),offs=offList(),lockSl=h.slots.filter(x=>x.lock&&x.t>=0&&x.t<1440).sort((a,b)=>a.t-b.t).slice(0,N),pins=lockSl.map(x=>x.t);
  /* занятое: перерывы дня (после длинного — буфер на «мягкий вход») и закреплённые подходы */
  const busy=offs.map(o=>({s:o.s,e:o.e+(o.e-o.s>=45?10:0),soft:o.e-o.s>=45}));pins.forEach(t=>busy.push({s:t-brk,e:t+L+brk}));busy.sort((x,y)=>x.s-y.s);
  let wins=[{a:S,b:E,soft:false}];
@@ -7703,9 +7746,12 @@ function dayPlan(){const w=W(),h=w.rh,N=w.target,S=toM(h.start),E=Math.max(S+60,
  let R=Math.max(0,N-pins.length),mo=S>=690?0:Math.min(h.morning|0,R);
  for(const q of wins){if(mo<=0)break;if(q.a<720){const t=Math.min(q.cap,mo);q.k+=t;mo-=t;R-=t}}
  while(R>0){let best=null,bv=-1;wins.forEach(q=>{if(q.k<q.cap){const v=q.wt/(q.k+1);if(v>bv){bv=v;best=q}}});if(!best)break;best.k++;R--}
- const out=pins.map(t=>({t,pin:1}));
+ const out=lockSl.map(x=>({t:x.t,pin:1,id:x.id,task:x.task||null}));
  wins.forEach(q=>{for(let j=0;j<q.k;j++){const t=q.k===1?q.a:q.a+Math.round(j*(q.b-q.a-L)/(q.k-1));out.push({t:r5(Math.min(t,q.b-L)),soft:j===0&&q.soft})}});
  for(let j=0;j<R;j++)out.push({t:Math.min(1439-L,E+j*(L+brk)),over:1});
+ /* привязка сохранённых слотов (id, задача) к вычисленным неблокированным подходам: по ближайшему времени, один к одному */
+ const fr=out.filter(x=>!x.pin),rc=h.slots.filter(x=>!x.lock),pr=[];fr.forEach((x,a)=>rc.forEach((r,b)=>pr.push({a,b,d:Math.abs(x.t-r.t)})));pr.sort((x,y)=>x.d-y.d);
+ const ua={},ub={};pr.forEach(q=>{if(ua[q.a]||ub[q.b])return;ua[q.a]=ub[q.b]=1;const x=fr[q.a],r=rc[q.b];x.id=r.id;x.task=r.task||null;r.t=x.t});
  return out.sort((x,y)=>x.t-y.t)}
 function plan(){return dayPlan().map(x=>x.t)}
 function rhStatus(){const w=W(),h=w.rh,S=toM(h.start),E=Math.max(S+60,toM(h.end)),nm=nowM(),a=todayLog(),dn=a.length,N=w.target,pl=plan(),exp=pl.filter(x=>x<=nm).length,len=curLen(),r=N-dn,L=[];
@@ -7719,19 +7765,41 @@ function rhStatus(){const w=W(),h=w.rh,S=toM(h.start),E=Math.max(S+60,toM(h.end)
  if(gap>=75&&!state.workRun)L.push(`⏳ Пауза ${gap>=120?Math.floor(gap/60)+' ч '+(gap%60)+' мин':gap+' мин'}. Самый лёгкий вход — «↩ Вернуться на 5 мин».`);
  if(nm>=720&&am<h.morning)L.push(`🌅 Утро: ${am}/${h.morning} — завтра постарайся начать раньше.`);
  return{c:(r>fit||d<0||gap>=75)?'lag':'ok',t:L.join('<br>')}}
-function strip(){const w=W(),h=w.rh,a=todayLog(),S=toM(h.start),E=Math.max(S+60,toM(h.end)),dp=dayPlan(),offs=offList(),nm=nowM(),dn=a.length,LN=i=>lenAt(i);
+/* промежутки: «большой» — от gapBig минут (по умолчанию 30, меняется в блоке расписания) */
+const gapBig=()=>{const v=W().rh.gapBig|0;return v>=5&&v<=240?v:30};
+const gapShort=g=>g>=60?Math.floor(g/60)+'ч'+(g%60?String(g%60).padStart(2,'0'):''):g+'′';
+/* вид трека: горизонтально (по умолчанию) или вертикально; выбор запоминается в браузере */
+const rhView=()=>{try{return localStorage.getItem('rs_rh_view')==='v'?'v':'h'}catch(_){return'h'}};
+const rhViewSet=v=>{try{localStorage.setItem('rs_rh_view',v)}catch(_){}};
+function rhHead(){const v=rhView()==='v';return `<div class="rh-tl-h"><span>Ритм дня <button class="rh-vs" data-rh="view" aria-label="${v?'Вертикальный вид, переключить на горизонтальный':'Горизонтальный вид, переключить на вертикальный'}">${v?'↔ горизонтально':'↕ вертикально'}</button></span><span class="rh-lg"><em><i class="p"></i>план</em><em><i class="o"></i>перерыв</em><em><i class="d"></i>сделано</em><em><i class="n"></i>сейчас</em><em><i class="g"></i>пауза ≥ ${gapBig()} мин</em></span></div>`}
+function stripV(){const w=W(),h=w.rh,a=todayLog(),S=toM(h.start),E=Math.max(S+60,toM(h.end)),dp=dayPlan(),offs=offList(),nm=nowM(),dn=a.length,LN=i=>lenAt(i);
+ let lo=Math.min(S,...a.map(x=>tM(x.t)-x.min),...offs.map(o=>o.s),...dp.map(x=>x.t))-30,hi=Math.max(E,...a.map(x=>tM(x.t)),...offs.map(o=>o.e),...dp.map((x,i)=>x.t+LN(i)))+45;lo=Math.max(0,Math.floor(lo/60)*60);hi=Math.min(1440,Math.ceil(hi/60)*60);
+ const span=Math.max(60,hi-lo),H=Math.round(Math.max(360,Math.min(1100,span*.9))),Y=m=>Math.max(0,Math.min(100,(m-lo)/span*100)).toFixed(2),nx=dp.findIndex((x,i)=>i>=dn&&x.t>=nm-15),GB=gapBig();
+ let ax='',gl='';for(let m=Math.ceil(lo/60)*60;m<=hi;m+=60){ax+=`<span style="top:${Y(m)}%">${Math.floor(m/60)}:00</span>`;gl+=`<i class="rh-vl" style="top:${Y(m)}%"></i>`}
+ let t=`<div class="rh-tl rh-v" role="img" aria-label="Подходы и перерывы по времени дня, вертикально">${rhHead()}<div class="rh-vt" style="height:${H}px"><div class="rh-vax">${ax}</div><div class="rh-in" data-v="1" data-lo="${lo}" data-span="${span}">${gl}`;
+ t+=`<div class="rh-win" style="top:${Y(S)}%;height:${Math.max(.5,Y(E)-Y(S))}%" title="Окно дня ${h.start}–${h.end}"></div>`;
+ if(lo<720&&hi>720)t+=`<i class="rh-vl noon" style="top:${Y(720)}%" title="12:00"></i>`;
+ offs.forEach(o=>{t+=`<div class="rh-off" data-drag="off" data-id="${esc(o.id)}" data-t="${o.s}" data-len="${o.e-o.s}" data-tip="${hhmm(o.s)}" style="top:${Y(o.s)}%;height:${Math.max(1,Y(o.e)-Y(o.s))}%" title="${esc(o.n)} ${hhmm(o.s)}–${hhmm(o.e)}"><span class="rh-vtx">${esc(o.ic||'⏸')} ${esc(o.n)} · ${hhmm(o.s)}</span></div>`});
+ dp.forEach((x,i)=>{const len=LN(i),cls='rh-pb'+(i<dn?' ok':i===nx?' nx':'')+(x.pin?' pin':'')+(x.soft?' soft':'')+(x.over?' over':'');
+  t+=`<i class="${cls}" data-i="${i}" ${i>=dn&&!x.pin?`data-drag="pl" data-t="${x.t}" data-len="${len}"`:''} data-tip="${hhmm(x.t)}" style="top:${Y(x.t)}%;height:${Math.max(.8,Y(x.t+len)-Y(x.t))}%" title="Подход ${i+1} · ${hhmm(x.t)}–${hhmm(x.t+len)}${x.task?' · 🎯 '+esc(taskLabel(x.task)):''}${x.pin?' · 🔒 закреплён':''}${x.soft?' · мягкий вход после перерыва':''}${x.over?' · не помещается в окно дня':''}"><span class="rh-vtx">${i+1} · ${hhmm(x.t)}${x.task?' · 🎯 '+esc(taskLabel(x.task)):''}</span>${x.pin&&i>=dn?`<u class="rh-lk" data-rh="lock" data-i="${i}" role="button" aria-label="Снять замок">🔒</u>`:''}</i>`});
+ const as=[...a].sort((p,q)=>p.t-q.t);a.forEach(x=>{const e=tM(x.t),b=Math.max(lo,e-x.min);t+=`<i class="rh-dn${x.ret?' ret':''}" data-di="${as.indexOf(x)}" style="top:${Y(b)}%;height:${Math.max(.8,Y(e)-Y(b))}%" title="${hhmm(b)}–${hhmm(e)} · ${x.min} мин${x.ret?' · возврат':''}"></i>`});
+ const it=dp.map((x,i)=>({s:x.t,e:x.t+LN(i)})).concat(offs.map(o=>({s:o.s,e:o.e}))).sort((p,q)=>p.s-q.s);
+ for(let k=0;k<it.length-1;k++){const g=it[k+1].s-it[k].e;if(g>=5){const big=g>=GB;t+=`<b class="rh-gap${big?' big':''}" style="top:${Y(it[k].e)}%;height:${Y(it[k+1].s)-Y(it[k].e)}%" title="${big?'Большой промежуток':'Промежуток'} ${fmtT(g)}">${big||g*H/span>=12?`<u>${gapShort(g)}</u>`:''}</b>`}}
+ if(nm>=lo&&nm<=hi)t+=`<i class="rh-now" style="top:${Y(nm)}%" title="Сейчас ${hhmm(nm)}"></i>`;
+ return t+'</div></div></div>'}
+function strip(){if(rhView()==='v')return stripV();const w=W(),h=w.rh,a=todayLog(),S=toM(h.start),E=Math.max(S+60,toM(h.end)),dp=dayPlan(),offs=offList(),nm=nowM(),dn=a.length,LN=i=>lenAt(i);
  let lo=Math.min(S,...a.map(x=>tM(x.t)-x.min),...offs.map(o=>o.s),...dp.map(x=>x.t))-30,hi=Math.max(E,...a.map(x=>tM(x.t)),...offs.map(o=>o.e),...dp.map((x,i)=>x.t+LN(i)))+45;lo=Math.max(0,Math.floor(lo/60)*60);hi=Math.min(1440,Math.ceil(hi/60)*60);
  const span=Math.max(60,hi-lo),X=m=>Math.max(0,Math.min(100,(m-lo)/span*100)).toFixed(2),st=span>600?3:2;
  const nx=dp.findIndex((x,i)=>i>=dn&&x.t>=nm-15);
- let t=`<div class="rh-tl" role="img" aria-label="Подходы и перерывы по времени дня"><div class="rh-tl-h"><span>Ритм дня</span><span class="rh-lg"><em><i class="p"></i>план</em><em><i class="o"></i>перерыв</em><em><i class="d"></i>сделано</em><em><i class="n"></i>сейчас</em></span></div><div class="rh-trk"><div class="rh-in" data-lo="${lo}" data-span="${span}">`;
+ let t=`<div class="rh-tl" role="img" aria-label="Подходы и перерывы по времени дня">${rhHead()}<div class="rh-trk"><div class="rh-in" data-lo="${lo}" data-span="${span}">`;
  t+=`<div class="rh-win" style="left:${X(S)}%;width:${Math.max(.5,X(E)-X(S))}%" title="Окно дня ${h.start}–${h.end}"></div>`;
  if(lo<720&&hi>720)t+=`<div class="rh-noon" style="left:${X(720)}%" title="12:00"></div>`;
  offs.forEach(o=>{t+=`<div class="rh-off" data-drag="off" data-id="${esc(o.id)}" data-t="${o.s}" data-len="${o.e-o.s}" data-tip="${hhmm(o.s)}" style="left:${X(o.s)}%;width:${Math.max(1,X(o.e)-X(o.s))}%" title="${esc(o.n)} ${hhmm(o.s)}–${hhmm(o.e)}"><span>${esc(o.ic||'⏸')}</span></div>`});
  dp.forEach((x,i)=>{const len=LN(i),cls='rh-pb'+(i<dn?' ok':i===nx?' nx':'')+(x.pin?' pin':'')+(x.soft?' soft':'')+(x.over?' over':'');
-  t+=`<i class="${cls}" ${i>=dn?`data-drag="pl" data-t="${x.t}" data-len="${len}"`:''} data-tip="${hhmm(x.t)}" style="left:${X(x.t)}%;width:${Math.max(.8,X(x.t+len)-X(x.t))}%" title="Подход ${i+1} · ${hhmm(x.t)}–${hhmm(x.t+len)}${x.pin?' · закреплён':''}${x.soft?' · мягкий вход после перерыва':''}${x.over?' · не помещается в окно дня':''}"></i>`});
- a.forEach(x=>{const e=tM(x.t),b=Math.max(lo,e-x.min);t+=`<i class="rh-dn${x.ret?' ret':''}" style="left:${X(b)}%;width:${Math.max(.8,X(e)-X(b))}%" title="${hhmm(b)}–${hhmm(e)} · ${x.min} мин${x.ret?' · возврат':''}"></i>`});
+  t+=`<i class="${cls}" data-i="${i}" ${i>=dn&&!x.pin?`data-drag="pl" data-t="${x.t}" data-len="${len}"`:''} data-tip="${hhmm(x.t)}" style="left:${X(x.t)}%;width:${Math.max(.8,X(x.t+len)-X(x.t))}%" title="Подход ${i+1} · ${hhmm(x.t)}–${hhmm(x.t+len)}${x.task?' · 🎯 '+esc(taskLabel(x.task)):''}${x.pin?' · 🔒 закреплён (нажми на замок, чтобы снять)':''}${x.soft?' · мягкий вход после перерыва':''}${x.over?' · не помещается в окно дня':''}">${x.pin&&i>=dn?`<u class="rh-lk" data-rh="lock" data-i="${i}" role="button" aria-label="Снять замок">🔒</u>`:''}</i>`});
+ const as=[...a].sort((p,q)=>p.t-q.t);a.forEach(x=>{const e=tM(x.t),b=Math.max(lo,e-x.min);t+=`<i class="rh-dn${x.ret?' ret':''}" data-di="${as.indexOf(x)}" style="left:${X(b)}%;width:${Math.max(.8,X(e)-X(b))}%" title="${hhmm(b)}–${hhmm(e)} · ${x.min} мин${x.ret?' · возврат':''}"></i>`});
  const it=dp.map((x,i)=>({s:x.t,e:x.t+LN(i)})).concat(offs.map(o=>({s:o.s,e:o.e}))).sort((p,q)=>p.s-q.s);
- for(let k=0;k<it.length-1;k++){const g=it[k+1].s-it[k].e;if(g>=5){const wd=X(it[k+1].s)-X(it[k].e);t+=`<b class="rh-gap" style="left:${X(it[k].e)}%;width:${wd}%" title="Промежуток ${fmtT(g)}">${wd>=7?(g>=60?Math.floor(g/60)+'ч'+(g%60?String(g%60).padStart(2,'0'):''):g+'′'):''}</b>`}}
+ const GB=gapBig();for(let k=0;k<it.length-1;k++){const g=it[k+1].s-it[k].e;if(g>=5){const wd=X(it[k+1].s)-X(it[k].e),big=g>=GB,wide=wd>=7;t+=`<b class="rh-gap${big?' big':''}${big&&!wide?' nar':''}" style="left:${X(it[k].e)}%;width:${wd}%" title="${big?'Большой промежуток':'Промежуток'} ${fmtT(g)}">${wide||big?`<u>${gapShort(g)}</u>`:''}</b>`}}
  if(nm>=lo&&nm<=hi)t+=`<i class="rh-now" style="left:${X(nm)}%" title="Сейчас ${hhmm(nm)}"></i>`;
  t+=`</div></div><div class="rh-ax"><div class="rh-in">`;
  for(let m=Math.ceil(lo/60)*60;m<=hi;m+=60*st)t+=`<span style="left:${X(m)}%">${Math.floor(m/60)}:00</span>`;
@@ -7743,13 +7811,34 @@ function rhTime(){const w=W(),N=w.target,wm=workMin(N),bm=Math.max(0,N-1)*BL(),a
  h+=`<div class="rh-cell dn"><small>✅ Сделано · ${dn}</small><b>${fmtT(dm)}</b><span>${fmtT(dm+db)} с перерывами`;
  if(dn&&dn<N)h+=` · осталось ${fmtT(workMin(N,dn))} + ${fmtT((N-dn)*BL())} отдыха`;
  h+='</span></div>';
+ {const tt=timeByTask(iso(),iso());if(tt.list.length)h+=`<div class="rh-cell"><small>🎯 По задачам сегодня</small>${tt.list.slice(0,3).map(x=>`<span>${esc(x.name)}: <b style="display:inline;font-size:inherit">${fmtT(x.min)}</b></span>`).join('')}${tt.none?`<span>без задачи: ${fmtT(tt.none)}</span>`:''}</div>`}
  const list=[...new Set([4,6,8,10,12,14,16,20,24,28,N])].sort((x,y)=>x-y);
  h+=`<details class="rh-tab"><summary>📊 Сколько часов при разном числе подходов</summary><div class="rh-grid"><b>Подходов</b><b>Работа</b><b>С перерывами</b>${list.map(n=>{const ww=workMin(n),c=n===N?' class="cur"':'';return `<span${c}>${n}</span><span${c}>${fmtT(ww)}</span><span${c}>${fmtT(ww+(n-1)*BL())}</span>`}).join('')}</div></details></div>`;
  return h}
-function rhSched(dp,offs,dn){const it=dp.map((x,i)=>({s:x.t,e:x.t+lenAt(i),k:'s',i,x})).concat(offs.map(o=>({s:o.s,e:o.e,k:'o',o}))).sort((p,q)=>p.s-q.s);let t='<div class="rh-sc">',prev=null;
- it.forEach(v=>{if(prev!==null){const g=v.s-prev;if(g>0)t+=`<div class="rh-g">↔ пауза ${fmtT(g)}</div>`}
-  t+=v.k==='s'?`<div class="rh-r${v.i<dn?' d':''}"><span>🧱 ${v.i+1}</span><b>${hhmm(v.s)}–${hhmm(v.e)}</b>${v.x.pin?'<em>📌 закреплён</em>':''}${v.x.soft?'<em>🌤 мягкий вход</em>':''}${v.x.over?'<em class="w">вне окна дня</em>':''}</div>`:`<div class="rh-r o"><span>${esc(v.o.ic||'⏸')}</span><b>${hhmm(v.s)}–${hhmm(v.e)}</b><em>${esc(v.o.n)}</em></div>`;prev=Math.max(prev||0,v.e)});
+function rhSched(dp,offs,dn){const GB=gapBig(),dl=todayLog(),it=dp.map((x,i)=>({s:x.t,e:x.t+lenAt(i),k:'s',i,x})).concat(offs.map(o=>({s:o.s,e:o.e,k:'o',o}))).sort((p,q)=>p.s-q.s);let t='<div class="rh-sc">',prev=null;
+ it.forEach(v=>{if(prev!==null){const g=v.s-prev;if(g>0)t+=`<div class="rh-g${g>=GB?' big':''}">↔ ${g>=GB?'большая пауза':'пауза'} ${fmtT(g)}</div>`}
+  t+=v.k==='s'?`<div class="rh-r${v.i<dn?' d':''}" data-rh="card" data-i="${v.i}"><span>🧱 ${v.i+1}</span><b>${hhmm(v.s)}–${hhmm(v.e)}</b>${v.i>=dn?`<button class="rh-lb${v.x.pin?' on':''}" data-rh="lock" data-i="${v.i}" aria-label="${v.x.pin?'Снять замок':'Закрепить'}" title="${v.x.pin?'Закреплён. Нажми, чтобы снять':'Закрепить на этом времени'}">${v.x.pin?'🔒':'🔓'}</button>`:''}${(()=>{const tk=v.i<dn?logTask(dl[v.i]):v.x.task;return v.i<dn?(tk?'<em>🎯 '+esc(taskLabel(tk))+'</em>':''):`<button class="rh-tk${tk?' on':''}" data-rh="task" data-i="${v.i}">🎯 ${tk?esc(taskLabel(tk)):'задача'}</button>`})()}${v.x.soft?'<em>🌤 мягкий вход</em>':''}${v.x.over?'<em class="w">вне окна дня</em>':''}</div>`:`<div class="rh-r o"><span>${esc(v.o.ic||'⏸')}</span><b>${hhmm(v.s)}–${hhmm(v.e)}</b><em>${esc(v.o.n)}</em></div>`;prev=Math.max(prev||0,v.e)});
  return t+'</div>'}
+/* ---------- карточка подхода: по нажатию на трек или строку расписания ---------- */
+function setCard(i){const w=W(),dp=dayPlan(),a=[...todayLog()].sort((p,q)=>p.t-q.t),dn=a.length,sl=dp[i];if(!sl)return;
+ const run=state.workRun&&state.workRun.phase==='set'?state.workRun:null,nm=nowM(),done=i<dn,cur=!done&&!!run&&i===dn,nx=dp.findIndex((x,j)=>j>=dn&&x.t>=nm-15),ent=done?a[i]:null;
+ const L=lenAt(i),s=done?tM(ent.t)-ent.min:sl.t,e=done?tM(ent.t):sl.t+L,tk=done?logTask(ent):cur?run.task:sl.task,box=$('ritRunBox');
+ const st=done?'✅ сделан':cur?'▶ идёт сейчас':sl.over?'⚠ вне окна дня':i===nx?'⏭ следующий':'⏳ впереди';
+ let m='';if(!done){const d=Math.round(sl.t-nm);if(cur)m=`осталось ${mmss((run.paused?run.paused:run.end-Date.now())/1000)}`;else if(d>0)m='до начала '+fmtT(d);else m='по плану начало уже было '+fmtT(-d)+' назад'}
+ let tot='';if(tk){const r=timeByTask(null,null),x=r.list.find(y=>y.name===taskMission(tk)),sn=taskSub(tk),y=x&&sn?x.subs.find(z=>z.name===sn):null;
+  if(x)tot=`<div class="sc-t">На ${y?'подзадачу: <b>'+fmtT(y.min)+'</b> · на миссию: ':'миссию всего: '}<b>${fmtT(x.min)}</b> · ${x.sets} подх.</div>`}
+ const nxs=dp[i+1],nt=nxs?(nxs.task||null):null;
+ box.onchange=null;box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><button class="rb" id="scP" ${i<=0?'disabled':''} aria-label="Предыдущий">‹</button><b style="font-size:16px;flex:1;text-align:center">🧱 Подход ${i+1}</b><button class="rb" id="scN" ${i>=dp.length-1?'disabled':''} aria-label="Следующий">›</button><button class="rb" id="scX" aria-label="Закрыть">✕</button></div>
+ <div class="sc-b"><b>${hhmm(s)}–${hhmm(e)}</b> · ${done?ent.min:L} мин · ${st}${sl.pin&&!done?' · 🔒 закреплён':''}${sl.soft&&!done?' · 🌤 мягкий вход':''}${done&&ent.ret?' · ↩ возврат':''}</div>${m?`<div class="sc-t">${m}</div>`:''}
+ ${!done&&!cur?`<div class="sc-k">⏰ Время начала</div><div class="rrow" style="margin-top:4px;align-items:center"><input type="time" id="scTm" value="${hhmm(sl.t)}" step="300" aria-label="Время начала"><button class="btn${sl.pin?' btn-primary':''}" id="scL">${sl.pin?'🔒 Закреплён · снять':'🔓 Закрепить'}</button></div><div class="sc-t">${sl.pin?'Подход стоит на этом времени: «Идеальный день» и «Расставить заново» его не двигают.':'Если изменить время, подход закрепится на нём.'}</div>`:''}
+ <div class="sc-k">🎯 Задача</div><div class="sc-v">${tk?esc(taskLabel(tk)):'<span style="color:#94a3b8">не выбрана</span>'}</div>${tot}${done&&ent.micro?`<div class="sc-t">Микрошаг: ${esc(ent.micro)}</div>`:''}
+ <div class="sc-k">Дальше</div><div class="sc-v">${nxs?`Подход ${i+2} · ${hhmm(nxs.t)} · ${nt?esc(taskLabel(nt)):'<span style="color:#94a3b8">задача не выбрана</span>'}`:'<span style="color:#94a3b8">это последний подход плана</span>'}</div>
+ <div class="rrow" style="margin-top:12px">${done?'':`<button class="btn btn-primary" id="scT" style="flex:1">🎯 ${tk?'Сменить задачу':'Выбрать задачу'}</button>`}<button class="btn" id="scC"${done?' style="flex:1"':''}>Закрыть</button></div>`;
+ const cl=()=>$('ritRun').classList.remove('open');$('ritRun').classList.add('open');$('scX').onclick=cl;$('scC').onclick=cl;
+ $('scP').onclick=()=>setCard(i-1);$('scN').onclick=()=>setCard(i+1);
+ if(!done&&!cur){$('scL').onclick=()=>{const r=slotLock(i,!sl.pin);if(r)setCard(r.i)};
+  $('scTm').onchange=ev=>{if(!ev.target.value){setCard(i);return}const r=slotPlace(i,toM(ev.target.value));if(r){showToast('Подход → '+hhmm(r.m)+' · 🔒 закреплён','#10b981');setCard(r.i)}}}
+ if(!done)$('scT').onclick=()=>taskModal(cur?'Над чем подход?':'Задача подхода '+(i+1),tk,t=>{if(cur){if(state.workRun!==run)return;run.task=t;run.quest=taskMission(t);persist();paint()}else setSlotTask(i,t);setCard(i)})}
 function rhRec(dp,offs){const w=W(),N=w.target,over=dp.filter(x=>x.over).length,am=dp.filter(x=>x.t<750&&!x.over).length,pm=dp.length-am-over,gaps=[];
  for(let i=0;i<dp.length-1;i++)gaps.push(dp[i+1].t-(dp[i].t+lenAt(i)));
  const avg=gaps.length?Math.round(gaps.reduce((x,y)=>x+y,0)/gaps.length):0,mn=gaps.length?Math.min(...gaps):0,L=[];
@@ -7757,46 +7846,69 @@ function rhRec(dp,offs){const w=W(),N=w.target,over=dp.filter(x=>x.over).length,
  if(gaps.length)L.push(`↔ Между подходами в среднем ${fmtT(Math.max(0,avg))}, самая короткая пауза ${fmtT(Math.max(0,mn))}.`);
  if(!offs.some(o=>o.e-o.s>=45))L.push('🍽 Нет длинного перерыва: добавь обед на 1 час — после него подход начнётся с мягкого входа.');
  if(over)L.push(`⚠ ${over} подх. не помещается в окно дня: уменьши цель, сдвинь конец дня или сократи перерывы.`);
+ {const GB=gapBig(),bg=gaps.filter(g=>g>=GB);if(bg.length)L.push(`🟡 Больших промежутков (от ${GB} мин): ${bg.length}, всего ${fmtT(bg.reduce((x,y)=>x+y,0))} — подходят для обеда, прогулки или другого дела.`)}
  if(gaps.length&&mn<BL())L.push('⚠ Есть паузы короче обычного перерыва: подходы стоят слишком плотно.');
  return `<div class="rh-rec">${L.join('<br>')}</div>`}
 function rhCtl(){const h=W().rh,dp=dayPlan(),offs=offList(),dn=todayLog().length;
  let t=`<details class="rh-tab rh-ctl"><summary>🗓 Перерывы дня и расписание</summary><div class="rh-box"><div class="rh-pre">${[['lunch','🍽 Обед 1 ч'],['nap','😴 Сон 30 мин'],['walk','🚶 Прогулка 30 мин'],['own','＋ Свой']].map(x=>`<button data-rh="add" data-k="${x[0]}">${x[1]}</button>`).join('')}</div>`;
- t+=offs.length?`<div class="rh-offs">${offs.map(o=>`<div class="rh-or"><span>${esc(o.ic||'⏸')}</span><b>${esc(o.n)}</b><input type="time" data-rh="ot" data-id="${esc(o.id)}" value="${hhmm(o.s)}" aria-label="Начало"><small>– ${hhmm(o.e)} · ${fmtT(o.e-o.s)}</small><button data-rh="dur" data-id="${esc(o.id)}" data-d="-15">−15</button><button data-rh="dur" data-id="${esc(o.id)}" data-d="15">+15</button><button data-rh="del" data-id="${esc(o.id)}" aria-label="Удалить">🗑</button></div>`).join('')}</div>`:'<div class="rh-hint">Добавь обед, сон или прогулку: подходы расставятся вокруг них. Блоки и подходы на дорожке можно двигать пальцем или мышью.</div>';
- t+=`<div class="rh-pre"><button class="main" data-rh="ideal">✨ Идеальный день</button><button data-rh="auto">↺ Расставить заново</button>${h.pins.length?`<small>закреплено вручную: ${h.pins.length}</small>`:''}</div>`;
+ t+=offs.length?`<div class="rh-offs">${offs.map(o=>`<div class="rh-or"><span>${esc(o.ic||'⏸')}</span><b>${esc(o.n)}</b><input type="time" data-rh="ot" data-id="${esc(o.id)}" value="${hhmm(o.s)}" aria-label="Начало"><small>– ${hhmm(o.e)} · ${fmtT(o.e-o.s)}</small><button data-rh="dur" data-id="${esc(o.id)}" data-d="-15">−15</button><button data-rh="dur" data-id="${esc(o.id)}" data-d="15">+15</button><button data-rh="del" data-id="${esc(o.id)}" aria-label="Удалить">🗑</button></div>`).join('')}</div>`:'<div class="rh-hint">Добавь обед, сон или прогулку: подходы расставятся вокруг них. Блоки и подходы на дорожке можно двигать пальцем или мышью: перенесённый подход закрепляется 🔒, замок снимается нажатием на него.</div>';
+ t+=`<div class="rh-pre"><button class="main" data-rh="ideal">✨ Идеальный день</button><button data-rh="auto">↺ Расставить заново</button>${h.slots.some(x=>x.lock)?`<small>🔒 закреплено: ${h.slots.filter(x=>x.lock).length}</small><button data-rh="unlockall">🔓 Снять все замки</button>`:''}</div>`;
+ t+=`<div class="rh-pre"><label class="rh-gs">Большая пауза — от <select data-rh="gapbig" aria-label="Порог большого промежутка">${[15,20,30,45,60,90].map(v=>`<option value="${v}"${v===gapBig()?' selected':''}>${v} мин</option>`).join('')}</select></label></div>`;
  return t+rhSched(dp,offs,dn)+rhRec(dp,offs)+'</div></details>'}
-function freeStart(s,d){const offs=offList();let ch=true,g=0;while(ch&&g++<12){ch=false;for(const o of offs)if(s<o.e&&s+d>o.s){s=o.e;ch=true}}return Math.max(0,Math.min(s,1440-d))}
+/* замки: слот плана с lock=1 стоит на месте и не пересчитывается ни «Идеальным днём», ни «Расставить заново» */
+const lockBusy=()=>{const L=Math.max(5,W().len|0||15);return W().rh.slots.filter(x=>x.lock).map(x=>({s:x.t,e:x.t+L}))};
+function fitM(m,len,lo,hi,others){for(let g=0;g<8;g++){const hit=others.find(o=>m<o.e&&m+len>o.s);if(!hit)break;const af=hit.e,bf=hit.s-len;m=(bf<lo||Math.abs(af-m)<=Math.abs(m-bf))?af:bf}return Math.max(lo,Math.min(hi-len,r5(m)))}
+function slotRecOf(i){const h=W().rh,sl=dayPlan()[i];return sl&&sl.id?h.slots.find(x=>x.id===sl.id)||null:null}
+function slotLock(i,on){const h=W().rh,dp=dayPlan(),sl=dp[i];if(!sl||i<todayLog().length)return null;let rec=slotRecOf(i);
+ if(on){if(rec){rec.t=sl.t;rec.lock=1}else{rec={id:sid(),t:sl.t,lock:1};if(sl.task)rec.task=sl.task;h.slots.push(rec)}}
+ else if(rec){rec.lock=0;if(!rec.task)h.slots=h.slots.filter(x=>x!==rec)}
+ persist();rhr(true);render();showToast(on?'🔒 Подход закреплён на '+hhmm(sl.t):'🔓 Замок снят, подход встанет по плану','#10b981');
+ const nd=dayPlan(),ni=rec?nd.findIndex(x=>x.id===rec.id):nd.findIndex(x=>x.t===sl.t);return{i:ni<0?i:ni}}
+function slotPlace(i,m){const h=W().rh,dp=dayPlan(),sl=dp[i];if(!sl||i<todayLog().length)return null;const L=Math.max(5,W().len|0||15),len=lenAt(i);
+ const others=offList().map(o=>({s:o.s,e:o.e})).concat(h.slots.filter(x=>x.lock&&x.id!==sl.id).map(x=>({s:x.t,e:x.t+L})));
+ m=fitM(m,len,0,1440,others);let rec=slotRecOf(i);
+ if(rec){rec.t=m;rec.lock=1}else{rec={id:sid(),t:m,lock:1};if(sl.task)rec.task=sl.task;h.slots.push(rec)}
+ persist();rhr(true);render();const nd=dayPlan(),ni=nd.findIndex(x=>x.id===rec.id);return{m:m,i:ni<0?i:ni}}
+function freeStart(s,d,ex){const offs=offList().concat(ex||[]);let ch=true,g=0;while(ch&&g++<12){ch=false;for(const o of offs)if(s<o.e&&s+d>o.s){s=o.e;ch=true}}return Math.max(0,Math.min(s,1440-d))}
 const newId=()=>'o_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-function addOff(k){const h=W().rh,P={lunch:['🍽','Обед',60,780],nap:['😴','Сон',30,870],walk:['🚶','Прогулка',30,1020]};let ic,n,d,s;
+function addOff(k){const h=W().rh,LB=lockBusy(),P={lunch:['🍽','Обед',60,780],nap:['😴','Сон',30,870],walk:['🚶','Прогулка',30,1020]};let ic,n,d,s;
  if(k==='own'){n=prompt('Название перерыва','Перерыв');if(n===null)return;d=Math.round(+prompt('Сколько минут?','30'));if(!(d>0))return;ic='⏸';s=Math.max(toM(h.start),Math.ceil((nowM()+10)/5)*5)}else{[ic,n,d,s]=P[k]}
- d=Math.max(5,Math.min(480,d));s=freeStart(s,d);h.off.push({id:newId(),n:String(n).trim().slice(0,30)||'Перерыв',ic,s,e:s+d});persist();rhr(true);render()}
-function ideal(){const h=W().rh;h.pins=[];const add=[];
- if(!h.off.some(o=>o.ic==='🍽'||/обед/i.test(o.n))){const s=freeStart(780,60);h.off.push({id:newId(),n:'Обед',ic:'🍽',s,e:s+60});add.push('обед 1 ч')}
- if(!h.off.some(o=>o.ic==='😴'||/сон|отдых/i.test(o.n))){const s=freeStart(870,20);h.off.push({id:newId(),n:'Отдых',ic:'😴',s,e:s+20});add.push('отдых 20 мин')}
- persist();rhr(true);render();showToast('✨ Идеальный день: '+(add.length?'добавил '+add.join(', ')+'; ':'')+'подходы расставлены с учётом перерывов','#10b981');playSound('ach')}
+ d=Math.max(5,Math.min(480,d));s=freeStart(s,d,LB);h.off.push({id:newId(),n:String(n).trim().slice(0,30)||'Перерыв',ic,s,e:s+d});persist();rhr(true);render()}
+function unlockAll(h){h.slots.forEach(x=>{x.lock=0});h.slots=h.slots.filter(x=>x.task)}
+function ideal(){const h=W().rh,nl=h.slots.filter(x=>x.lock).length,add=[];
+ if(!h.off.some(o=>o.ic==='🍽'||/обед/i.test(o.n))){const s=freeStart(780,60,lockBusy());h.off.push({id:newId(),n:'Обед',ic:'🍽',s,e:s+60});add.push('обед 1 ч')}
+ if(!h.off.some(o=>o.ic==='😴'||/сон|отдых/i.test(o.n))){const s=freeStart(870,20,lockBusy());h.off.push({id:newId(),n:'Отдых',ic:'😴',s,e:s+20});add.push('отдых 20 мин')}
+ persist();rhr(true);render();showToast('✨ Идеальный день: '+(add.length?'добавил '+add.join(', ')+'; ':'')+'подходы расставлены с учётом перерывов'+(nl?' и замков (🔒 '+nl+')':''),'#10b981');playSound('ach')}
 function rhr(force){const el=$('wsRh');if(!el||drag)return;const ae=document.activeElement;if(!force&&ae&&el.contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
  const open=[...el.querySelectorAll('details')].map(d=>d.open),s=rhStatus(),hh=`<div class="rh-st ${s.c}">${s.t}</div>`+rhTime()+strip()+rhCtl();
  if(el.__h!==hh){el.__h=hh;el.innerHTML=hh;el.querySelectorAll('details').forEach((d,i)=>{if(open[i])d.open=true})}}
 /* перетаскивание подходов и перерывов по дорожке */
 let drag=null;const rhEl=$('wsRh');
 rhEl.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-drag]');if(!el||e.button>0)return;const trk=el.closest('.rh-in');if(!trk)return;e.preventDefault();
- drag={el,rect:trk.getBoundingClientRect(),lo:+trk.dataset.lo,span:+trk.dataset.span,len:+el.dataset.len,t0:+el.dataset.t,kind:el.dataset.drag,id:el.dataset.id,x0:e.clientX,m:+el.dataset.t,moved:false};
+ drag={el,rect:trk.getBoundingClientRect(),lo:+trk.dataset.lo,span:+trk.dataset.span,len:+el.dataset.len,t0:+el.dataset.t,kind:el.dataset.drag,id:el.dataset.id,x0:e.clientX,y0:e.clientY,v:!!trk.dataset.v,m:+el.dataset.t,moved:false};
  try{el.setPointerCapture(e.pointerId)}catch(_){}el.classList.add('drag')});
-rhEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x0;if(Math.abs(dx)>3)drag.moved=true;if(!drag.moved)return;
- let m=r5(drag.t0+dx/drag.rect.width*drag.span);m=Math.max(drag.lo,Math.min(drag.lo+drag.span-drag.len,m));drag.m=m;drag.el.style.left=((m-drag.lo)/drag.span*100).toFixed(2)+'%';drag.el.dataset.tip=hhmm(m)});
-function endDrag(e,cancel){if(!drag)return;const d=drag;drag=null;d.el.classList.remove('drag');if(cancel||!d.moved){rhr(true);return}
- const h=W().rh,PL=Math.max(5,W().len|0||15);let m=d.m;const others=offList().filter(o=>!(d.kind==='off'&&o.id===d.id)).map(o=>({s:o.s,e:o.e}));if(d.kind==='off')h.pins.forEach(t=>others.push({s:t,e:t+PL}));
- for(let g=0;g<8;g++){const hit=others.find(o=>m<o.e&&m+d.len>o.s);if(!hit)break;const af=hit.e,bf=hit.s-d.len;m=(bf<d.lo||Math.abs(af-m)<=Math.abs(m-bf))?af:bf}
- m=Math.max(d.lo,Math.min(d.lo+d.span-d.len,r5(m)));
- if(d.kind==='off'){const o=h.off.find(x=>x.id===d.id);if(o){o.s=m;o.e=m+d.len}}else{const i=h.pins.indexOf(d.t0);if(i>=0)h.pins[i]=m;else h.pins.push(m)}
- persist();rhr(true);render();showToast((d.kind==='off'?'Перерыв':'Подход')+' → '+hhmm(m),'#10b981')}
+rhEl.addEventListener('pointermove',e=>{if(!drag)return;const dx=drag.v?e.clientY-drag.y0:e.clientX-drag.x0;if(Math.abs(dx)>3)drag.moved=true;if(!drag.moved)return;
+ let m=r5(drag.t0+dx/(drag.v?drag.rect.height:drag.rect.width)*drag.span);m=Math.max(drag.lo,Math.min(drag.lo+drag.span-drag.len,m));drag.m=m;drag.el.style[drag.v?'top':'left']=((m-drag.lo)/drag.span*100).toFixed(2)+'%';drag.el.dataset.tip=hhmm(m)});
+function endDrag(e,cancel){if(!drag)return;const d=drag;drag=null;d.el.classList.remove('drag');if(cancel||!d.moved){const ti=!cancel&&d.kind==='pl'?+d.el.dataset.i:-1;rhr(true);if(ti>=0)setCard(ti);return}
+ if(d.kind==='pl'){const r=slotPlace(+d.el.dataset.i,Math.max(d.lo,Math.min(d.lo+d.span-d.len,d.m)));if(r)showToast('Подход → '+hhmm(r.m)+' · 🔒 закреплён','#10b981');else rhr(true);return}
+ const h=W().rh;let m=d.m;const others=offList().filter(o=>o.id!==d.id).map(o=>({s:o.s,e:o.e})).concat(lockBusy());
+ m=fitM(m,d.len,d.lo,d.lo+d.span,others);
+ const o=h.off.find(x=>x.id===d.id);if(o){o.s=m;o.e=m+d.len}
+ persist();rhr(true);render();showToast('Перерыв → '+hhmm(m),'#10b981')}
 rhEl.addEventListener('pointerup',e=>endDrag(e,false));rhEl.addEventListener('pointercancel',e=>endDrag(e,true));
-rhEl.addEventListener('click',e=>{const b=e.target.closest('[data-rh]');if(!b)return;const h=W().rh,d=b.dataset,o=h.off.find(x=>x.id===d.id);
- if(d.rh==='add')addOff(d.k);
+rhEl.addEventListener('click',e=>{const lk=e.target.closest('[data-rh=lock]');if(lk){e.stopPropagation();const i=+lk.dataset.i,sl=dayPlan()[i];if(sl)slotLock(i,!sl.pin);return}
+const tp=e.target.closest('.rh-pb[data-i]:not([data-drag]),.rh-dn[data-di]');if(tp){setCard(+(tp.dataset.i!==undefined?tp.dataset.i:tp.dataset.di));return}
+const b=e.target.closest('[data-rh]');if(!b)return;const h=W().rh,d=b.dataset,o=h.off.find(x=>x.id===d.id);
+ if(d.rh==='view'){rhViewSet(rhView()==='v'?'h':'v');rhr(true)}
+ else if(d.rh==='add')addOff(d.k);
  else if(d.rh==='del'){h.off=h.off.filter(x=>x.id!==d.id);persist();rhr(true);render()}
  else if(d.rh==='dur'&&o){o.e=o.s+Math.max(5,Math.min(480,o.e-o.s+ +d.d));persist();rhr(true);render()}
- else if(d.rh==='auto'){h.pins=[];persist();rhr(true);render();showToast('Подходы расставлены заново','#10b981')}
- else if(d.rh==='ideal')ideal()});
-rhEl.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rh==='ot'){const o=W().rh.off.find(x=>x.id===t.dataset.id);if(o&&t.value){const dd=o.e-o.s,s=toM(t.value);o.s=s;o.e=Math.min(1440,s+dd);persist();rhr(true);render()}}});
+ else if(d.rh==='auto'){const nl=h.slots.filter(x=>x.lock).length;persist();rhr(true);render();showToast('Подходы расставлены заново'+(nl?' · закреплённые (🔒 '+nl+') на месте':''),'#10b981')}
+ else if(d.rh==='unlockall'){const nl=h.slots.filter(x=>x.lock).length;unlockAll(h);persist();rhr(true);render();showToast('🔓 Замков снято: '+nl,'#10b981')}
+ else if(d.rh==='card')setCard(+d.i);
+  else if(d.rh==='task'){const i=+d.i,sl=dayPlan()[i];if(sl)taskModal('Задача подхода '+(i+1),sl.task,t=>setSlotTask(i,t))}
+  else if(d.rh==='ideal')ideal()});
+rhEl.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rh==='gapbig'){W().rh.gapBig=+t.value||30;persist();rhr(true);render();return}if(t.dataset&&t.dataset.rh==='ot'){const o=W().rh.off.find(x=>x.id===t.dataset.id);if(o&&t.value){const dd=o.e-o.s,s=toM(t.value);o.s=s;o.e=Math.min(1440,s+dd);persist();rhr(true);render()}}});
 function remind(){const w=W(),k=iso(),pl=plan(),nm=nowM(),dn=todayLog().length;state.reminders=(state.reminders||[]).filter(r=>!String(r.id||'').startsWith('wp_'+k));let c=0;
  pl.forEach((m,i)=>{if(m>nm&&i>=dn){state.reminders.push({id:'wp_'+k+'_'+i,time:hhmm(m),text:'🧱 Подход '+(i+1)+' по плану — начни с малого',on:true,date:k});c++}});
  persist();showToast(c?'🔔 Напоминаний на сегодня: '+c:'На сегодня слотов по плану больше нет','#10b981');playSound('ach')}
@@ -7808,19 +7920,37 @@ let hShow=30;
 const fmtD=k=>{const p=k.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short',year:p[0]===new Date().getFullYear()?undefined:'numeric'})};
 const fmtT=m=>m>=60?Math.floor(m/60)+' ч '+(m%60)+' мин':m+' мин';
 const sortLog=a=>a.sort((x,y)=>x.t-y.t);
-const histText=keys=>{const w=W();return keys.map(k=>k+'\n'+sortLog(w.log[k]).map(x=>hhmm(tM(x.t))+' · '+x.min+' мин').join('\n')).join('\n\n')};
+const histText=keys=>{const w=W();return keys.map(k=>k+'\n'+sortLog(w.log[k]).map(x=>hhmm(tM(x.t))+' · '+x.min+' мин'+(logTask(x)?' · '+taskLabel(logTask(x)):'')).join('\n')).join('\n\n')};
 function copyTxt(s){const ok=()=>showToast('📋 Скопировано','#10b981');function fb(){const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){showToast('Не удалось скопировать','var(--accent-red)')}a.remove()}
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb()}
 function addSet(ds,tm,mn){const w=W(),p=ds.split('-').map(Number),q=tm.split(':').map(Number),t=new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime();if(isNaN(t))return false;const a=(w.log[ds]=w.log[ds]||[]);if(a.some(x=>x.t===t))return false;a.push({t,min:mn,man:1});sortLog(a);return true}
+/* ---------- время по задачам: сумма min из лога, ничего отдельно не хранится ---------- */
+const taskSub=t=>{if(!t||t.s===undefined||t.s==='')return'';const q=qById(t.q),s=q?(q.subtasks||[]).find(x=>String(x.id)===String(t.s)):null;return s?s.title:(t.sn||'')};
+function timeByTask(from,to){const w=W(),mp={};let total=0,none=0,sets=0;
+ Object.keys(w.log).forEach(k=>{if((from&&k<from)||(to&&k>to))return;(w.log[k]||[]).forEach(e=>{const m=+e.min||0;total+=m;sets++;const t=logTask(e);if(!t){none+=m;return}
+  const key=(t.q!==undefined&&t.q!=='')?'q:'+t.q:'n:'+(t.qn||''),r=mp[key]=mp[key]||{name:taskMission(t)||'—',min:0,sets:0,subs:{}};r.min+=m;r.sets++;
+  const sn=taskSub(t);if(sn){const sk=String(t.s),x=r.subs[sk]=r.subs[sk]||{name:sn,min:0,sets:0};x.min+=m;x.sets++}})});
+ const by=(a,b)=>b.min-a.min||b.sets-a.sets,list=Object.values(mp).sort(by).map(r=>({name:r.name,min:r.min,sets:r.sets,subs:Object.values(r.subs).sort(by)}));
+ return{total,sets,none,list}}
+const tbtFrom=days=>days?localIso(new Date(Date.now()-(days-1)*864e5)):null;
+function tbtHtml(days,max){const r=timeByTask(tbtFrom(days),null),mx=Math.max(1,...r.list.map(x=>x.min),r.none);
+ const row=(n,m,c,cls)=>`<div class="tbt-r${cls||''}"><span>${esc(n)}</span><b>${fmtT(m)}${c?' · '+c+' подх':''}</b><i style="width:${Math.max(m?3:0,Math.round(m/mx*100))}%"></i></div>`;
+ if(!r.sets)return '<div class="tbt-h">За этот период подходов нет.</div>';
+ if(!r.list.length)return '<div class="tbt-h">Пока ни у одного подхода нет задачи. Выбери её в ритуале входа, в строке «🎯 Сейчас» или в расписании дня: время начнёт считаться по задачам.</div>'+(r.none?row('Без задачи',r.none,r.sets,' none'):'');
+ return r.list.slice(0,max||12).map(x=>{const ss=x.subs.reduce((a,y)=>a+y.min,0);return x.subs.length?`<details class="tbt"><summary>${row(x.name,x.min,x.sets)}</summary>${x.subs.map(y=>`<div class="tbt-s"><span>› ${esc(y.name)}</span><span>${fmtT(y.min)} · ${y.sets}</span></div>`).join('')}${x.min>ss?`<div class="tbt-s"><span>› без подзадачи</span><span>${fmtT(x.min-ss)}</span></div>`:''}</details>`:row(x.name,x.min,x.sets)}).join('')+(r.none?row('Без задачи',r.none,0,' none'):'')}
+let hTP=30,iTP=7;
+const tbtBtns=(a,cur)=>`<div class="ws-seg tbt-p">${[[7,'7 дн'],[30,'30 дн'],[0,'всё']].map(x=>`<button data-tp="${a}" data-d="${x[0]}" class="${cur===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
+function tbtDraw(){const el=$('wsTbt');if(el)el.innerHTML=tbtBtns('i',iTP)+tbtHtml(iTP,10)}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-tp]');if(!b)return;const d=+b.dataset.d;if(b.dataset.tp==='i'){iTP=d;tbtDraw()}else if(b.dataset.tp==='h'){hTP=d;histRender()}});
 function histRender(){const w=W(),keys=Object.keys(w.log).filter(k=>(w.log[k]||[]).length).sort().reverse(),today=iso();
  const tot=keys.reduce((s,k)=>s+w.log[k].length,0),tm=keys.reduce((s,k)=>s+w.log[k].reduce((a,x)=>a+x.min,0),0);let best={n:0,k:''};keys.forEach(k=>{if(w.log[k].length>best.n)best={n:w.log[k].length,k}});
  const rec=keys.slice(0,14);let am=0,dd=0,ev=0;rec.forEach(k=>w.log[k].forEach(x=>{const m=tM(x.t);if(m<720)am++;else if(m<1020)dd++;else ev++}));const rt=am+dd+ev,sk=Math.min(keys.length,hShow);
- let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🗂 История подходов</b><button class="rb" data-a="close">✕</button></div><div class="ws-chips" style="margin:10px 0"><span>🧱 <b>${tot}</b> подходов</span><span>⏱ <b>${fmtT(tm)}</b></span><span>📅 <b>${keys.length}</b> дн.</span>${best.n?`<span>🏆 рекорд <b>${best.n}</b> · ${fmtD(best.k)}</span>`:''}</div>`;
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🗂 История подходов</b><button class="rb" data-a="close">✕</button></div><div class="ws-chips" style="margin:10px 0"><span>🧱 <b>${tot}</b> подходов</span><span>⏱ <b>${fmtT(tm)}</b></span><span>📅 <b>${keys.length}</b> дн.</span>${best.n?`<span>🏆 рекорд <b>${best.n}</b> · ${fmtD(best.k)}</span>`:''}</div><details class="ws-more" style="margin:0 0 10px"><summary>🎯 Время по задачам</summary><div class="ws-cfg">${tbtBtns('h',hTP)}${tbtHtml(hTP,12)}</div></details>`;
  if(rt)h+=`<div class="rh-st ${ev/rt>.5?'lag':'day'}" style="margin-bottom:10px">Последние ${rec.length} дн. с подходами: 🌅 до 12:00 — <b>${Math.round(am/rt*100)}%</b>, ☀ 12–17 — <b>${Math.round(dd/rt*100)}%</b>, 🌙 после 17:00 — <b>${Math.round(ev/rt*100)}%</b>.${ev/rt>.5?' Перекос в вечер: переноси по одному подходу в утро.':''}</div>`;
  h+=`<details class="ws-more" style="margin-top:0"><summary>＋ Добавить подход или вставить список</summary><div class="ws-cfg"><div class="rrow"><input type="date" id="hD" value="${today}"><input type="time" id="hT" value="${hhmm(nowM())}"><input type="number" id="hM" min="1" max="180" value="${w.len}" style="width:70px"><button data-a="add">＋ Добавить</button></div><div style="color:#94a3b8">Или вставьте список на выбранную дату — строки вида «11:13 · 15 мин» (время — когда подход закончился):</div><textarea id="hI" placeholder="11:13 · 15 мин&#10;11:40 · 15 мин"></textarea><div class="rrow"><button data-a="imp">⬇ Импортировать список</button></div><div style="color:#94a3b8">За вручную добавленные подходы XP не начисляется.</div></div></details>`;
  if(!keys.length)h+='<div style="color:#94a3b8;margin:14px 0">Пока пусто — первый завершённый подход появится здесь и останется навсегда.</div>';
  h+=keys.slice(0,sk).map(k=>{const a=sortLog(w.log[k]),mn=a.reduce((s,x)=>s+x.min,0),m=a.filter(x=>tM(x.t)<720).length,e=a.filter(x=>tM(x.t)>=1020).length;
-  return `<details class="hist-day"${k===today?' open':''}><summary><span>${fmtD(k)}${k===today?' · сегодня':''}</span><span>${a.length} подх · ${fmtT(mn)} · 🌅${m} ☀${a.length-m-e} 🌙${e}</span></summary><div class="hist-chips">${a.map((x,i)=>`<span class="hist-c">${hhmm(tM(x.t))} · ${x.min} мин${x.ret?' ↩':''}${x.man?' ✎':''}<button data-a="del" data-k="${k}" data-i="${i}" title="Удалить">×</button></span>`).join('')}</div><div style="margin-top:8px"><button class="rb" data-a="copy" data-k="${k}">📋 Скопировать день</button></div></details>`}).join('');
+  return `<details class="hist-day"${k===today?' open':''}><summary><span>${fmtD(k)}${k===today?' · сегодня':''}</span><span>${a.length} подх · ${fmtT(mn)} · 🌅${m} ☀${a.length-m-e} 🌙${e}</span></summary><div class="hist-chips">${a.map((x,i)=>`<span class="hist-c"${logTask(x)?' title="'+esc(taskLabel(logTask(x)))+'"':''}>${hhmm(tM(x.t))} · ${x.min} мин${x.ret?' ↩':''}${x.man?' ✎':''}${logTask(x)?' 🎯':''}<button data-a="del" data-k="${k}" data-i="${i}" title="Удалить">×</button></span>`).join('')}</div><div style="margin-top:8px"><button class="rb" data-a="copy" data-k="${k}">📋 Скопировать день</button></div></details>`}).join('');
  if(keys.length>sk)h+=`<div class="rrow"><button class="rb" data-a="more">Показать ещё (осталось ${keys.length-sk} дн.)</button></div>`;
  if(keys.length)h+=`<div class="rrow" style="margin-top:12px"><button class="rb" data-a="copyall">📋 Скопировать всю историю</button></div>`;
  $('wsHistBox').innerHTML=h}
@@ -7837,8 +7967,8 @@ $('wsHistBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const
   persist();render();showToast(n?'Импортировано подходов: '+n:'Ничего нового не найдено',n?'#10b981':'#94a3b8');return histRender()}};
 $('wsHist').onclick=()=>{hShow=30;histRender();hM.classList.add('open')};
 /* ---------- аналитика подходов ---------- */
-document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div>');
-function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,w.target,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length,H=104,ty=122-H*w.target/mx;
+document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div><div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🎯 Время по задачам</span></div><div id="wsTbt"></div></div>');
+function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;tbtDraw();const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,w.target,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length,H=104,ty=122-H*w.target/mx;
  el.innerHTML=`<div class="ws-ins"><div class="ws-chips ws-chips-l"><span>🧱 <b>${tot}</b> подходов</span><span>📅 <b>${ad}</b>/14 дней</span><span>⌀ <b>${ad?(tot/ad).toFixed(1):0}</b> в день</span><span>🎯 цель <b>${w.target}</b></span></div><div class="ws-bars" role="img" aria-label="Подходы за 14 дней"><i class="ws-goal" style="bottom:calc(22px + (100% - 22px) * ${(w.target/mx).toFixed(3)})" title="Цель: ${w.target}"></i>${d.map((x,i)=>{const hh=x.s?Math.max(6,x.s/mx*100):2;return`<div class="ws-col" title="${x.k}: ${x.s} подх., ${x.m} перерывов на движение"><div class="ws-colb">${x.s?`<em>${x.s}</em>`:''}<span class="ws-bar${x.s>=w.target?' gold':''}${x.s?'':' zero'}" style="height:${hh}%;animation-delay:${i*35}ms"></span>${x.m?'<u></u>':''}</div><small>${x.l}</small></div>`}).join('')}</div><div class="ws-note">Пунктир — цель дня · точка — был перерыв на движение</div></div>`}
 window.rsWork=()=>{const w=W(),k=iso(),last7=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return(w.log[localIso(x)]||[]).length});return{sets_today:(w.log[k]||[]).length,target_sets:w.target,set_minutes:w.len,break_minutes:BL(),break_mode:BMODES[BP().mode][1],break_activities:onList().map(x=>actDef(x.id).n),mode:w.mode==='box'?'10 минут, можно остановиться':'обычный',focus_minutes_today:(w.log[k]||[]).reduce((a,x)=>a+x.min,0),movement_breaks_today:w.moves[k]||0,returns_after_lapse_today:w.returns[k]||0,avg_sets_7d:+(last7.reduce((a,b)=>a+b,0)/7).toFixed(1),rituals:w.rituals.map(r=>r.name+' ('+r.kind+')')}};
 window.rsSets={startSet:()=>startSet({}),startBreak,warmup:startWarm,breaks:bOpen,day:{dayPlan,plan,rhr,status:rhStatus},startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};

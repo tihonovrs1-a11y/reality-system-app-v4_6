@@ -59,6 +59,7 @@ function build0(kind,key,noPrev){
     if(ck&&ck.mood){o.mood.n++;mSum+=+ck.mood;if(ck.energy){eSum+=+ck.energy;eN++}moodDays.push({d:d,mood:+ck.mood,en:+ck.energy||0,n:n});
       if(ck.mood>=4){hiS+=n;hiN++}else if(ck.mood<=2){loS+=n;loN++}}
   });
+  o.tasks=days.length?B.timeByTask(days[0],days[days.length-1]):{total:0,sets:0,none:0,list:[]};
   o.best.sort(function(a,b){return b.n-a.n||b.min-a.min});o.best=o.best.slice(0,3);
   o.weeks=Object.keys(wk).map(function(k){return{from:k,to:D.addDays(k,6),n:wk[k]}}).filter(function(x){return x.n>0}).sort(function(a,b){return b.n-a.n}).slice(0,3);
   o.wd=wdS.map(function(s,i){return{l:WD[i],avg:wdN[i]?s/wdN[i]:0,sum:s,n:wdN[i]}});
@@ -133,6 +134,19 @@ function bars(items,fmt,cls){
   var mx=0;items.forEach(function(x){if(x.v>mx)mx=x.v});
   return items.map(function(x){return'<div class="rb"><span class="rb-l">'+E(x.l)+'</span><span class="rb-t"><span class="bar '+(cls||'h')+'" style="display:block;width:'+(mx?Math.max(x.v?3:0,Math.round(x.v/mx*100)):0)+'%"></span></span><span class="rb-v">'+E(fmt(x))+'</span></div>'}).join('');
 }
+function taskBars(items,fmt){
+  var mx=0;items.forEach(function(x){if(x.v>mx)mx=x.v});
+  return items.map(function(x){return'<div class="rb" style="grid-template-columns:minmax(70px,38%) 1fr auto"><span class="rb-l" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+E(x.l)+'">'+E(x.l)+'</span><span class="rb-t"><span class="bar h" style="display:block;width:'+(mx?Math.max(x.v?3:0,Math.round(x.v/mx*100)):0)+'%"></span></span><span class="rb-v" style="white-space:nowrap;font-size:12px">'+E(fmt(x))+'</span></div>'}).join('');
+}
+function tasksCard(t,totalMin){
+  var h='<div class="card"><h3>Время по задачам</h3>';
+  if(!t||!t.list.length){return h+'<div class="hint">За период нет подходов с привязанной задачей. Выбирай задачу в Reality System: в ритуале входа, в строке «Сейчас» или в расписании дня.</div>'+(t&&t.none?'<div class="row"><span>Без задачи</span><b>'+E(D.fmtHours(t.none))+'</b></div>':'')+'</div>'}
+  var all=t.total||totalMin||1,rows=t.list.slice(0,8).map(function(x){return{l:x.name,v:x.min,m:x}});
+  h+='<div class="hint" style="margin-bottom:6px">Чистая работа по задачам за период</div>'+taskBars(rows,function(x){return D.fmtHours(x.v)+' · '+Math.round(x.v/all*100)+'%'});
+  t.list.slice(0,3).forEach(function(x){if(x.subs.length)h+='<div class="hint" style="margin:8px 0 2px">'+E(x.name)+'</div>'+x.subs.slice(0,4).map(function(y){return'<div class="row"><span>› '+E(y.name)+'</span><b>'+E(D.fmtHours(y.min))+' · '+y.sets+' '+pl(y.sets,'подход','подхода','подходов')+'</b></div>'}).join('')});
+  if(t.list.length>8)h+='<div class="hint" style="margin-top:6px">Ещё задач: '+(t.list.length-8)+'</div>';
+  if(t.none)h+='<div class="row" style="margin-top:6px"><span>Без задачи</span><b>'+E(D.fmtHours(t.none))+' · '+Math.round(t.none/all*100)+'%</b></div>';
+  return h+'</div>'}
 function dl(v){return v===null?'':' <span class="st2 '+(/▲/.test(v)?'good':/▼/.test(v)?'bad':'')+'">'+v+'</span>'}
 function savedRec(key){return D.root().recap.generated[key]||null}
 function noteOf(key){
@@ -160,6 +174,7 @@ function render(el){
       '<div class="hint" style="margin:8px 0 2px">Недели</div>'+o.weeks.map(function(x,i){return'<div class="row"><span>'+(i+1)+'. '+fd(x.from)+'–'+fd(x.to)+'</span><b>'+x.n+' '+pl(x.n,'подход','подхода','подходов')+'</b></div>'}).join('')+'</div>';
     h+='<div class="card"><h3>Куда ушло время</h3><div class="hint" style="margin-bottom:6px">Подходов по дням недели (в среднем за день)</div>'+bars(o.wd.map(function(x){return{l:x.l,v:x.avg}}),function(x){return fnum(x.v)})+
       (o.todTotal?'<div class="hint" style="margin:10px 0 6px">Время суток</div>'+bars(o.tod.map(function(x){return{l:x.l.split(' ')[0],v:x.n,s:x.share}}),function(x){return Math.round(x.s*100)+'%'},'c'):'')+'</div>';
+    h+=tasksCard(o.tasks,o.min);
   }
   if(o.mood.top.length)h+='<div class="card"><h3>Лучшие по самочувствию дни</h3>'+o.mood.top.map(function(x){return'<div class="row"><span>'+fd(x.d)+'</span><b>настроение '+x.mood+(x.en?' · энергия '+x.en:'')+' · '+x.n+' подх.</b></div>'}).join('')+'</div>';
   h+='<div class="grid">';

@@ -52,6 +52,13 @@ function render(el){
      '<div class="row"><span>Ближайший срок</span><b>'+(near?E(near.title.slice(0,24))+' · '+near.deadline.split('-').reverse().join('.'):'—')+'</b></div>'+
      '<div class="row"><span>Заметок</span><b>'+B.notesCount()+'</b></div></div>';
   h+='</div>';
+  var tk=B.timeByTaskDays(7);
+  if(tk.sets){h+='<div class="card"><h3>По задачам · 7 дней</h3>';
+    if(tk.list.length){var all=tk.total||1;tk.list.slice(0,4).forEach(function(x){h+='<div class="row"><span>'+E(x.name.slice(0,28))+'</span><b>'+E(D.fmtHours(x.min))+' · '+Math.round(x.min/all*100)+'%</b></div>'});
+      if(tk.none)h+='<div class="row"><span>Без задачи</span><b>'+E(D.fmtHours(tk.none))+'</b></div>';
+      h+='<div class="hint" style="margin-top:6px">Полная разбивка — в «Жизни за год».</div>'}
+    else h+='<div class="hint">Привяжи задачу к подходу в Reality System — здесь появится время по задачам.</div>';
+    h+='</div>'}
   var CI=window.CompassInsights,ins=CI?CI.list():[];
   if(ins.length){h+='<div class="card"><h3>Что видно из твоих данных</h3>';
     ins.forEach(function(x,i){h+='<div class="ins"><span class="ii">'+x.icon+'</span><span>'+E(x.text)+'</span>'+(x.go?'<button class="btn sm" data-go="'+x.go+'">→</button>':'')+'</div>'});

@@ -92,6 +92,29 @@ B.minutesOn=function(d){return B.setsOn(d).reduce(function(s,x){return s+(+x.min
 /* последние N дней, заканчивая сегодняшним: [{d,n,min}] от старых к новым */
 B.range=function(days,end){end=end||D.iso();var out=[];for(var i=days-1;i>=0;i--){var d=D.addDays(end,-i);out.push({d:d,n:B.setsOn(d).length,min:B.minutesOn(d)})}return out};
 B.stats=function(days){var r=B.range(days),best={d:'',n:0},sets=0,min=0,act=0;r.forEach(function(x){sets+=x.n;min+=x.min;if(x.n)act++;if(x.n>best.n)best=x});return{days:days,sets:sets,min:min,active:act,best:best}};
+/* ---------- время по задачам (читает work.log; задача записи: поле task, иначе старое q по названию миссии) ---------- */
+B.quests=function(){var q=mainState().quests;return Array.isArray(q)?q:[]};
+B.taskOf=function(e){
+  if(!e)return null;if(e.task)return e.task;
+  if(e.q){var m=B.quests().filter(function(q){return q.name===e.q});return m.length===1?{q:m[0].id,qn:m[0].name}:{q:'',qn:e.q}}
+  return null};
+B.timeByTask=function(from,to){
+  var w=mainState().work,log=(w&&w.log)||{},qs=B.quests(),mp={},total=0,none=0,sets=0;
+  function qOf(id){for(var i=0;i<qs.length;i++)if(String(qs[i].id)===String(id))return qs[i];return null}
+  Object.keys(log).forEach(function(k){
+    if((from&&k<from)||(to&&k>to))return;
+    (Array.isArray(log[k])?log[k]:[]).forEach(function(e){
+      var m=+e.min||0;total+=m;sets++;var t=B.taskOf(e);if(!t){none+=m;return}
+      var q=qOf(t.q),key=(t.q!==undefined&&t.q!=='')?'q:'+t.q:'n:'+(t.qn||''),r=mp[key]=mp[key]||{name:(q?q.name:t.qn)||'—',min:0,sets:0,subs:{}};
+      r.min+=m;r.sets++;
+      if(t.s!==undefined&&t.s!==''){var st=null;if(q)(q.subtasks||[]).forEach(function(x){if(String(x.id)===String(t.s))st=x});
+        var sn=st?st.title:(t.sn||'');
+        if(sn){var sk=String(t.s),x=r.subs[sk]=r.subs[sk]||{name:sn,min:0,sets:0};x.min+=m;x.sets++}}
+    })});
+  function by(a,b){return b.min-a.min||b.sets-a.sets}
+  var list=Object.keys(mp).map(function(k){var r=mp[k];return{name:r.name,min:r.min,sets:r.sets,subs:Object.keys(r.subs).map(function(s){return r.subs[s]}).sort(by)}}).sort(by);
+  return{total:total,sets:sets,none:none,list:list}};
+B.timeByTaskDays=function(days,end){end=end||D.iso();return B.timeByTask(D.addDays(end,-(days-1)),end)};
 B.checkin=function(d){var c=mainState().checkins;return(c&&c[d])||null};
 B.lastCheckin=function(){var c=mainState().checkins||{},k=Object.keys(c).sort();return k.length?{d:k[k.length-1],v:c[k[k.length-1]]}:null};
 B.goals=function(){var g=mainState().goals;return Array.isArray(g)?g:[]};
