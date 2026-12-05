@@ -45,6 +45,10 @@
   {
    "name": "Компас",
    "url": "./index.html#compass"
+  },
+  {
+   "name": "Путь",
+   "url": "./index.html#path"
   }
  ]
 }

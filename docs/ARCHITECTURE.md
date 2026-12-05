@@ -82,4 +82,17 @@ compass: { v:1,
 
 **Вертикальный вид.** `rhView()` (`localStorage` `rs_rh_view`), `rhHead()`, `stripV()`; перетаскивание обобщено через `data-v`. Горизонтальный `strip()` остаётся по умолчанию.
 
-**Кэш.** `sw.js`: `reality-system-v9.1`.
+**Кэш.** `sw.js`: `reality-system-v9.2`.
+
+## 11. «Путь к первой монете» (v89)
+Код в `path-src/` (`path.js`, `path.css`), в `index.html` вставляется блоком `RSPATH` скриптом `path-src/build.py`. Данные — `state.path`:
+```
+path:{v:1,on,start,phases[4]{n,name,from,to,kind,label,target},days{'ГГГГ-ММ-ДД':{short,action,long,eve,note,dev,viol,paid}},
+      weeks{'ГГГГ-ММ-ДД(пн)':{visits,tg,ret,sales,change,at}},ideas[{id,t,d}],devLimit,devRun{d,s},lockT1,autoLock,lockDay,
+      gates{rewardId:phase},saleUnlock,tg,xpBackup{},xpMode,snap{d,ids},stale[]}
+```
+Метрики фаз считаются из этих данных: `shorts` и `days` — по дням внутри диапазона фазы, `tg` — последнее введённое значение, `sales` — сумма по неделям. Точки входа в основное приложение: `window.rsPathApi` (W, timeByTask, rhr, sid), `window.rsPathTg(now)` → события для `tgReg`, `window.rsPathGate(id)` → проверка в `buyReward`. Обёртка `window.saveState` запускает `sync()` (автоотметки, выплата XP) после каждого сохранения; плюс таймер раз в 15 с.
+
+## 12. Миссии в Telegram (v9.2)
+Клиент (`index.html`, блок Telegram): `tgMisObj` (снимок: категории → миссии → подзадачи, id, имя, XP, статус), `tgMisPush` (в облако `/missions` при изменении, не чаще раза в 4 с, плюс раз в 5 ч), `tgMPoll` (`/mpull?seen=токен`, раз в 4 с, список очереди читается только при смене токена), `tgApplyMis` (идемпотентно вызывает `toggleSubtask`/`toggleQuest`, поэтому XP, хроника и уровни считаются как при ручной отметке; уже применённые `id` не повторяются), затем `/missions` с новым состоянием и только после этого `/mack`.
+Воркер (`telegram-bot/worker.js`): `cleanMis`, `buildBlocks`/`chunkGroup`/`renderChunk` (HTML-сообщения и inline-кнопки, `callback_data` = `k|хэш миссии|хэш подзадачи или -|0/1`), `onCallback` (пишет `op:*`, перерисовывает сообщение), `applyOps` (отметки поверх снимка), `runMissions` (cron, раз в сутки в окне 3 часа после времени рассылки, `mlast` защищает от повтора). Вебхук принимает `callback_query` (`/setup` задаёт `allowed_updates`).
