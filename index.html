@@ -7288,6 +7288,46 @@ window.aiRoute=route;
 .hist-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hist-c{font-size:12px;padding:3px 4px 3px 10px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--border-glow)}
 .hist-c button{background:none;border:0;color:#94a3b8;cursor:pointer;font-size:14px;padding:0 6px}
+
+/* ===== «Подходы дня» v3: док управления и задача ===== */
+.ws-dock{--n:3;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid var(--border-glow)}
+.ws-dock .ws-go{width:min(100%,344px);height:52px;min-height:52px;padding:0 18px;font-size:15px;font-weight:700;border-radius:14px;justify-content:center;background:linear-gradient(135deg,var(--accent-cyan),var(--accent-purple));border:0;color:#fff;box-shadow:0 10px 24px -10px color-mix(in srgb,var(--accent-cyan) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .15s,filter .15s}
+.ws-dock .ws-go:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.ws-dock .ws-go2{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);box-shadow:none;color:var(--text-main)}
+.ws-tiles{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;width:min(100%,344px)}
+.ws-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:62px;padding:6px 4px;border-radius:13px;border:1px solid var(--border-glow);background:rgba(255,255,255,.04);color:var(--text-main);cursor:pointer;font-family:inherit;transition:background .15s,transform .15s,border-color .15s}
+.ws-tile:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+.ws-tile:active{transform:none}
+.ws-tile i{font-style:normal;font-size:19px;line-height:1;font-weight:800}
+.ws-tile span{font-size:11px;line-height:1.1;font-weight:600;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ws-tile.ws-stop:hover{border-color:rgba(248,113,113,.6);background:rgba(248,113,113,.1)}
+.ws-task{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:6px 6px 6px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent-cyan) 40%,transparent);background:color-mix(in srgb,var(--accent-cyan) 9%,transparent);color:var(--text-main);font:inherit;font-size:13px;text-align:left;cursor:pointer;transition:background .15s}
+.ws-task:hover{background:color-mix(in srgb,var(--accent-cyan) 16%,transparent)}
+.ws-task.empty{border-style:dashed;border-color:var(--border-glow);background:rgba(255,255,255,.03);color:var(--text-muted)}
+.ws-task-i{flex:none}.ws-task-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ws-task-e{flex:none;font-size:11px;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--text-muted)}
+.ws-li{align-items:center;flex-wrap:wrap;gap:4px 10px}.ws-li span{white-space:nowrap}.ws-li em{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}.ws-li em.no{color:#f59e0b;opacity:.9}.ws-li em.mi{opacity:.65}
+.ws-li .ws-ed{margin-left:auto;flex:none;width:26px;height:26px;padding:0;justify-content:center}
+.hs-flt{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:12px;color:#94a3b8}.hs-flt select{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px}
+.hs-list{display:flex;flex-direction:column;margin-top:4px}
+.hs{display:grid;grid-template-columns:44px 64px minmax(0,1fr) 28px;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px}.hs:last-child{border-bottom:0}
+.hs>b{font-variant-numeric:tabular-nums;color:var(--text-main);padding-top:3px}.hs-m{color:#94a3b8;padding-top:3px;white-space:nowrap}
+.hs-c{display:flex;flex-direction:column;gap:2px;min-width:0}.hs-c small{color:#94a3b8;padding-left:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-t{text-align:left;background:rgba(255,255,255,.05);border:1px solid var(--border-glow);color:var(--text-main);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs-t:hover{background:rgba(255,255,255,.1)}
+.hs-t.no{border-style:dashed;color:#f59e0b;background:transparent}
+.hs-x{width:26px;height:26px;border-radius:8px;border:0;background:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0}.hs-x:hover{background:rgba(248,113,113,.15);color:#fca5a5}
+#wsHistBox .ws-chips span{white-space:normal;text-align:center}
+.ws-sug{display:block;width:100%;text-align:left;padding:6px 10px;border-radius:10px;border:1px dashed var(--border-glow);background:transparent;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ws-sug:hover{color:var(--text-main);background:rgba(255,255,255,.05)}
+.wk-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:13px}.wk-nav .btn-mini{width:32px;height:30px;padding:0;justify-content:center;font-size:16px}.wk-nav .btn-mini:disabled{opacity:.35;cursor:default}
+.wk-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.6cqw,14px);height:150px;margin:12px 0 10px}
+.wk-c{display:flex;flex-direction:column;min-width:0}.wk-b{flex:1;display:flex;flex-direction:column-reverse;justify-content:flex-start;border-bottom:1px solid rgba(255,255,255,.12);overflow:hidden;border-radius:6px 6px 0 0}.wk-b i{display:block;width:100%;min-height:2px;border-top:1px solid rgba(0,0,0,.35)}
+.wk-c small{height:20px;line-height:20px;text-align:center;font-size:10px;color:var(--text-muted)}.wk-c.today small{color:var(--accent-cyan);font-weight:800}
+.wk-rows{display:flex;flex-direction:column}.wk-r{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px}.wk-r:last-child{border-bottom:0}
+.wk-d{width:10px;height:10px;border-radius:3px}.wk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-r b{font-variant-numeric:tabular-nums}.wk-r em{font-style:normal;font-size:11px;min-width:72px;text-align:right;color:var(--text-muted)}.wk-r em.up{color:#34d399}.wk-r em.dn{color:var(--text-muted)}.wk-r.none .wk-n{color:#f59e0b}
+@container ws (max-width:360px){.wk-r{grid-template-columns:10px minmax(0,1fr) auto}.wk-r em{grid-column:2/-1;text-align:left}}
+.hs-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@container ws (max-width:340px){.ws-dock{padding:10px}.ws-tile{height:58px}.ws-tile span{font-size:10px}}
+@media (max-width:520px){.hs{grid-template-columns:40px 56px minmax(0,1fr) 26px;gap:6px}}
 /* ===== перерыв: активности, цепочка, лёгкий режим ===== */
 .ws-how{font-size:12px;line-height:1.5;color:#cbd5e1;margin:6px 0 2px;max-height:9.5em;overflow:auto}
 .ws-chain{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}.ws-chain i{font-style:normal;font-size:15px;opacity:.4;padding:2px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.12)}
@@ -7386,7 +7426,7 @@ const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=[3,5,10,15]
   const t=w.tm;if(t){if(t.for===iso()){w.ov={day:iso(),prev:{target:w.target,start:h.start,end:h.end},val:{target:t.target,start:t.start,end:t.end}};w.target=t.target;h.start=t.start;h.end=t.end;h.slots=(t.slots||[]).map(x=>({id:x.id||sid(),t:x.t,lock:1}));h.slotsDay=iso();w.tmApplied=iso()}if(t.for<=iso())delete w.tm}}if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const todayLog=()=>W().log[iso()]||[];
-let post=false,lastMove='';
+let post=false,lastMove='',lastT=null;
 const toM=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?(+m[1])*60+(+m[2]):0};
 const hhmm=n=>{n=Math.round(n);return String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
@@ -7461,9 +7501,9 @@ card.innerHTML=`<div class="card-title"><span>🧱 Подходы дня</span><
 <div style="margin-top:8px"><b>Выходы без штрафа</b><br>⏹ <i>Остановить без штрафа</i> — прервать подход (не засчитывается, ничего не отнимается).<br>↩ <i>Растёкся? Вернуться на 5 минут</i> — короткий ритуал (выдохнуть, закрыть отвлекающее, вернуться к файлу) и 5-минутный подход. Считается отдельно как «возврат после срыва» (+5 XP).</div>
 <div style="margin-top:8px"><b>⚓ Якорь</b> — внешний дедлайн: время и «кто или что ждёт результата». Создаёт напоминание на сегодня.<br><b>📋 Ритуалы</b> — редактор чек-листов (вход, быстрый вход за 30 сек, возврат после срыва, список движений, утро, закрытие дня).<br><b>Голос:</b> «начни подход» / «запусти подход». <b>Статистика:</b> график за 14 дней во вкладке «Инсайты».</div>
 <div style="text-align:right;margin-top:8px"><button class="btn-mini" id="wsHelpClose">Свернуть ▲</button></div></div><div class="ws-main"><div class="orb ws-orb" id="wsRing"><i class="orb-mist"></i><i class="orb-liq"><u></u><u></u></i><i class="orb-gloss"></i><div class="orb-c"><b id="wsT" style="display:none">15:00</b><div class="fc-host fc-ws" data-src="ws"></div><small id="wsP">готов</small></div></div>
-<div class="ws-side"><div class="ws-dots" id="wsDots"></div><div class="ws-chips" id="wsLine"></div><div class="ws-hint" id="wsHint"></div></div></div>
+<div class="ws-side"><div class="ws-dots" id="wsDots"></div><div class="ws-chips" id="wsLine"></div><button class="ws-task" id="wsTaskChip" type="button" title="Над какой миссией или задачей этот подход"><span class="ws-task-i">🎯</span><span class="ws-task-t" id="wsTaskT">Выбрать задачу…</span><span class="ws-task-e" id="wsTaskE">Выбрать</span></button><button class="ws-sug" id="wsTaskSug" type="button" style="display:none"></button><div class="ws-hint" id="wsHint"></div></div></div>
 <div class="ws-rh" id="wsRh"></div><div class="ws-move" id="wsMove"></div>
-<div class="ws-btns"><button class="btn btn-primary ws-go" id="wsStart">▶ Начать подход</button><button class="btn" id="wsPause" style="display:none">⏸ Пауза</button><button class="btn" id="wsStop" style="display:none">⏹ Остановить</button><button class="btn" id="wsBrk">🏃 Перерыв</button><button class="btn" id="wsWarm" title="Разминка всего тела по шагам">🔥 Разминка</button><button class="btn" id="wsRet" title="Растёкся? Короткий ритуал и 5-минутный подход">↩ Вернуться на 5 мин</button></div>
+<div class="ws-dock" id="wsDock"><button class="btn btn-primary ws-go" id="wsStart" type="button">▶ Начать подход</button><button class="btn ws-go ws-go2" id="wsPause" type="button" style="display:none">⏸ Пауза</button><div class="ws-tiles"><button class="ws-tile" id="wsBrk" type="button" title="Перерыв на движение"><i>🏃</i><span>Перерыв</span></button><button class="ws-tile" id="wsWarm" type="button" title="Разминка всего тела по шагам"><i>🔥</i><span>Разминка</span></button><button class="ws-tile" id="wsRet" type="button" title="Растёкся? Короткий ритуал и 5-минутный подход"><i>↩</i><span>Возврат 5 мин</span></button><button class="ws-tile" id="wsPlus" type="button" title="Продлить текущий таймер на 5 минут" style="display:none"><i>＋5</i><span>Продлить</span></button><button class="ws-tile" id="wsTask" type="button" title="Сменить задачу этого подхода" style="display:none"><i>🎯</i><span>Задача</span></button><button class="ws-tile ws-stop" id="wsStop" type="button" title="Остановить без штрафа" style="display:none"><i>⏹</i><span>Стоп</span></button></div></div>
 <div class="ws-post" id="wsPost"><button data-a="more">▶ Ещё подход</button><button data-a="brk">🏃 Перерыв</button><button data-a="done">✓ На сегодня хватит</button></div>
 <details class="ws-more"><summary>⚙ Настройка подходов</summary><div class="ws-cfg" id="wsCfg"></div></details>
 <details class="ws-more" id="wsLogBox"><summary>🕒 Лента сегодня</summary><div class="ws-log" id="wsLog"></div></details>`;
@@ -7476,22 +7516,24 @@ function paint(){const w=W(),r=state.workRun,done=todayLog().length,now=Date.now
  $('wsRing').style.setProperty('--p',Math.max(0,Math.min(1,frac)).toFixed(3));$('wsRing').classList.toggle('brk',!!r&&r.phase==='break');$('wsRing').classList.toggle('run',!!r&&!r.paused);
  T($('wsT'),r?mmss(rem):mmss(curLen()*60));
  T($('wsP'),r?(r.paused?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':'подход '+(done+1)):'готов');
- $('wsStart').style.display=r?'none':'';$('wsPause').style.display=r?'':'none';$('wsStop').style.display=r?'':'none';T($('wsPause'),r&&r.paused?'▶ Продолжить':'⏸ Пауза');
- $('wsRet').style.display=r&&r.phase==='set'?'none':'';$('wsBrk').style.display=r?'none':'';$('wsWarm').style.display=r?'none':'';
+ {const isSet=!!r&&r.phase==='set',sh=(id,on)=>{const e=$(id),v=on?'':'none';if(e.style.display!==v)e.style.display=v};
+  sh('wsStart',!r);sh('wsPause',!!r);sh('wsBrk',!r);sh('wsWarm',!r);sh('wsRet',!r);sh('wsPlus',!!r);sh('wsTask',isSet);sh('wsStop',!!r);
+  $('wsDock').style.setProperty('--n',r&&!isSet?2:3);T($('wsPause'),r&&r.paused?'▶ Продолжить':'⏸ Пауза');paintTask(r)}
+ 
  T($('wsStart'),'▶ Подход '+(done+1)+' · '+curLen()+' мин'+(w.mode!=='box'&&curLen()<w.len?' 🌅':''));
- const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0)+'|'+(r.ci||0):(r&&r.phase==='set'?'s|'+(r.micro||'')+'|'+(taskLabel(r.task)||r.quest||''):'');
+ const mv=$('wsMove'),mk=r&&r.phase==='break'?'b|'+r.move+'|'+(r.did?1:0)+'|'+(r.ci||0):(r&&r.phase==='set'&&r.micro?'s|'+r.micro:'');
  /* кнопки перерыва пересоздаём ТОЛЬКО когда изменился их состав — иначе нажатие «Сделал(а)» терялось между pointerdown и click */
- if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?brkHtml(r):`<b>🎯 Сейчас:</b> ${esc(r.micro||'')}${(r.task||r.quest)?' <small>· '+esc(taskLabel(r.task)||r.quest)+'</small>':' <small>· без задачи</small>'} <button class="btn-mini" data-tk="run" aria-label="Выбрать задачу">🎯 Задача</button>`}}
+ if(mv.dataset.k!==mk){mv.dataset.k=mk;if(!mk)mv.style.display='none';else{mv.style.display='block';mv.innerHTML=r.phase==='break'?brkHtml(r):`<b>🪜 Маленький шаг:</b> ${esc(r.micro||'')}`}}
  T($('hudSets'),done+'/'+w.target);$('wsPost').style.display=post&&!r?'flex':'none';
  const stt=$('wsStepT');if(stt&&r&&r.ends){const ci=r.ci||0;T(stt,mmss(Math.max(0,(r.paused?r.paused-(r.end-r.ends[ci]):r.ends[ci]-now)/1000)))}
  perfApply()}
-function render(){try{tgKick()}catch(e){}const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0);
+function render(){try{tgKick()}catch(e){}lastT=findLastTask();const w=W(),done=todayLog(),m=w.moves[iso()]||0,rt=w.returns[iso()]||0,mins=done.reduce((a,x)=>a+x.min,0);
  $('wsDots').innerHTML='<b class="ws-cnt">'+done.length+'<span>/'+w.target+'</span></b><div class="ws-pips'+(Math.max(w.target,done.length)>14?' dense':'')+'">'+Array.from({length:Math.max(w.target,done.length)},(_,i)=>`<i class="${i<done.length?'on':''}"></i>`).join('')+'</div><span class="ws-step"><button class="btn-mini" data-t="-1" title="Меньше подходов" aria-label="Меньше подходов">−</button><button class="btn-mini" data-t="1" title="Больше подходов" aria-label="Больше подходов">＋</button></span>';
  $('wsLine').innerHTML=`<span title="Минут фокуса сегодня">⏱ <b>${mins}</b> мин</span><span title="Перерывов на движение">🏃 <b>${m}</b></span><span title="Возвратов после срыва">↩ <b>${rt}</b></span>`;
  
  $('wsHint').innerHTML=w.mode==='box'?'Режим «10 минут»: после таймера можно остановиться — это тоже победа.':'Подход — это короткий отрезок. Выход всегда есть, перерыв только по таймеру.';
  const cfgH=`<div class="ws-row"><span>Длина подхода</span><div class="ws-seg">${[10,15,25].map(x=>`<button data-l="${x}" class="${w.len===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>Перерыв</span><div class="ws-seg">${BP().mode==='chain'?`<button class="on" disabled>по списку · ${BL()} мин</button>`:[3,5,10,15].map(x=>`<button data-bl="${x}" class="${w.brk===x?'on':''}">${x} мин</button>`).join('')}</div></div><div class="ws-row"><span>🏃 ${BMODES[BP().mode][1]} · ${onList().length} из ${BP().list.length}</span><div class="ws-seg"><button class="on" data-act="brk">Настроить</button><button data-act="warm">🔥 Разминка</button></div></div><div class="ws-row ws-tg"><button data-m="box" class="${w.mode==='box'?'on':''}">🧪 10 минут и можно остановиться</button><button data-m="ritual" class="${w.ritualOn?'on':''}">🚪 Ритуал входа</button><button data-m="auto" class="${w.autoBreak?'on':''}">☕ Авто-перерыв</button></div><div class="ws-row"><span>🌅 Плавный разгон утром</span><div class="ws-seg">${[0,1,2,3].map(x=>`<button data-r="${x}" class="${w.rampN===x?'on':''}">${x?x+' подх.':'выкл'}</button>`).join('')}</div></div><div class="ws-row"><span>Окно дня</span><span class="ws-tm"><input type="time" data-h="start" value="${w.rh.start}"> – <input type="time" data-h="end" value="${w.rh.end}"></span></div><div class="ws-row"><span>Подходов до 12:00</span><div class="ws-seg">${[0,1,2,3,4,5].map(x=>`<button data-mq="${x}" class="${w.rh.morning===x?'on':''}">${x}</button>`).join('')}</div></div><div class="ws-row"><span>⚡ Плавность</span><div class="ws-seg">${[['auto','Авто'],['lite','Лёгкая'],['full','Красивая']].map(x=>`<button data-pf="${x[0]}" class="${w.perf===x[0]?'on':''}">${x[1]}</button>`).join('')}</div></div><div class="ws-row ws-tg"><button data-act="plan">🔔 Напомнить по плану сегодня</button></div>`;setH($('wsCfg'),cfgH,true);
- $('wsLogBox').style.display=done.length?'':'none';$('wsLog').innerHTML=done.length?done.map(x=>`<div class="ws-li"><b>${new Date(x.t).toTimeString().slice(0,5)}</b><span>${x.min} мин${x.ret?' ↩':''}</span>${logTask(x)?'<em>🎯 '+esc(taskLabel(logTask(x)))+'</em>':''}${x.micro?'<em>'+esc(x.micro)+'</em>':''}</div>`).join(''):'';
+ $('wsLogBox').style.display=done.length?'':'none';{sortLog(done);const nt=done.filter(x=>!logTask(x)).length;$('wsLog').innerHTML=done.length?done.map((x,i)=>`<div class="ws-li"><b>${new Date(x.t).toTimeString().slice(0,5)}</b><span>${x.min} мин${x.ret?' ↩':''}</span>${logTask(x)?'<em>🎯 '+esc(taskLabel(logTask(x)))+'</em>':'<em class="no">без задачи</em>'}${x.micro?'<em class="mi">'+esc(x.micro)+'</em>':''}<button class="btn-mini ws-ed" data-ls="edit" data-i="${i}" title="Изменить подход: задача, время, длительность" aria-label="Изменить подход">✎</button></div>`).join('')+(nt>1?`<div class="ws-note" style="padding-top:8px">Без задачи: ${nt} · <button class="btn-mini" data-ls="bulk">🎯 назначить всем</button></div>`:''):''}
  paint();rhr()}
 /* ---------- задача подхода: миссия (+ подзадача), ссылка по id, имена — снимок на случай переименования/удаления ---------- */
 const qById=id=>(id===undefined||id===null||id==='')?null:state.quests.find(q=>String(q.id)===String(id))||null;
@@ -7500,23 +7542,32 @@ function taskMission(t){if(!t)return'';const q=qById(t.q);return q?q.name:(t.qn|
 function taskLabel(t){if(!t)return'';const q=qById(t.q),s=t.s!==undefined&&q?(q.subtasks||[]).find(x=>String(x.id)===String(t.s)):null;return taskMission(t)+(s?' › '+s.title:(t.s!==undefined&&t.sn?' › '+t.sn:''))}
 /* задача записи лога: новое поле task, иначе старое q (название миссии) — сопоставляем по названию, если миссия одна */
 function logTask(e){if(!e)return null;if(e.task)return e.task;if(e.q){const m=state.quests.filter(q=>q.name===e.q);return m.length===1?{q:m[0].id,qn:m[0].name}:{q:'',qn:e.q}}return null}
-function subOpts(qid,sid){const q=qById(qid),subs=q?(q.subtasks||[]).filter(x=>!x.done||String(x.id)===String(sid)):[];return '<option value="">— вся миссия —</option>'+subs.map(x=>`<option value="${esc(x.id)}"${sid!==undefined&&String(x.id)===String(sid)?' selected':''}>${esc(x.title)}</option>`).join('')}
-function taskPick(id,cur){const open=state.quests.filter(q=>!isQuestDone(q.id)||(cur&&String(cur.q)===String(q.id)));
- return `<select id="${id}Q" data-tp="${id}" style="flex:1"><option value="">— без миссии —</option>${open.map(q=>`<option value="${esc(q.id)}"${cur&&String(cur.q)===String(q.id)?' selected':''}>${esc(q.name)}</option>`).join('')}</select></div><div class="rrow"><select id="${id}S" style="flex:1">${subOpts(cur&&cur.q,cur&&cur.s)}</select>`}
+function subOpts(qid,sid,all){const q=qById(qid),subs=q?(q.subtasks||[]).filter(x=>all||!x.done||String(x.id)===String(sid)):[];return '<option value="">— вся миссия —</option>'+subs.map(x=>`<option value="${esc(x.id)}"${sid!==undefined&&String(x.id)===String(sid)?' selected':''}>${esc(x.title)}</option>`).join('')}
+function taskPick(id,cur,all){const open=all?state.quests.slice():state.quests.filter(q=>!isQuestDone(q.id)||(cur&&String(cur.q)===String(q.id)));
+ const gone=all&&cur&&cur.qn&&!qById(cur.q)?`<option value="__keep" selected>${esc(cur.qn)} (миссии больше нет)</option>`:'';
+ return `<select id="${id}Q" data-tp="${id}"${all?' data-all="1"':''} style="flex:1"><option value="">— без миссии —</option>${gone}${open.map(q=>`<option value="${esc(q.id)}"${cur&&String(cur.q)===String(q.id)?' selected':''}>${esc(q.name)}${all&&isQuestDone(q.id)?' ✓':''}</option>`).join('')}</select></div><div class="rrow"><select id="${id}S" style="flex:1">${subOpts(cur&&cur.q,cur&&cur.s,all)}</select>`}
 const taskRead=id=>{const q=$(id+'Q').value,s=$(id+'S').value;return q?taskNew(q,s):null};
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.tp){const id=t.dataset.tp,sel=$(id+'S');if(sel)sel.innerHTML=subOpts(t.value,undefined)}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.tp){const id=t.dataset.tp,sel=$(id+'S');if(sel)sel.innerHTML=subOpts(t.value,undefined,t.dataset.all==='1')}});
 const slotTask=()=>{const sl=dayPlan()[todayLog().length];return sl&&sl.task?sl.task:null};
+/* задача, выбранная пользователем для следующих подходов: действует до конца дня, иначе берётся из плана */
+const nextTask=()=>{const w=W();return w.nextDay===iso()?(w.nextTask||null):slotTask()};
+function setNext(t){const w=W();w.nextTask=t||null;w.nextDay=iso();persist()}
+function paintTask(r){const chip=$('wsTaskChip'),sug=$('wsTaskSug'),brk=!!r&&r.phase==='break',v=brk?'none':'';if(chip.style.display!==v)chip.style.display=v;
+ const want=!r&&!nextTask()&&lastT,sv=want?'':'none';if(sug.style.display!==sv)sug.style.display=sv;if(want)T(sug,'↻ Как в прошлый раз: '+taskLabel(lastT));
+ if(brk)return;const tk=r?r.task:nextTask(),lb=tk?taskLabel(tk):'';T($('wsTaskT'),lb||'Выбрать задачу…');chip.classList.toggle('empty',!lb);T($('wsTaskE'),r?'Сменить':(lb?'Изменить':'Выбрать'))}
+function findLastTask(){const w=W();let b=null;Object.keys(w.log).forEach(k=>(w.log[k]||[]).forEach(x=>{const t=logTask(x);if(t&&(!b||x.t>b.at))b={at:x.t,t}}));return b&&b.t}
+$('wsTaskSug').onclick=()=>{if(lastT){setNext(lastT);paint()}};
 /* окно выбора задачи (для идущего подхода и для слота плана) */
 function taskModal(title,cur,onOk){const box=$('ritRunBox'),cl=()=>$('ritRun').classList.remove('open');box.onchange=null;
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🎯 ${esc(title)}</b><button class="rb" id="tkX">✕</button></div><div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">Один подход — одна задача. Время засчитается на неё.</div><div class="rrow">${taskPick('tk',cur)}</div><div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="tkOk" style="flex:1">Готово</button><button class="btn" id="tkNo">Отмена</button></div>`;
  $('ritRun').classList.add('open');$('tkX').onclick=cl;$('tkNo').onclick=cl;$('tkOk').onclick=()=>{const t=taskRead('tk');cl();onOk(t)}}
-function pickRunTask(){const r=state.workRun;if(!r||r.phase!=='set')return;taskModal('Над чем подход?',r.task,t=>{if(state.workRun!==r)return;r.task=t;r.quest=taskMission(t);persist();paint()})}
+function pickRunTask(){const r=state.workRun;if(!r||r.phase!=='set')return;taskModal('Над чем подход?',r.task,t=>{if(state.workRun!==r)return;r.task=t;r.quest=taskMission(t);setNext(t);persist();paint()})}
 function setSlotTask(i,t){const h=W().rh,sl=dayPlan()[i];if(!sl)return;
  if(sl.id){const rec=h.slots.find(x=>x.id===sl.id);if(rec){if(t)rec.task=t;else delete rec.task;if(!rec.lock&&!rec.task)h.slots=h.slots.filter(x=>x!==rec)}}
  else if(t)h.slots.push({id:sid(),t:sl.t,lock:0,task:t});
  persist();rhr(true);render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(b&&b.dataset.tk==='run')pickRunTask()});
-function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:curLen(),tk=o.task!==undefined?o.task:(o.ret?null:slotTask());state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:tk?taskMission(tk):(o.quest||''),task:tk||null,ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
+function begin(o){try{stopTimer();fcSeq=null}catch(e){}const w=W();o=o||{};const len=o.ret?5:curLen(),tk=o.task!==undefined?o.task:(o.ret?null:nextTask());if(!o.ret&&o.task!==undefined){w.nextTask=tk||null;w.nextDay=iso()}state.workRun={phase:'set',end:Date.now()+len*60000,total:len*60,micro:o.micro||'',quest:tk?taskMission(tk):(o.quest||''),task:tk||null,ret:!!o.ret,box:w.mode==='box'};post=false;persist();playSound('hook');fxBurst(innerWidth/2,innerHeight/3,25);render()}
 function startSet(o){if(state.workRun)return;const w=W();if(w.ritualOn&&!(o&&o.ret)){const r=w.rituals.find(x=>x.id===w.startId&&x.kind==='start')||w.rituals.find(x=>x.kind==='start');if(r)return runRit(r,res=>begin(res));}begin(o)}
 /* ---------- запуск перерыва: случайно / по очереди / цепочкой ---------- */
 function startBreak(o){if(state.workRun)return;try{stopTimer();fcSeq=null}catch(e){}o=o||{};const w=W(),b=BP(),en=onList();let steps,mode=b.mode;
@@ -7560,7 +7611,7 @@ setInterval(tick,300);document.addEventListener('visibilitychange',()=>{if(!docu
 function runRit(r,after){const box=$('ritRunBox'),isStart=r.kind==='start';
  box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${r.icon} ${esc(r.name)}</b><button class="rb" id="rrX">✕</button></div><div style="font-size:12px;color:#94a3b8;margin:4px 0 8px">${isStart?'Один и тот же набор действий снижает сопротивление: мозг привыкает связывать ритуал с работой.':'Отмечайте шаги по ходу — не обязательно все.'}</div>`+
  r.steps.map((t,i)=>`<label class="st"><input type="checkbox" data-i="${i}"> <span>${esc(t)}</span></label>`).join('')+
- (isStart?`<div style="margin-top:10px;font-size:13px">🎯 Над чем подход?<div class="rrow">${taskPick('rr',slotTask())}</div><div class="rrow"><input type="text" id="rrM" placeholder="Смехотворно маленький шаг: например, открыть файл и написать заголовок"></div></div>`:'')+
+ (isStart?`<div style="margin-top:10px;font-size:13px">🎯 Над чем подход?<div class="rrow">${taskPick('rr',nextTask())}</div><div class="rrow"><input type="text" id="rrM" placeholder="Смехотворно маленький шаг: например, открыть файл и написать заголовок"></div></div>`:'')+
  `<div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="rrOk" style="flex:1">✅ Готово${isStart?' — начать подход':''}</button><button class="btn" id="rrSkip">${isStart?'Пропустить ритуал':'Закрыть'}</button></div>`;
  const close=()=>$('ritRun').classList.remove('open');$('ritRun').classList.add('open');
  box.onchange=e=>{const l=e.target.closest('label.st');if(l)l.classList.toggle('ok',e.target.checked);if(e.target.checked)playSound('click')};
@@ -7842,7 +7893,10 @@ window.rsTomorrow={open:tmOpen,get:tmGet,plan:tmPlan};
 /* ---------- события карточки ---------- */
 $('wsStart').onclick=()=>startSet({});$('wsRet').onclick=startReturn;$('wsBrk').onclick=startBreak;
 $('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){const ne=Date.now()+r.paused,sh=ne-r.end;r.end=ne;if(r.ends)r.ends=r.ends.map(x=>x+sh);r.paused=null}else r.paused=Math.max(0,r.end-Date.now());persist();paint()};
-$('wsStop').onclick=()=>{const r=state.workRun;if(!r)return;askConfirm('Остановить без штрафа? Подход не засчитается, но и ничего страшного — можно вернуться на 5 минут.',()=>{state.workRun=null;persist();render()},'Остановить')};
+$('wsStop').onclick=()=>{const r=state.workRun;if(!r)return;askConfirm(r.phase==='break'?'Закончить перерыв раньше времени?':'Остановить без штрафа? Подход не засчитается, но и ничего страшного — можно вернуться на 5 минут.',()=>{state.workRun=null;persist();render()},r.phase==='break'?'Закончить':'Остановить')};
+$('wsPlus').onclick=()=>{const r=state.workRun;if(!r)return;if(r.total>=180*60)return showToast('Это максимум: 3 часа','#94a3b8');const ms=300000;if(r.paused)r.paused+=ms;else r.end+=ms;if(r.ends&&r.ends.length)r.ends[r.ends.length-1]+=ms;r.total+=300;persist();render();showToast('＋5 минут к '+(r.phase==='break'?'перерыву':'подходу'),'#06b6d4')};
+$('wsTask').onclick=pickRunTask;
+$('wsTaskChip').onclick=()=>{const r=state.workRun;if(r&&r.phase==='set')return pickRunTask();if(r)return;taskModal('Над чем будет подход?',nextTask(),t=>{setNext(t);paint()})};
 $('wsMove').onclick=e=>{const b=e.target.closest('button'),r=state.workRun;if(!b||!r)return;const a=b.dataset.a;
  if(a==='did'){const ch=r.steps&&r.steps.length>1;r.did=true;playSound('xp');fxBurst(innerWidth/2,innerHeight/2,25,['#10b981','#34d399']);if(ch&&(r.ci||0)<r.steps.length-1)advStep(r);persist();paint()}
  else if(a==='skip'){advStep(r);persist();paint()}
@@ -8068,21 +8122,61 @@ let hTP=30,iTP=7;
 const tbtBtns=(a,cur)=>`<div class="ws-seg tbt-p">${[[7,'7 дн'],[30,'30 дн'],[0,'всё']].map(x=>`<button data-tp="${a}" data-d="${x[0]}" class="${cur===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>`;
 function tbtDraw(){const el=$('wsTbt');if(el)el.innerHTML=tbtBtns('i',iTP)+tbtHtml(iTP,10)}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-tp]');if(!b)return;const d=+b.dataset.d;if(b.dataset.tp==='i'){iTP=d;tbtDraw()}else if(b.dataset.tp==='h'){hTP=d;histRender()}});
-function histRender(){const w=W(),keys=Object.keys(w.log).filter(k=>(w.log[k]||[]).length).sort().reverse(),today=iso();
- const tot=keys.reduce((s,k)=>s+w.log[k].length,0),tm=keys.reduce((s,k)=>s+w.log[k].reduce((a,x)=>a+x.min,0),0);let best={n:0,k:''};keys.forEach(k=>{if(w.log[k].length>best.n)best={n:w.log[k].length,k}});
- const rec=keys.slice(0,14);let am=0,dd=0,ev=0;rec.forEach(k=>w.log[k].forEach(x=>{const m=tM(x.t);if(m<720)am++;else if(m<1020)dd++;else ev++}));const rt=am+dd+ev,sk=Math.min(keys.length,hShow);
- let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🗂 История подходов</b><button class="rb" data-a="close">✕</button></div><div class="ws-chips" style="margin:10px 0"><span>🧱 <b>${tot}</b> подходов</span><span>⏱ <b>${fmtT(tm)}</b></span><span>📅 <b>${keys.length}</b> дн.</span>${best.n?`<span>🏆 рекорд <b>${best.n}</b> · ${fmtD(best.k)}</span>`:''}</div><details class="ws-more" style="margin:0 0 10px"><summary>🎯 Время по задачам</summary><div class="ws-cfg">${tbtBtns('h',hTP)}${tbtHtml(hTP,12)}</div></details>`;
- if(rt)h+=`<div class="rh-st ${ev/rt>.5?'lag':'day'}" style="margin-bottom:10px">Последние ${rec.length} дн. с подходами: 🌅 до 12:00 — <b>${Math.round(am/rt*100)}%</b>, ☀ 12–17 — <b>${Math.round(dd/rt*100)}%</b>, 🌙 после 17:00 — <b>${Math.round(ev/rt*100)}%</b>.${ev/rt>.5?' Перекос в вечер: переноси по одному подходу в утро.':''}</div>`;
- h+=`<details class="ws-more" style="margin-top:0"><summary>＋ Добавить подход или вставить список</summary><div class="ws-cfg"><div class="rrow"><input type="date" id="hD" value="${today}"><input type="time" id="hT" value="${hhmm(nowM())}"><input type="number" id="hM" min="1" max="180" value="${w.len}" style="width:70px"><button data-a="add">＋ Добавить</button></div><div style="color:#94a3b8">Или вставьте список на выбранную дату — строки вида «11:13 · 15 мин» (время — когда подход закончился):</div><textarea id="hI" placeholder="11:13 · 15 мин&#10;11:40 · 15 мин"></textarea><div class="rrow"><button data-a="imp">⬇ Импортировать список</button></div><div style="color:#94a3b8">За вручную добавленные подходы XP не начисляется.</div></div></details>`;
- if(!keys.length)h+='<div style="color:#94a3b8;margin:14px 0">Пока пусто — первый завершённый подход появится здесь и останется навсегда.</div>';
- h+=keys.slice(0,sk).map(k=>{const a=sortLog(w.log[k]),mn=a.reduce((s,x)=>s+x.min,0),m=a.filter(x=>tM(x.t)<720).length,e=a.filter(x=>tM(x.t)>=1020).length;
-  return `<details class="hist-day"${k===today?' open':''}><summary><span>${fmtD(k)}${k===today?' · сегодня':''}</span><span>${a.length} подх · ${fmtT(mn)} · 🌅${m} ☀${a.length-m-e} 🌙${e}</span></summary><div class="hist-chips">${a.map((x,i)=>`<span class="hist-c"${logTask(x)?' title="'+esc(taskLabel(logTask(x)))+'"':''}>${hhmm(tM(x.t))} · ${x.min} мин${x.ret?' ↩':''}${x.man?' ✎':''}${logTask(x)?' 🎯':''}<button data-a="del" data-k="${k}" data-i="${i}" title="Удалить">×</button></span>`).join('')}</div><div style="margin-top:8px"><button class="rb" data-a="copy" data-k="${k}">📋 Скопировать день</button></div></details>`}).join('');
+let hF='';
+const keyOf=x=>{const t=logTask(x);return !t?'__none':((t.q!==undefined&&t.q!=='')?'q:'+t.q:'n:'+(t.qn||''))};
+function histRender(){const w=W(),today=iso(),all=Object.keys(w.log).filter(k=>(w.log[k]||[]).length).sort().reverse();
+ const mp={};let nn=0;all.forEach(k=>w.log[k].forEach(x=>{const kk=keyOf(x);if(kk==='__none'){nn++;return}const t=logTask(x);(mp[kk]=mp[kk]||{n:taskMission(t)||'—',c:0}).c++}));
+ if(hF&&hF!=='__none'&&!mp[hF])hF='';if(hF==='__none'&&!nn)hF='';
+ const mt=x=>!hF||keyOf(x)===hF,keys=all.filter(k=>w.log[k].some(mt)),fl=k=>sortLog(w.log[k]).filter(mt);
+ const tot=keys.reduce((s,k)=>s+fl(k).length,0),tm=keys.reduce((s,k)=>s+fl(k).reduce((a,x)=>a+x.min,0),0);let best={n:0,k:''};keys.forEach(k=>{const n=fl(k).length;if(n>best.n)best={n,k}});
+ const rec=keys.slice(0,14);let am=0,dd=0,ev=0;rec.forEach(k=>fl(k).forEach(x=>{const m=tM(x.t);if(m<720)am++;else if(m<1020)dd++;else ev++}));const rt=am+dd+ev,sk=Math.min(keys.length,hShow);
+ const opts='<option value="">Все подходы</option>'+(nn?`<option value="__none"${hF==='__none'?' selected':''}>⚠ Без задачи (${nn})</option>`:'')+Object.keys(mp).sort((a,b)=>mp[a].n.localeCompare(mp[b].n,'ru')).map(kk=>`<option value="${esc(kk)}"${hF===kk?' selected':''}>${esc(mp[kk].n)} (${mp[kk].c})</option>`).join('');
+ let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🗂 История подходов</b><button class="rb" data-a="close">✕</button></div><div class="ws-chips ws-chips-l" style="margin:10px 0"><span>🧱 <b>${tot}</b> подходов</span><span>⏱ <b>${fmtT(tm)}</b></span><span>📅 <b>${keys.length}</b> дн.</span>${best.n?`<span>🏆 рекорд <b>${best.n}</b> · ${fmtD(best.k)}</span>`:''}</div>`;
+ if(all.length)h+=`<div class="hs-flt"><label for="hFlt">🎯 Показать</label><select id="hFlt">${opts}</select></div>`;
+ h+=`<details class="ws-more" style="margin:0 0 10px"><summary>🎯 Время по задачам</summary><div class="ws-cfg">${tbtBtns('h',hTP)}${tbtHtml(hTP,12)}</div></details>`;
+ if(rt&&!hF)h+=`<div class="rh-st ${ev/rt>.5?'lag':'day'}" style="margin-bottom:10px">Последние ${rec.length} дн. с подходами: 🌅 до 12:00 — <b>${Math.round(am/rt*100)}%</b>, ☀ 12–17 — <b>${Math.round(dd/rt*100)}%</b>, 🌙 после 17:00 — <b>${Math.round(ev/rt*100)}%</b>.${ev/rt>.5?' Перекос в вечер: переноси по одному подходу в утро.':''}</div>`;
+ h+=`<details class="ws-more" style="margin-top:0"><summary>＋ Добавить подход или вставить список</summary><div class="ws-cfg"><div class="rrow"><input type="date" id="hD" value="${today}"><input type="time" id="hT" value="${hhmm(nowM())}"><input type="number" id="hM" min="1" max="180" value="${w.len}" style="width:70px"><button data-a="add">＋ Добавить</button></div><div style="color:#94a3b8">Или вставьте список на выбранную дату — строки вида «11:13 · 15 мин» (время — когда подход закончился):</div><textarea id="hI" placeholder="11:13 · 15 мин&#10;11:40 · 15 мин"></textarea><div class="rrow"><button data-a="imp">⬇ Импортировать список</button></div><div style="color:#94a3b8">За вручную добавленные подходы XP не начисляется. Задачу можно назначить потом: нажмите на подход в списке.</div></div></details>`;
+ if(!all.length)h+='<div style="color:#94a3b8;margin:14px 0">Пока пусто — первый завершённый подход появится здесь и останется навсегда.</div>';
+ h+=keys.slice(0,sk).map(k=>{const a=sortLog(w.log[k]),f=a.filter(mt),mn=f.reduce((s,x)=>s+x.min,0),m=f.filter(x=>tM(x.t)<720).length,e=f.filter(x=>tM(x.t)>=1020).length,miss=a.filter(x=>!logTask(x)).length;
+  return `<details class="hist-day"${k===today||hF?' open':''}><summary><span>${fmtD(k)}${k===today?' · сегодня':''}</span><span>${f.length} подх · ${fmtT(mn)} · 🌅${m} ☀${f.length-m-e} 🌙${e}</span></summary><div class="hs-list">${a.map((x,i)=>{if(!mt(x))return'';const tk=logTask(x);return `<div class="hs${x.ret?' ret':''}"><b>${hhmm(tM(x.t))}</b><span class="hs-m">${x.min} мин${x.ret?' ↩':''}${x.man?' ✍':''}</span><div class="hs-c"><button class="hs-t${tk?'':' no'}" data-a="edit" data-k="${k}" data-i="${i}" title="Изменить подход: задача, время, длительность">${tk?'🎯 '+esc(taskLabel(tk)):'＋ Назначить задачу'}</button>${x.micro?'<small>'+esc(x.micro)+'</small>':''}</div><button class="hs-x" data-a="del" data-k="${k}" data-i="${i}" title="Удалить подход" aria-label="Удалить подход">×</button></div>`}).join('')}</div><div class="hs-act">${miss?`<button class="rb" data-a="bulk" data-k="${k}">🎯 Назначить задачу (без задачи: ${miss})</button>`:''}<button class="rb" data-a="copy" data-k="${k}">📋 Скопировать день</button></div></details>`}).join('');
  if(keys.length>sk)h+=`<div class="rrow"><button class="rb" data-a="more">Показать ещё (осталось ${keys.length-sk} дн.)</button></div>`;
- if(keys.length)h+=`<div class="rrow" style="margin-top:12px"><button class="rb" data-a="copyall">📋 Скопировать всю историю</button></div>`;
+ if(all.length)h+=`<div class="rrow" style="margin-top:12px"><button class="rb" data-a="copyall">📋 Скопировать всю историю</button></div>`;
  $('wsHistBox').innerHTML=h}
+$('wsHistBox').onchange=e=>{if(e.target.id==='hFlt'){hF=e.target.value;hShow=30;histRender()}};
+/* ---------- правка уже пройденного подхода: задача, время, длительность, заметка ---------- */
+const eM=document.createElement('div');eM.className='rmodal';eM.id='wsEditM';eM.innerHTML='<div class="rbox" id="wsEditBox"></div>';document.body.appendChild(eM);
+const eClose=()=>eM.classList.remove('open');
+eM.addEventListener('pointerdown',e=>{if(e.target===eM)eClose()});
+function afterEdit(){persist();render();if(hM.classList.contains('open'))histRender();try{chart()}catch(e){}}
+function editSet(k,i){const w=W(),a=w.log[k],e=a&&a[i];if(!e)return;const cur=logTask(e),box=$('wsEditBox'),hm=hhmm(tM(e.t));
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">✎ Подход · ${esc(fmtD(k))} ${hm}</b><button class="rb" id="esX">✕</button></div>
+ <div style="font-size:12px;color:#94a3b8;margin:6px 0 2px">Когда закончился и сколько длился</div>
+ <div class="rrow"><input type="date" id="esD" value="${k}" style="flex:1 1 0;min-width:0"><input type="time" id="esT" value="${hm}" style="flex:1 1 0;min-width:0"></div><div class="rrow" style="align-items:center"><input type="number" id="esM" min="1" max="180" value="${e.min}" style="width:84px"><span style="font-size:12px;color:#94a3b8">минут длился</span></div>
+ <div style="font-size:12px;color:#94a3b8;margin:10px 0 2px">🎯 Над чем был подход (можно любая миссия, в том числе закрытая)</div>
+ <div class="rrow">${taskPick('es',cur,true)}</div>
+ <div class="rrow"><input type="text" id="esN" maxlength="200" value="${esc(e.micro||'')}" placeholder="Заметка или маленький шаг (необязательно)"></div>
+ <div style="font-size:11px;color:#64748b;margin:6px 0 0">XP за подход не пересчитывается, меняется только запись и статистика по задачам.</div>
+ <div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="esOk" style="flex:1">Сохранить</button><button class="btn" id="esDel">🗑 Удалить</button><button class="btn" id="esNo">Отмена</button></div>`;
+ eM.classList.add('open');$('esX').onclick=eClose;$('esNo').onclick=eClose;
+ $('esDel').onclick=()=>{if(!confirm('Удалить этот подход из истории? Начисленный XP останется.'))return;a.splice(i,1);if(!a.length)delete w.log[k];eClose();afterEdit()};
+ $('esOk').onclick=()=>{const ds=$('esD').value,tm=$('esT').value,mn=Math.max(1,Math.min(180,Math.round(+$('esM').value)||e.min));
+  if(!ds||!tm)return showToast('Укажите дату и время','var(--accent-red)');
+  let t=e.t;if(ds!==k||tm!==hm){const p=ds.split('-').map(Number),q=tm.split(':').map(Number);t=new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime();if(isNaN(t))return showToast('Неверная дата или время','var(--accent-red)')}
+  const tgt=w.log[ds]||[];if(tgt.some(x=>x!==e&&x.t===t))return showToast('В это время уже есть подход','#94a3b8');
+  const qv=$('esQ').value,tk=qv==='__keep'?cur:taskRead('es'),nt=$('esN').value.trim().slice(0,200);
+  e.t=t;e.min=mn;if(tk){e.task=tk;e.q=taskMission(tk)}else{delete e.task;delete e.q}if(nt)e.micro=nt;else delete e.micro;
+  if(ds!==k){a.splice(i,1);if(!a.length)delete w.log[k];(w.log[ds]=w.log[ds]||[]).push(e)}
+  sortLog(w.log[ds]);eClose();afterEdit();showToast('Подход обновлён','#10b981')}}
+function bulkTask(k){const w=W(),miss=(w.log[k]||[]).filter(x=>!logTask(x));if(!miss.length)return showToast('У всех подходов этого дня уже есть задача','#94a3b8');
+ const box=$('wsEditBox');box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">🎯 Задача для подходов без задачи</b><button class="rb" id="bkX">✕</button></div><div style="font-size:12px;color:#94a3b8;margin:6px 0 8px">${esc(fmtD(k))}: подходов без задачи — <b>${miss.length}</b>. Выбранная задача будет записана на все. Остальные подходы не меняются.</div><div class="rrow">${taskPick('bk',null,true)}</div><div class="rrow" style="margin-top:12px"><button class="btn btn-primary" id="bkOk" style="flex:1">Назначить</button><button class="btn" id="bkNo">Отмена</button></div>`;
+ eM.classList.add('open');$('bkX').onclick=eClose;$('bkNo').onclick=eClose;
+ $('bkOk').onclick=()=>{const t=taskRead('bk');if(!t)return showToast('Выберите миссию','var(--accent-gold)');miss.forEach(x=>{x.task=t;x.q=taskMission(t)});eClose();afterEdit();showToast('🎯 Задача назначена: '+miss.length,'#10b981')}}
+$('wsLog').onclick=e=>{const b=e.target.closest('[data-ls]');if(!b)return;if(b.dataset.ls==='edit')editSet(iso(),+b.dataset.i);else bulkTask(iso())};
 $('wsHistBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,w=W();
  if(d.a==='close'){hM.classList.remove('open');return}
  if(d.a==='more'){hShow+=30;return histRender()}
+ if(d.a==='edit')return editSet(d.k,+d.i);
+ if(d.a==='bulk')return bulkTask(d.k);
  if(d.a==='copy')return copyTxt(histText([d.k]));
  if(d.a==='copyall')return copyTxt(histText(Object.keys(w.log).filter(k=>(w.log[k]||[]).length).sort()));
  if(d.a==='del'){if(!confirm('Удалить этот подход из истории? Начисленный XP останется.'))return;const a=w.log[d.k];if(a){a.splice(+d.i,1);if(!a.length)delete w.log[d.k]}persist();render();return histRender()}
@@ -8093,9 +8187,28 @@ $('wsHistBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const
   persist();render();showToast(n?'Импортировано подходов: '+n:'Ничего нового не найдено',n?'#10b981':'#94a3b8');return histRender()}};
 $('wsHist').onclick=()=>{hShow=30;histRender();hM.classList.add('open')};
 /* ---------- аналитика подходов ---------- */
-document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div><div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🎯 Время по задачам</span></div><div id="wsTbt"></div></div>');
-function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;tbtDraw();const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,w.target,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length,H=104,ty=122-H*w.target/mx;
+document.getElementById('view-insights').insertAdjacentHTML('beforeend','<div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🧱 Подходы за 14 дней</span></div><div id="wsChart"></div></div><div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🎯 Время по задачам</span></div><div id="wsTbt"></div></div><div class="card ws-card" style="margin-top:16px"><div class="card-title"><span>🗓 Неделя по задачам</span></div><div id="wsWeek"></div></div>');
+function chart(){const el=$('wsChart');if(!el||!$('view-insights').classList.contains('active'))return;tbtDraw();weekDraw();const w=W(),d=[...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-13+i);const k=localIso(x);return{k,l:x.getDate(),s:(w.log[k]||[]).length,m:w.moves[k]||0}}),mx=Math.max(4,w.target,...d.map(x=>x.s)),tot=d.reduce((a,x)=>a+x.s,0),ad=d.filter(x=>x.s>0).length,H=104,ty=122-H*w.target/mx;
  el.innerHTML=`<div class="ws-ins"><div class="ws-chips ws-chips-l"><span>🧱 <b>${tot}</b> подходов</span><span>📅 <b>${ad}</b>/14 дней</span><span>⌀ <b>${ad?(tot/ad).toFixed(1):0}</b> в день</span><span>🎯 цель <b>${w.target}</b></span></div><div class="ws-bars" role="img" aria-label="Подходы за 14 дней"><i class="ws-goal" style="bottom:calc(22px + (100% - 22px) * ${(w.target/mx).toFixed(3)})" title="Цель: ${w.target}"></i>${d.map((x,i)=>{const hh=x.s?Math.max(6,x.s/mx*100):2;return`<div class="ws-col" title="${x.k}: ${x.s} подх., ${x.m} перерывов на движение"><div class="ws-colb">${x.s?`<em>${x.s}</em>`:''}<span class="ws-bar${x.s>=w.target?' gold':''}${x.s?'':' zero'}" style="height:${hh}%;animation-delay:${i*35}ms"></span>${x.m?'<u></u>':''}</div><small>${x.l}</small></div>`}).join('')}</div><div class="ws-note">Пунктир — цель дня · точка — был перерыв на движение</div></div>`}
+
+/* ---------- неделя по задачам: по дням, доли и сравнение с прошлой неделей ---------- */
+let wkOff=0;const WKC=['#22d3ee','#a78bfa','#fbbf24','#34d399','#f472b6','#fb923c'];
+const wkMon=off=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d};
+const wkDays=m=>[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+i);return localIso(d)});
+function wkAgg(m){const w=W(),ds=wkDays(m),tot={},per=ds.map(k=>{const o={};(w.log[k]||[]).forEach(x=>{const kk=keyOf(x),t=logTask(x);o[kk]=(o[kk]||0)+x.min;if(!tot[kk])tot[kk]={n:t?(taskMission(t)||'—'):'Без задачи',min:0,sets:0};tot[kk].min+=x.min;tot[kk].sets++});return o});return{ds,per,tot}}
+function weekDraw(){const el=$('wsWeek');if(!el)return;const m=wkMon(wkOff),cur=wkAgg(m),prev=wkAgg(wkMon(wkOff-1)),keys=Object.keys(cur.tot).filter(k=>k!=='__none').sort((a,b)=>cur.tot[b].min-cur.tot[a].min),top=keys.slice(0,5),rest=keys.slice(5);
+ const sum=o=>Object.values(o).reduce((a,x)=>a+x.min,0),T0=sum(cur.tot),P0=sum(prev.tot),none=cur.tot.__none?cur.tot.__none.min:0,sets=Object.values(cur.tot).reduce((a,x)=>a+x.sets,0),act=cur.per.filter(o=>Object.keys(o).length).length;
+ const col={};top.forEach((k,i)=>col[k]=WKC[i]);rest.forEach(k=>col[k]='#94a3b8');col.__none='#f59e0b';
+ const dayT=cur.per.map(o=>Object.values(o).reduce((a,b)=>a+b,0)),mx=Math.max(30,...dayT),end=new Date(m);end.setDate(end.getDate()+6);
+ const lab=m.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' – '+end.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}),DN=['пн','вт','ср','чт','пт','сб','вс'],td=iso();
+ const order=top.concat(rest,['__none']);
+ const bars=cur.ds.map((k,i)=>{const o=cur.per[i],segs=order.filter(x=>o[x]).map(x=>`<i style="height:${(o[x]/mx*100).toFixed(1)}%;background:${col[x]}" title="${esc((cur.tot[x]||{}).n||'')}: ${fmtT(o[x])}"></i>`).join('');return `<div class="wk-c${k===td?' today':''}" title="${k}: ${fmtT(dayT[i])}"><div class="wk-b">${segs}</div><small>${DN[i]}</small></div>`}).join('');
+ const dl=(a,b)=>{const d=a-b;return d===0?'':(d>0?'▲ +':'▼ −')+fmtT(Math.abs(d))};
+ const rows=top.map(k=>[k,cur.tot[k]]).concat(rest.length?[['__rest',{n:'Прочее ('+rest.length+')',min:rest.reduce((a,k)=>a+cur.tot[k].min,0),sets:rest.reduce((a,k)=>a+cur.tot[k].sets,0)}]]:[]).concat(none?[['__none',cur.tot.__none]]:[]);
+ const row=r=>{const k=r[0],x=r[1],pv=k==='__rest'?rest.reduce((a,kk)=>a+((prev.tot[kk]||{}).min||0),0):((prev.tot[k]||{}).min||0),d=dl(x.min,pv);return `<div class="wk-r${k==='__none'?' none':''}"><span class="wk-d" style="background:${k==='__rest'?'#94a3b8':col[k]}"></span><span class="wk-n">${esc(x.n)}</span><b>${fmtT(x.min)}</b><em class="${x.min>=pv?'up':'dn'}">${pv||x.min?d||'как на прошлой':'новое'}</em></div>`};
+ el.innerHTML=`<div class="wk-nav"><button class="btn-mini" data-wk="-1" aria-label="Предыдущая неделя">‹</button><b>${lab}${wkOff===0?' · эта неделя':''}</b><button class="btn-mini" data-wk="1" ${wkOff>=0?'disabled':''} aria-label="Следующая неделя">›</button></div>`
+  +(T0?`<div class="ws-chips ws-chips-l"><span>⏱ <b>${fmtT(T0)}</b></span><span>🧱 <b>${sets}</b> подх.</span><span>📅 <b>${act}</b>/7 дн.</span><span title="Доля времени, у которого указана задача">🎯 <b>${Math.round((T0-none)/T0*100)}%</b> с задачей</span></div><div class="wk-bars">${bars}</div><div class="wk-rows">${rows.map(row).join('')}</div>`+(none?`<div class="ws-note" style="margin-top:8px">Без задачи: ${fmtT(none)}. <button class="btn-mini" data-wk="none">Открыть и назначить</button></div>`:'')+`<div class="ws-note" style="margin-top:6px">Прошлая неделя: ${fmtT(P0)}${P0?' · разница '+(T0>=P0?'+':'−')+fmtT(Math.abs(T0-P0)):''}</div>`:'<div class="ws-note" style="padding:10px 0">За эту неделю подходов нет.</div>')}
+document.addEventListener('click',e=>{const b=e.target.closest('#wsWeek [data-wk]');if(!b||b.disabled)return;const v=b.dataset.wk;if(v==='none'){hF='__none';hShow=30;histRender();hM.classList.add('open');return}wkOff=Math.min(0,wkOff+ +v);weekDraw()});
 window.rsWork=()=>{const w=W(),k=iso(),last7=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return(w.log[localIso(x)]||[]).length});return{sets_today:(w.log[k]||[]).length,target_sets:w.target,set_minutes:w.len,break_minutes:BL(),break_mode:BMODES[BP().mode][1],break_activities:onList().map(x=>actDef(x.id).n),mode:w.mode==='box'?'10 минут, можно остановиться':'обычный',focus_minutes_today:(w.log[k]||[]).reduce((a,x)=>a+x.min,0),movement_breaks_today:w.moves[k]||0,returns_after_lapse_today:w.returns[k]||0,avg_sets_7d:+(last7.reduce((a,b)=>a+b,0)/7).toFixed(1),rituals:w.rituals.map(r=>r.name+' ('+r.kind+')')}};
 window.rsPathApi={W:W,tbt:timeByTask,rhr:rhr,sid:sid};
 window.rsSets={startSet:()=>startSet({}),startBreak,warmup:startWarm,breaks:bOpen,day:{dayPlan,plan,rhr,status:rhStatus},startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};
