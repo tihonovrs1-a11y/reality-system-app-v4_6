@@ -116,7 +116,9 @@ const UI=(()=>{
   if(!panelOpen) return; panelOpen=false; S.mode='mini'; root.dataset.mode='mini'; orb.insertBefore(canvas,orb.firstChild); fitSoon();
  }
  let fitT=0; function fitSoon(){ cancelAnimationFrame(fitT); fitT=requestAnimationFrame(()=>{ fit(); fitT=requestAnimationFrame(fit); }); }
- function fit(){ const p=canvas.parentElement; if(!p||!GLR.ok()) return; const w=p.clientWidth,h=p.clientHeight; if(w<10||h<10) return;
+ function fit(){ const p=canvas.parentElement; if(!p||!GLR.ok()) return; const w=p.clientWidth,h=p.clientHeight;
+  /* холст скрыт (режим «Только миссии», панель ИИ и т.п.): сообщаем циклу, чтобы он не рисовал впустую и не копил очередь GPU */
+  S.vis=!(w<10||h<10); if(!S.vis) return;
   const dpr=Math.min(window.devicePixelRatio||1,S.mode==='mini'?1.75:(COARSE?1.5:2)); GLR.resize(w,h,dpr); }
  /* ---- обновления ---- */
  function colors(h2,h3,rgb){ if(!root) return; root.style.setProperty('--lc',h2); root.style.setProperty('--lc2',h3); }

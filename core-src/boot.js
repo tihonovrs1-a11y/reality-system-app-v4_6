@@ -1,5 +1,7 @@
 /* ───────── ЗАПУСК ───────── */
-(function boot(){
+/* Сфера стартует не вместе со страницей, а в простое после загрузки: инициализация WebGL и компиляция шейдеров (~150 мс) не задерживают первый экран.
+   Остальное приложение обращается к window.LivingCore только внутри try/catch, поэтому ранний вызов безопасен. */
+function boot(){
  UI.build();
  const gl=GLR.init(UI.canvas,{coarse:COARSE});
  if(!gl){ UI.fallback(); running=false; }
@@ -54,4 +56,9 @@
   ask:q=>ask(q), advice:advise, mission:startMission, stats:()=>stats(), open:()=>UI.open(), close:()=>UI.close(), getState, onChange:f=>S.listeners.push(f),
   level:()=>Aud.level(), genres:GENRES.map(g=>g.k), moods:MOODS.filter(m=>m.key!=='transform').map(m=>m.key), stages:STAGES.map(s=>s.n)
  };
+}
+(function startCore(){
+ const go=()=>{ try{ boot(); }catch(e){ console.warn('LivingCore: не запустился',e); } };
+ const later=()=>{ if(window.requestIdleCallback) requestIdleCallback(go,{timeout:2500}); else setTimeout(go,500); };
+ if(document.readyState==='complete') later(); else addEventListener('load',()=>setTimeout(later,0),{once:true});
 })();

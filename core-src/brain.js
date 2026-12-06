@@ -246,11 +246,19 @@ function poke(){
 const KEYS_LV=['fil','bris','part','win','irid','gal','cage','rings'];
 let tPrev=performance.now(), hudT=0, lastDraw=0, running=true;
 const RR={orbits:[{},{},{}],waves:[],touch:[0,1,0,0]};
+/* активность пользователя на странице: от неё зависит частота кадров мини-сферы */
+let pageAct=performance.now(); ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{pageAct=performance.now();},{passive:true,capture:true}));
 function frame(now){
+ /* холст скрыт (режим «Только миссии», панель ИИ): не будим главный поток 60 раз в секунду, проверяем раз в 100 мс */
+ if(S.vis===false&&!document.hidden&&running){ tPrev=now; setTimeout(()=>requestAnimationFrame(frame),100); return; }
  requestAnimationFrame(frame);
  if(document.hidden||!running) { tPrev=now; return; }
  if(window.__rsBusy&&S.mode==='mini'){ tPrev=now; return; }
- const miniOnly=S.mode==='mini'; if(miniOnly&&now-lastDraw<30) return; lastDraw=now;
+ const miniOnly=S.mode==='mini';
+ /* мини-сфера: 33 к/с, пока с ней взаимодействуют, играет звук или идёт превращение; ~24 к/с в обычном простое; ~12 к/с, если пользователя нет 20+ секунд.
+    Анимация считается по реальному времени (dt), поэтому скорость движения не меняется, только плавность. */
+ if(miniOnly){ const live=S.tr||ptr.down||ptr.inside||Mus.playing||Sing.active, gap=live?30:(now-pageAct>20000?83:42); if(now-lastDraw<gap) return; }
+ lastDraw=now;
  let dt=Math.min((now-tPrev)/1000,.05); tPrev=now; T+=dt;
  const m=mood(), L=stage(), trn=S.tr;
  if(trn){
