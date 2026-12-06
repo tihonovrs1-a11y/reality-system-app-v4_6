@@ -406,7 +406,9 @@ const GLR=(function(){
  }
  function init(canvas,opt){
   cv=canvas; opt=opt||{}; coarseMode=!!opt.coarse;
-  gl=cv.getContext('webgl',{alpha:true,antialias:!opt.coarse,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'})||
+  /* Safari: без MSAA и без принудительной дискретной видеокарты — иначе повторный показ холста (выход из «Только миссии») может подвисать на секунды */
+  const SAF=/^((?!chrome|chromium|android|edg).)*safari/i.test(navigator.userAgent);
+  gl=cv.getContext('webgl',{alpha:true,antialias:!(opt.coarse||SAF),premultipliedAlpha:true,depth:true,powerPreference:SAF?'default':'high-performance'})||
      cv.getContext('experimental-webgl');
   if(!gl) return false;
   try{
