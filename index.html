@@ -1943,6 +1943,12 @@ html.rl-pcforce body{min-width:1280px}
           <input type="text" id="newRewardPhotoUrl" class="input" style="flex:1; min-width:170px;" placeholder="Ссылка на фото (или добавь файл на карточке)">
           <button class="btn btn-gold" onclick="addReward()">+ Добавить награду</button>
         </div>
+        <div id="shopIoRow" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">
+          <button class="btn" type="button" onclick="rsShopExport()" title="Все награды, Полка и фото-подтверждения — одним файлом">📦 Выгрузить Лавку (1 файл)</button>
+          <button class="btn" type="button" onclick="document.getElementById('shopImportFile').click()" title="Загрузить Лавку из файла">📥 Загрузить Лавку из файла</button>
+          <input type="file" id="shopImportFile" accept=".json,application/json" style="display:none" onchange="rsShopImport(event)">
+          <span style="font-size:11px; color:var(--text-muted);">Награды + Полка + фото-подтверждения. Золото не затрагивается.</span>
+        </div>
 
       </div>
     </div>
@@ -15631,5 +15637,132 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
 <!--RSPATH:END-->
+<!--RSSHOPIO:BEGIN-->
+<script id="rsShopIoJs">
+/* Лавка желаний: выгрузка и загрузка одним файлом (награды + Полка + фото-подтверждения из IndexedDB) */
+(function(){
+'use strict';
+var FMT='reality-system-wishshop', VER=1;
+function toast(m,c){try{showToast(m,c)}catch(e){}}
+function isImg(s){return typeof s==='string'&&(/^https?:\/\//i.test(s)||/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s))}
+function str(s,n){return typeof s==='string'?s.slice(0,n):''}
+/* IndexedDB: то же хранилище, что у «Фото-подтверждений» */
+var dbp=null;
+function db(){return dbp||(dbp=new Promise(function(res,rej){try{var q=indexedDB.open('rs_photos',1);q.onupgradeneeded=function(){if(!q.result.objectStoreNames.contains('p'))q.result.createObjectStore('p')};q.onsuccess=function(){res(q.result)};q.onerror=function(){dbp=null;rej(q.error)}}catch(e){dbp=null;rej(e)}}))}
+function io(mode,fn){return db().then(function(d){return new Promise(function(res,rej){var t=d.transaction('p',mode),r=fn(t.objectStore('p'));t.oncomplete=function(){res(r&&r.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
+function blobToUrl(b){return new Promise(function(res,rej){var f=new FileReader();f.onload=function(){res(f.result)};f.onerror=function(){rej(f.error)};f.readAsDataURL(b)})}
+function urlToBlob(u){var m=/^data:([^;]+);base64,(.*)$/.exec(u);if(!m)return null;var bin=atob(m[2]),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m[1]})}
+
+/* ---------- выгрузка ---------- */
+window.rsShopExport=async function(){
+  try{
+    toast('📦 Собираю Лавку…');
+    var claimed=JSON.parse(JSON.stringify(state.claimedRewards||[])),photos={},missing=0;
+    for(var i=0;i<claimed.length;i++){
+      var c=claimed[i];if(!c.proof)continue;
+      try{var b=await io('readonly',function(s){return s.get(c.claimId)});if(b&&b.size){photos[c.claimId]=await blobToUrl(b)}else if(c.proof.st==='ok'&&c.proof.provider==='local')missing++}catch(e){missing++}
+    }
+    var data={format:FMT,version:VER,exportedAt:new Date().toISOString(),
+      rewards:JSON.parse(JSON.stringify(state.rewards||[])),claimedRewards:claimed,photos:photos};
+    var blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='lavka-zhelaniy-'+localIso()+'.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},2000);
+    toast('✅ Лавка выгружена: наград '+data.rewards.length+', на Полке '+claimed.length+', фото '+Object.keys(photos).length+(missing?' (без файла фото: '+missing+')':''),'#10b981');
+  }catch(e){toast('Не удалось выгрузить: '+(e&&e.message||e),'var(--accent-red)')}
+};
+
+/* ---------- проверка и очистка данных из файла ---------- */
+function cleanReward(r){
+  if(!r||typeof r!=='object'||typeof r.id!=='string'||!r.id)return null;
+  var cost=Math.round(Number(r.cost));if(!(cost>0))cost=200;
+  return {id:str(r.id,80),name:str(r.name,200)||'Награда',emoji:str(r.emoji,16)||'🎁',photo:isImg(r.photo)?r.photo:'',cost:cost,boughtCount:Math.max(0,Math.round(Number(r.boughtCount))||0)};
+}
+function cleanClaim(c){
+  if(!c||typeof c!=='object'||typeof c.claimId!=='string'||!c.claimId)return null;
+  var o={claimId:str(c.claimId,80),sourceRewardId:str(c.sourceRewardId,80),name:str(c.name,200)||'Награда',emoji:str(c.emoji,16)||'🎁',
+    photo:isImg(c.photo)?c.photo:'',costPaid:Math.max(0,Math.round(Number(c.costPaid))||0),claimedAt:str(c.claimedAt,60)};
+  if(c.proof&&typeof c.proof==='object'){var p=c.proof;
+    o.proof={provider:['local','gdrive','dropbox','webdav'].indexOf(p.provider)>=0?p.provider:'local',at:Number(p.at)||0,
+      thumb:/^data:image\/jpeg;base64,/.test(p.thumb||'')?p.thumb:'',st:p.st==='ok'||p.st==='pending'||p.st==='err'?p.st:'ok',
+      url:/^https?:\/\//i.test(p.url||'')?p.url:''};
+    if(typeof p.path==='string')o.proof.path=str(p.path,300);
+    if(typeof p.err==='string')o.proof.err=str(p.err,120);
+  }
+  return o;
+}
+
+/* ---------- загрузка ---------- */
+var pending=null;
+window.rsShopImport=function(ev){
+  var f=ev.target.files[0];ev.target.value='';if(!f)return;
+  if(f.size>400*1024*1024){toast('Файл слишком большой','var(--accent-red)');return}
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var d=JSON.parse(rd.result);
+      if(!d||d.format!==FMT||!Array.isArray(d.rewards)||!Array.isArray(d.claimedRewards))throw new Error('bad');
+      var rewards=d.rewards.map(cleanReward).filter(Boolean),claimed=d.claimedRewards.map(cleanClaim).filter(Boolean),
+          photos=(d.photos&&typeof d.photos==='object')?d.photos:{};
+      pending={rewards:rewards,claimed:claimed,photos:photos,at:d.exportedAt};
+      ask();
+    }catch(e){toast('Это не файл Лавки желаний (или он повреждён)','var(--accent-red)')}
+  };
+  rd.onerror=function(){toast('Не удалось прочитать файл','var(--accent-red)')};
+  rd.readAsText(f);
+};
+function ask(){
+  var old=document.getElementById('shopIoBack');if(old)old.remove();
+  var d=pending,np=Object.keys(d.photos).length,when=d.at?new Date(d.at).toLocaleString('ru-RU'):'';
+  var m=document.createElement('div');m.id='shopIoBack';
+  m.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px';
+  m.innerHTML='<div style="background:#0f172a;border:1px solid #334155;border-radius:16px;max-width:440px;width:100%;padding:20px;color:#e2e8f0;font-family:inherit">'
+   +'<div style="font-size:17px;font-weight:800;margin-bottom:8px">📥 Загрузить Лавку из файла</div>'
+   +'<div style="font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.5">В файле'+(when?' (от '+when+')':'')+': наград — <b>'+d.rewards.length+'</b>, на Полке — <b>'+d.claimed.length+'</b>, фото — <b>'+np+'</b>.<br>Золото и остальные данные не меняются.</div>'
+   +'<button type="button" data-m="merge" style="width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border-radius:10px;border:1px solid #10b981;background:rgba(16,185,129,.12);color:#e2e8f0;cursor:pointer;font:inherit"><b>➕ Объединить</b><br><span style="font-size:12px;color:#94a3b8">Добавить недостающее. При совпадении награды данные из файла главнее. Ничего не удаляется.</span></button>'
+   +'<button type="button" data-m="replace" style="width:100%;text-align:left;padding:10px 12px;margin-bottom:12px;border-radius:10px;border:1px solid #f87171;background:rgba(248,113,113,.10);color:#e2e8f0;cursor:pointer;font:inherit"><b>♻️ Заменить полностью</b><br><span style="font-size:12px;color:#94a3b8">Лавка и Полка станут как в файле. Текущие награды и Полка пропадут.</span></button>'
+   +'<button type="button" data-m="cancel" style="width:100%;padding:9px;border-radius:10px;border:1px solid #334155;background:transparent;color:#cbd5e1;cursor:pointer;font:inherit">Отмена</button></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click',function(e){
+    var b=e.target.closest('button[data-m]');
+    if(e.target===m||(b&&b.dataset.m==='cancel')){m.remove();pending=null;return}
+    if(b){var mode=b.dataset.m;m.remove();apply(mode)}
+  });
+}
+async function apply(mode){
+  var d=pending;pending=null;if(!d)return;
+  try{
+    var addedR=0,updR=0,addedC=0,skipC=0,ph=0;
+    if(mode==='replace'){
+      var keep={};d.claimed.forEach(function(c){keep[c.claimId]=1});
+      (state.claimedRewards||[]).forEach(function(c){if(!keep[c.claimId]){io('readwrite',function(s){return s.delete(c.claimId)}).catch(function(){})}});
+      addedR=d.rewards.length;addedC=d.claimed.length;
+      state.rewards=d.rewards;state.claimedRewards=d.claimed;
+    }else{
+      d.rewards.forEach(function(r){
+        var ex=state.rewards.find(function(x){return x.id===r.id});
+        if(ex){r.boughtCount=Math.max(r.boughtCount,ex.boughtCount||0);Object.assign(ex,r);updR++}else{state.rewards.push(r);addedR++}
+      });
+      d.claimed.forEach(function(c){
+        if(state.claimedRewards.some(function(x){return x.claimId===c.claimId})){skipC++;return}
+        state.claimedRewards.push(c);addedC++;
+      });
+      state.claimedRewards.sort(function(a,b){return ((b.proof&&b.proof.at)||0)-((a.proof&&a.proof.at)||0)});
+    }
+    var ids=Object.keys(d.photos);
+    for(var i=0;i<ids.length;i++){
+      var id=ids[i],cl=state.claimedRewards.find(function(x){return x.claimId===id});if(!cl)continue;
+      var b=typeof d.photos[id]==='string'&&/^data:image\/jpeg;base64,/.test(d.photos[id])?urlToBlob(d.photos[id]):null;if(!b)continue;
+      try{
+        var have=mode==='merge'?await io('readonly',function(s){return s.get(id)}):null;
+        if(!have){await io('readwrite',function(s){return s.put(b,id)});ph++}
+      }catch(e){}
+    }
+    saveState();
+    toast('✅ Лавка загружена: наград +'+addedR+(updR?' (обновлено '+updR+')':'')+', на Полке +'+addedC+', фото '+ph,'#10b981');
+  }catch(e){toast('Не удалось загрузить: '+(e&&e.message||e),'var(--accent-red)')}
+}
+})();
+</script>
+<!--RSSHOPIO:END-->
 </body>
 </html>
