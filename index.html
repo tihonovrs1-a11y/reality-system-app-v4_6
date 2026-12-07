@@ -6955,7 +6955,7 @@ const ACT={
  create_goal(a){if(!a.title)throw Error('нет названия');(state.goals=state.goals||[]).push({id:'g_'+Date.now()+Math.random().toString(36).slice(2,5),title:String(a.title).slice(0,140),why:String(a.why||'').slice(0,300),metric:String(a.metric||'').slice(0,200),deadline:/^\d{4}-\d{2}-\d{2}$/.test(a.deadline||'')?a.deadline:'',status:'active',created:localIso(),milestones:(a.milestones||[]).slice(0,8).map((t,i)=>({id:'m'+i,t:String(t).slice(0,140),done:false}))});logChronicle('Новая цель: '+a.title);saveState();return 'Цель создана: '+a.title},
  update_goal(a){const g=findGoal(a.goal_id,a.goal_title);if(!g)throw Error('цель не найдена');if(['active','done','paused'].includes(a.status))g.status=a.status;(a.add_milestones||[]).slice(0,8).forEach(t=>g.milestones.push({id:'m'+Date.now()+Math.random().toString(36).slice(2,4),t:String(t).slice(0,140),done:false}));if(a.note)(g.notes=g.notes||[]).push({d:localIso(),t:String(a.note).slice(0,300)});saveState();return 'Цель обновлена: '+g.title},
  create_ritual(a){return window.rsAddRitual(a)},
- plan_tomorrow(a){const r=window.rsTomorrow;if(!r||!r.setTasks)throw Error('планировщик завтра ещё не загрузился');if(!Array.isArray(a.tasks)||!a.tasks.length)throw Error('пустой список задач');return r.setTasks(a.tasks,{open:true})}};
+ plan_tomorrow(a){const r=window.rsTomorrow;if(!r||!r.setTasks)throw Error('планировщик завтра ещё не загрузился');if(!Array.isArray(a.tasks)||!a.tasks.length)throw Error('пустой список задач');return r.setTasks(a.tasks,{open:true,today:!!a.today})}};
 const DESC={create_quest:a=>`<b>➕ Новая миссия:</b> ${esc(a.name||'')}<br><small>+${a.xp||15} XP · ${esc(a.attr||'PRO')} · ${esc(a.skill||'')}${a.hook?' · зацепка: '+esc(a.hook):''}</small>${(a.subtasks||[]).length?'<ul>'+a.subtasks.map(s=>`<li>${esc(s)}</li>`).join('')+'</ul>':''}`,
  add_subtasks:a=>{const q=findQ(a.quest_id,a.quest_name);return `<b>🧩 Подзадачи в «${esc(q?q.name:'?')}»:</b><ul>${(a.subtasks||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`},
  set_day_status:a=>`<b>📅 Статус дня:</b> ${esc(getStatusMeta(a.status).emoji+' '+getStatusMeta(a.status).label)}${a.note?'<br><small>'+esc(a.note)+'</small>':''}`,
@@ -6977,7 +6977,7 @@ const TOOLS=[
  {name:'create_goal',description:'Создать цель (SMART): название, зачем, метрика, срок, этапы.',input_schema:sch({title:{type:'string'},why:{type:'string'},metric:{type:'string',description:'как измерим результат'},deadline:{type:'string',description:'дата YYYY-MM-DD'},milestones:{type:'array',items:{type:'string'},description:'3-6 этапов'}},['title','milestones'])},
  {name:'update_goal',description:'Изменить существующую цель: статус, добавить этапы, заметка.',input_schema:sch({goal_id:{type:'string'},goal_title:{type:'string'},status:{type:'string',enum:['active','done','paused']},add_milestones:{type:'array',items:{type:'string'}},note:{type:'string'}},[])},
  {name:'create_ritual',description:'Создать персональный ритуал (вход в подход, возврат после срыва, утро, закрытие дня, список упражнений для перерыва).',input_schema:sch({name:{type:'string'},icon:{type:'string',description:'один эмодзи'},kind:{type:'string',enum:['start','return','move','morning','end','custom']},steps:{type:'array',items:{type:'string'},description:'3-8 коротких шагов'}},['name','steps'])}];
-TOOLS.push({name:'plan_tomorrow',description:'Спланировать завтрашний день: расставить список задач по подходам и времени. Используй, когда пользователь перечисляет задачи на завтра или просит распланировать завтра. Крупные задачи дели на 2–4 подхода, мелкие — 1 подход.',input_schema:sch({tasks:{type:'array',items:{type:'object',properties:{name:{type:'string'},sets:{type:'integer',description:'число подходов 1-8'},at:{type:'string',description:'HH:MM, только если задачу нужно строго в это время'},important:{type:'boolean',description:'true — поставить на самое продуктивное время'}},required:['name']}}},['tasks'])});
+TOOLS.push({name:'plan_tomorrow',description:'Спланировать завтрашний день: расставить список задач по подходам и времени. Используй, когда пользователь перечисляет задачи на завтра или просит распланировать завтра. Крупные задачи дели на 2–4 подхода, мелкие — 1 подход.',input_schema:sch({tasks:{type:'array',items:{type:'object',properties:{name:{type:'string'},sets:{type:'integer',description:'число подходов 1-8'},at:{type:'string',description:'HH:MM, только если задачу нужно строго в это время'},important:{type:'boolean',description:'true — поставить на самое продуктивное время'}},required:['name']}},today:{type:'boolean',description:'true — распланировать и сразу запустить на СЕГОДНЯ (от текущего времени), а не на завтра'}},['tasks'])});
 const TONES={system:'Ты — «Система» из Solo Leveling: лаконичная, чёткая, слегка торжественная; обращайся к игроку «Охотник».',mentor:'Ты — строгий, но справедливый наставник: прямой, без воды, требуешь конкретики.',friend:'Ты — тёплый друг-напарник: поддерживающий, с лёгким юмором, без давления.'};
 function context(){const s=getActiveSeason(),d=today(),k=new Set([...Array(14)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return localIso(x)}));
  return JSON.stringify({date:localIso(),weekday:new Date().toLocaleDateString('ru-RU',{weekday:'long'}),level:getLevel(),xp_today:getTodayXp(),rank:getRankInfo(getTodayXp()).letter,xp_total:state.totalXp,gold:state.gold,streak:state.streak,recharge_points:state.resourcePoints,attributes:state.attrs,
@@ -7427,7 +7427,9 @@ const W=()=>{const w=state.work=state.work||{};w.len=w.len||15;w.brk=[3,5,10,15]
  if(h.slotsDay!==iso()){if(h.slotsDay)h.slots=[];h.slotsDay=iso();
   /* смена дня: возвращаем значения до вчерашнего плана (если их не правили вручную) и применяем план на сегодня, составленный накануне */
   if(w.ov&&w.ov.day!==iso()){const o=w.ov;if(w.target===o.val.target)w.target=o.prev.target;if(h.start===o.val.start)h.start=o.prev.start;if(h.end===o.val.end)h.end=o.prev.end;delete w.ov}
-  const t=w.tm;if(t){if(t.for===iso()){w.ov={day:iso(),prev:{target:w.target,start:h.start,end:h.end},val:{target:t.target,start:t.start,end:t.end}};w.target=t.target;h.start=t.start;h.end=t.end;h.slots=(t.slots||[]).map(x=>{const r={id:x.id||sid(),t:x.t,lock:1};if(x.task)r.task=x.task;return r});try{tmMakeMissions(h.slots,t)}catch(e){}h.slotsDay=iso();w.tmApplied=iso()}if(t.for<=iso())delete w.tm}}if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
+  }
+ /* план на сегодня, составленный накануне: применяется при первом обращении в этот день (даже если приложение уже открывали) */
+ {const t=w.tm;if(t&&!t.today){if(t.for===iso()){if(w.tmApplied!==iso()){w.tmApplied=iso();tmApply(w,h,t,false)}delete w.tm}else if(t.for<iso()){if(t.raw&&String(t.raw).trim())w.tmMissed={raw:t.raw,day:t.for};delete w.tm}}}if(h.morning===undefined)h.morning=3;if(w.rampN===undefined)w.rampN=2;return w};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const todayLog=()=>W().log[iso()]||[];
 let post=false,lastMove='',lastT=null;
@@ -7747,7 +7749,7 @@ function tgBuild(){const w=W(),c=TG(),E=c.ev,now=Date.now(),r=state.workRun,done
    if(E.brkEnd)add('run','be'+r.end,r.end,txtBrkEnd(done+1,r.warm));
    if(E.steps&&r.ends&&r.steps)r.steps.forEach((s,i)=>{if(i>(r.ci||0)){const d=actDef(s.id);add('run','st'+r.t0+'-'+i,r.ends[i-1],'🏃 Шаг '+(i+1)+'/'+r.steps.length+': '+(d?d.ic+' '+d.n:'')+' · '+s.m+' мин')}})}}
  if(E.plan){const lead=(E.lead|0)*60000,days=c.mode==='cloud'?[0,1]:[0],pl0=plan(),dpx=dayPlan();
-  days.forEach(dd=>{const b=base+dd*86400000,ik=localIso(new Date(b)),tp=dd?tmPlan():null,pl=tp?tp.map(x=>x.t):pl0,N=tp?W().tm.target:w.target;pl.forEach((m,i)=>{const tkx=(tp||dpx)[i],tkL=tkx&&tkx.task?' · 🎯 '+taskLabel(tkx.task):'';if(dd===0&&i<done)return;const t=b+m*60000,at=t-lead;if(at<now-60000)return;
+  days.forEach(dd=>{const b=base+dd*86400000,ik=localIso(new Date(b)),tp=dd?tmPlan(1):null,pl=tp?tp.map(x=>x.t):pl0,N=tp?W().tm.target:w.target;pl.forEach((m,i)=>{const tkx=(tp||dpx)[i],tkL=tkx&&tkx.task?' · 🎯 '+taskLabel(tkx.task):'';if(dd===0&&i<done)return;const t=b+m*60000,at=t-lead;if(at<now-60000)return;
    if(dd===0&&r&&t<=r.end+bl)return;if(ev.some(x=>x.id[0]==='b'&&x.id[1]==='e'&&Math.abs(x.at-t)<180000))return;
    add('plan','pl'+ik+'-'+i+'-'+(E.lead|0),at,lead?'🔔 Через '+(E.lead|0)+' мин подход '+(i+1)+'/'+N+' по плану (в '+fm(t)+')'+tkL:'🔔 Время подхода '+(i+1)+'/'+N+' по плану · '+rampLen(dd?i:i)+' мин. Начни с малого.'+tkL)})})}
  if(E.plan)offList().forEach(o=>{const st=base+o.s*60000,en=base+o.e*60000,ik=iso(),dpl=dayPlan(),nx=dpl.findIndex((x,i)=>i>=done&&x.t>=o.e);
@@ -7854,13 +7856,26 @@ $('tgBox').oninput=e=>{const t=e.target,c=TG(),m={tgTok:'token',tgChat:'chat',tg
 function tgOpen(){tgRender();tgM.classList.add('open')}
 $('wsTg').onclick=tgOpen;
 window.rsTg={missions:tgMisObj,open:tgOpen,status:()=>tgCmd('/status'),cmd:tgCmd,events:()=>tgReg(),sync:()=>tgSync(true),send:tgSendText};
-/* ---------- план на завтра ---------- */
-const tmIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return localIso(d)};
-const tmWd=()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})};
-function tmGet(){const w=W(),t=w.tm;return t&&t.for===tmIso()?t:null}
-function tmPlan(){const t=tmGet();return t?dayPlanFor({N:t.target,start:t.start,end:t.end,slots:t.slots||[],morning:W().rh.morning}):null}
-function tmEnsure(){const w=W(),h=w.rh;let t=tmGet();if(!t){t=w.tm={for:tmIso(),target:w.target,start:h.start,end:h.end,slots:[]};persist()}return t}
-function tmHint(){const t=tmGet();return t?`<div class="rh-st ok tm-hint">📅 Завтра: <b>${t.target}</b> подх. · ${esc(t.start)}–${esc(t.end)}${(t.slots||[]).length?' · 🔒 '+t.slots.length:''} <button class="rb" data-tm="open">изменить</button></div>`:`<div class="rh-st tm-hint">📅 <button class="rb" data-tm="open">Спланировать завтра</button></div>`}
+/* применить план к дню: цель, окно, слоты с задачами и миссии «📌 Задачи на день» */
+function tmApply(w,h,t,today){
+ if(t.raw&&String(t.raw).trim()&&!(t.slots||[]).some(x=>x.task)){try{const L=tmParse(t.raw);if(L.length)tmSchedule(L,t)}catch(e){}}
+ const done=today?((w.log[iso()]||[]).length):0,val={target:done+(t.target|0||1),start:t.start,end:t.end};
+ if(!(w.ov&&w.ov.day===iso()))w.ov={day:iso(),prev:{target:w.target,start:h.start,end:h.end},val:val};else w.ov.val=val;
+ w.target=val.target;h.start=t.start;h.end=t.end;
+ h.slots=(t.slots||[]).map(x=>{const r={id:x.id||sid(),t:x.t,lock:1};if(x.task)r.task=x.task;return r});
+ try{tmMakeMissions(h.slots,t)}catch(e){}
+ h.slotsDay=iso();if(!today)w.tmApplied=iso()}
+/* ---------- план на завтра / на сегодня ---------- */
+let tmOff=1;
+const tmIso=o=>{const d=new Date();d.setDate(d.getDate()+(o===undefined?tmOff:o));return localIso(d)};
+const tmWd=()=>{const d=new Date();d.setDate(d.getDate()+tmOff);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})};
+function tmGet(o){o=o===undefined?tmOff:o;const w=W(),t=o?w.tm:w.tmT;return t&&t.for===tmIso(o)?t:null}
+function tmPlan(o){const t=tmGet(o);return t?dayPlanFor({N:t.target,start:t.start,end:t.end,slots:t.slots||[],morning:W().rh.morning}):null}
+function tmEnsure(){const w=W(),h=w.rh;let t=tmGet();if(!t){t={for:tmIso(),target:w.target,start:h.start,end:h.end,slots:[]};
+ if(tmOff){w.tm=t}else{w.tmT=t;t.today=1;const n=Math.ceil((nowM()+2)/5)*5,done=(w.log[iso()]||[]).length;if(n>toM(t.start))t.start=hhmm(Math.min(n,1380));if(toM(t.end)<toM(t.start)+60)t.end=hhmm(Math.min(1439,toM(t.start)+120));t.target=Math.max(1,w.target-done);
+  if(w.tmMissed&&w.tmMissed.raw){t.raw=w.tmMissed.raw;delete w.tmMissed}}
+ persist()}return t}
+function tmHint(){const t=tmGet(1);return t?`<div class="rh-st ok tm-hint">📅 Завтра: <b>${t.target}</b> подх. · ${esc(t.start)}–${esc(t.end)}${(t.slots||[]).length?' · 🔒 '+t.slots.length:''} <button class="rb" data-tm="open">изменить</button></div>`:`<div class="rh-st tm-hint">📅 <button class="rb" data-tm="open">Спланировать завтра</button></div>`}
 const tmM=document.createElement('div');tmM.className='rmodal';tmM.id='wsTmM';tmM.innerHTML='<div class="rbox" id="wsTmBox"></div>';document.body.appendChild(tmM);
 const tmCss=document.createElement('style');tmCss.textContent='#wsTmBox .tm-row{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0;font-size:13px}#wsTmBox .tm-n{display:flex;gap:8px;align-items:center}#wsTmBox .tm-n b{font-size:22px;min-width:28px;text-align:center}#wsTmBox .tm-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}#wsTmBox .tm-chip{background:rgba(255,255,255,.07);border:1px solid var(--border-glow);border-radius:99px;padding:3px 4px 3px 10px;font-size:12px}#wsTmBox .tm-chip button{background:none;border:0;color:#94a3b8;cursor:pointer;padding:0 6px}#wsTmBox .tm-bar{position:relative;height:34px;border-radius:10px;background:rgba(6,182,212,.1);border:1px solid var(--border-glow);margin:8px 0 4px;overflow:hidden}#wsTmBox .tm-bar i{position:absolute;top:5px;bottom:5px;border-radius:6px;background:var(--accent-cyan)}#wsTmBox .tm-bar i.pin{background:var(--accent-gold)}#wsTmBox .tm-bar u{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(139,92,246,.35) 0 4px,rgba(139,92,246,.15) 4px 8px);text-decoration:none}#wsTmBox .tm-ax{display:flex;justify-content:space-between;font-size:10px;color:#94a3b8}#wsTmBox .tm-list{font-size:12px;color:#cbd5e1;line-height:1.7}.tm-hint .rb{margin-left:6px;background:rgba(255,255,255,.07);border:1px solid var(--border-glow);color:#fff;border-radius:8px;padding:2px 8px;cursor:pointer;font-size:11px}';tmCss.textContent+='#wsTmBox textarea.tm-tx{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font:13px/1.5 inherit;background:rgba(255,255,255,.06);border:1px solid var(--border-glow);border-radius:10px;color:#fff;padding:8px 10px;margin:4px 0}#wsTmBox .tm-sch{margin:8px 0;display:flex;flex-direction:column;gap:5px}#wsTmBox .tm-it{display:flex;gap:8px;align-items:center;font-size:13px;background:rgba(255,255,255,.05);border-left:4px solid var(--c,#06b6d4);border-radius:8px;padding:6px 10px}#wsTmBox .tm-it b{min-width:92px;font-variant-numeric:tabular-nums;font-weight:600}#wsTmBox .tm-it span{flex:1;overflow-wrap:anywhere}#wsTmBox .tm-it.free{opacity:.55}#wsTmBox .tm-it.over{border-left-style:dashed}#wsTmBox .tm-warn{font-size:12px;color:var(--accent-gold);margin:6px 0}#wsTmBox .tm-st{font-size:12px;color:#94a3b8;margin:6px 0;min-height:16px}';document.head.appendChild(tmCss);
 /* ----- список задач на завтра → подходы ----- */
@@ -7884,7 +7899,7 @@ function tmTaskObj(name){const nm=name.toLowerCase().trim();let bq=null;
  for(const q of state.quests){const sb=(q.subtasks||[]).find(x=>{const a=(x.title||'').toLowerCase();return a.length>=4&&!x.done&&(nm===a||nm.includes(a)||(nm.length>=4&&a.includes(nm)))});if(sb)return taskNew(q.id,sb.id)||{q:'',qn:name}}
  return{q:'',qn:name}}
 /* расстановка: задачи со временем закрепляются, остальные — по свободным подходам; важные — на лучшее по энергии время */
-function tmSchedule(tasks){const t=tmEnsure(),w=W(),Ln=Math.max(5,(w.len|0)||15),bk=Math.max(5,BL()),pins=[],fr=[];let cut=0;
+function tmSchedule(tasks,tt){const t=tt||tmEnsure(),w=W(),Ln=Math.max(5,(w.len|0)||15),bk=Math.max(5,BL()),pins=[],fr=[];let cut=0;
  tasks.forEach(x=>{const to=tmTaskObj(x.name);for(let j=0;j<x.n;j++){if(pins.length+fr.length>=28){cut++;continue}if(x.at!=null)pins.push({t:Math.min(1439-Ln,x.at+j*(Ln+bk)),task:to});else fr.push({task:to,hi:x.hi})}});
  const N=pins.length+fr.length;if(!N){t.slots=[];t.tasks=tasks;persist();return{N:0,cut:cut}}
  const lock=pins.map(p=>({id:sid(),t:p.t,lock:1,task:p.task})),plan=dayPlanFor({N:N,start:t.start,end:t.end,slots:lock.map(x=>Object.assign({},x)),morning:w.rh.morning}),free=plan.filter(x=>!x.pin);
@@ -7894,16 +7909,18 @@ function tmSchedule(tasks){const t=tmEnsure(),w=W(),Ln=Math.max(5,(w.len|0)||15)
  const fs=as.map(a=>({id:sid(),t:free[a[0]].t,lock:0,task:a[1].task}));
  t.target=N;t.slots=lock.concat(fs).sort((a,b)=>a.t-b.t);t.tasks=tasks;persist();return{N:N,cut:cut}}
 function tmApplyTasks(tasks,note){const t=tmEnsure();t.raw=tmLines(tasks);const r=tmSchedule(tasks);tmSave();return r}
-function tmSetTasks(list,o){const L=(Array.isArray(list)?list:[]).map(x=>typeof x==='string'?{name:x}:x).filter(x=>x&&String(x.name||'').trim()).map(x=>{let at=null;const m=/^(\d{1,2}):(\d{2})$/.exec(String(x.at||'').trim());if(m&&+m[1]<24&&+m[2]<60)at=+m[1]*60+ +m[2];return{id:sid(),name:String(x.name).trim().slice(0,120),n:Math.max(1,Math.min(8,parseInt(x.sets,10)||1)),at:at,hi:x.important||x.hi?1:0}});
- if(!L.length)throw Error('нет задач');const r=tmApplyTasks(L),pl=tmPlan()||[];if(o&&o.open)tmOpen();
- return 'Завтра расставлено задач: '+L.length+', подходов: '+r.N+(pl.length?', первый в '+hhmm(pl[0].t):'')+(r.cut?' (лишние '+r.cut+' не поместились — максимум 28)':'')+'. Окно «📅 План на завтра» можно поправить.'}
+function tmSetTasks(list,o){tmOff=o&&o.today?0:1;const L=(Array.isArray(list)?list:[]).map(x=>typeof x==='string'?{name:x}:x).filter(x=>x&&String(x.name||'').trim()).map(x=>{let at=null;const m=/^(\d{1,2}):(\d{2})$/.exec(String(x.at||'').trim());if(m&&+m[1]<24&&+m[2]<60)at=+m[1]*60+ +m[2];return{id:sid(),name:String(x.name).trim().slice(0,120),n:Math.max(1,Math.min(8,parseInt(x.sets,10)||1)),at:at,hi:x.important||x.hi?1:0}});
+ if(!L.length)throw Error('нет задач');const r=tmApplyTasks(L),pl=tmPlan()||[];if(o&&o.today&&!o.noRun){tmRunToday(tmGet());return 'Сегодня запущено задач: '+L.length+', подходов: '+r.N+(pl.length?', первый в '+hhmm(pl[0].t):'')+'. Миссии созданы в плашке «📌 Задачи на день».'}if(o&&o.open)tmOpen();
+ return (tmOff?'Завтра':'Сегодня')+' расставлено задач: '+L.length+', подходов: '+r.N+(pl.length?', первый в '+hhmm(pl[0].t):'')+(r.cut?' (лишние '+r.cut+' не поместились — максимум 28)':'')+'. Окно «📅 План на завтра» можно поправить.'}
 const TMAI_SYS='Ты — планировщик дня. Пользователь даёт список задач на завтра. Верни ТОЛЬКО JSON без пояснений и без markdown: {"tasks":[{"name":"...","sets":1,"at":null,"important":false}],"note":"одна короткая фраза-совет"}. Правила: sets — число подходов (1–8), один подход = указанная длина в минутах; крупные и творческие задачи дели на 2–4 подхода, мелкие (звонок, письмо) — 1 подход; at — "HH:MM" только если пользователь назвал точное время, иначе null; important=true для самых важных/трудных задач (они встанут на пик энергии утром). Сохраняй порядок пользователя, не выдумывай новых задач, названия делай короткими (до 60 символов). Если название совпадает с миссией из списка миссий — используй название миссии.';
+function tmRunToday(t){const w=W(),h=w.rh;tmApply(w,h,t,true);delete w.tmT;persist();try{render()}catch(e){}try{rhr(true)}catch(e){}try{tgKick()}catch(e){}}
+function tmAuto(t){const tx=$('tmTx')?$('tmTx').value:t.raw;if(tx&&tx.trim()&&!(t.slots||[]).some(x=>x.task)){t.raw=tx;const L=tmParse(tx);if(L.length){tmSchedule(L,t);persist()}}}
 async function tmAsk(){const t=tmEnsure(),w=W(),tx=$('tmTx')?$('tmTx').value:(t.raw||'');t.raw=tx;persist();const st=$('tmSt');
  if(!tx.trim()){if(st)st.textContent='Сначала впиши задачи.';return}
  if(!window.rsAI||!rsAI.ready()){if(st)st.textContent='Для компаньона нужен ключ ИИ: открой ⚙️ в чате 🤖. Пока можно нажать «Расставить» — это работает без ключа.';return}
  if(st)st.textContent='🤖 Компаньон думает…';const btn=document.querySelector('#wsTmBox [data-a="ai"]');if(btn)btn.disabled=true;
  try{const msg='Длина подхода: '+Math.max(5,(w.len|0)||15)+' мин. Рабочее окно: '+t.start+'–'+t.end+'.\nМиссии пользователя: '+state.quests.map(q=>q.name).slice(0,40).join('; ')+'\n\nСписок задач на завтра:\n'+tx,out=await rsAI.json(msg,TMAI_SYS),m=out.match(/\{[\s\S]*\}/);if(!m)throw Error('ИИ вернул не JSON');const j=JSON.parse(m[0]);
-  const r=tmSetTasks(j.tasks);const s2=$('tmSt');if(s2)s2.textContent='🤖 '+(j.note?String(j.note).slice(0,200)+' · ':'')+r}
+  const r=tmSetTasks(j.tasks,{today:!tmOff,noRun:true});const s2=$('tmSt');if(s2)s2.textContent='🤖 '+(j.note?String(j.note).slice(0,200)+' · ':'')+r}
  catch(e){const s2=$('tmSt');if(s2)s2.textContent='⚠ '+(e.message==='nokey'?'нет ключа ИИ (⚙️ в чате 🤖)':e.message)}
  finally{const b2=document.querySelector('#wsTmBox [data-a="ai"]');if(b2)b2.disabled=false}}
 /* ----- задачи плана → миссии дня (отдельная плашка), авто-закрытие по подходам ----- */
@@ -7919,9 +7936,10 @@ function tmAfterSet(task,k){if(!task||!task.q)return;const q=qById(task.q);if(!q
  if(c>=q.tmSets){toggleQuest(q.id);showToast('✅ Задача из плана закрыта: «'+q.name+'»','#10b981')}else showToast('🎯 «'+q.name+'»: '+c+'/'+q.tmSets+' подх.','#06b6d4')}
 function tmRender(){const t=tmEnsure(),w=W(),pl=tmPlan()||[],S=toM(t.start),E=Math.max(S+60,toM(t.end)),L=Math.max(5,(w.len|0)||15),box=$('wsTmBox'),sc=box.scrollTop,span=E-S;
  const pc=m=>Math.max(0,Math.min(100,(m-S)/span*100)).toFixed(2)+'%',wd=m=>(Math.max(0,Math.min(E,m+L)-Math.max(S,m))/span*100).toFixed(2)+'%';
- box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📅 План на завтра</b><button class="rb" data-a="close">✕</button></div>
- <div class="ba-note">${esc(tmWd())}. Утром этот план автоматически станет планом дня, а уведомления в Telegram придут по нему. Перерывы дня (обед, сон) берутся из общих настроек.</div>
- <div class="ba-sub">📝 Задачи на завтра</div>
+ box.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">📅 План на ${tmOff?'завтра':'сегодня'}</b><button class="rb" data-a="close">✕</button></div>
+ <div class="rrow" style="margin:8px 0"><button class="btn${tmOff?' btn-primary':''}" data-a="d1" style="flex:1">На завтра</button><button class="btn${tmOff?'':' btn-primary'}" data-a="d0" style="flex:1">На сегодня</button></div>
+ <div class="ba-note">${esc(tmWd())}. ${tmOff?'Утром этот план автоматически станет планом дня, а уведомления в Telegram придут по нему.':'Подходы расставляются от текущего времени. Нажми «▶ Запустить на сегодня» — план сразу станет планом дня, а миссии появятся в плашке «📌 Задачи на день».'} Перерывы дня (обед, сон) берутся из общих настроек.</div>
+ <div class="ba-sub">📝 Задачи на ${tmOff?'завтра':'сегодня'}</div>
  <textarea id="tmTx" class="tm-tx" rows="5" placeholder="По одной задаче на строку:&#10;Написать отчёт 3 подх.&#10;! Созвон с клиентом в 14:00&#10;Разобрать почту 30 мин&#10;Спортзал 1 ч">${esc(t.raw||'')}</textarea>
  <div class="ba-note">Что понимаю: «3 подх.», «45 мин», «1,5 ч» — длительность; «в 14:00» — закрепить на время; «!» в начале — важное (встанет на пик энергии). Название миссии подтянется к ней.</div>
  <div class="rrow"><button class="btn btn-primary" data-a="plan" style="flex:1">⚙ Расставить по подходам</button><button class="btn" data-a="ai" style="flex:1">🤖 Компаньону</button></div>
@@ -7937,26 +7955,27 @@ function tmRender(){const t=tmEnsure(),w=W(),pl=tmPlan()||[],S=toM(t.start),E=Ma
  <div class="tm-bar">${offList().map(o=>`<u style="left:${pc(o.s)};width:${(Math.max(0,Math.min(E,o.e)-Math.max(S,o.s))/span*100).toFixed(2)}%"></u>`).join('')}${pl.map(x=>`<i class="${x.pin?'pin':''}" style="left:${pc(x.t)};width:${wd(x.t)}" title="${hhmm(x.t)}${x.task?' · '+esc(taskLabel(x.task)):''}"></i>`).join('')}</div>
  <div class="tm-ax"><span>${hhmm(S)}</span><span>${hhmm(E)}</span></div>
  <div class="tm-list">${pl.map((x,i)=>`${i+1}. ${hhmm(x.t)}${x.pin?' 🔒':''}${x.over?' (за окном)':''}`).join(' · ')||'—'}</div>
- <div class="rrow" style="margin-top:14px"><button data-a="same" style="flex:1">↺ Как сегодня</button><button data-a="clear">🗑 Сбросить план</button><button class="btn btn-primary" data-a="close" style="flex:1">Готово</button></div>`;box.scrollTop=sc}
+ <div class="rrow" style="margin-top:14px"><button data-a="same" style="flex:1">${tmOff?'↺ Как сегодня':'↺ Сбросить'}</button><button data-a="clear">🗑 Сбросить план</button>${tmOff?'<button class="btn btn-primary" data-a="close" style="flex:1">Готово</button>':'<button class="btn btn-primary" data-a="run" style="flex:1">▶ Запустить на сегодня</button>'}</div>`;box.scrollTop=sc}
 function tmSave(){persist();tmRender();rhr(true);try{tgKick()}catch(e){}}
 function tmOpen(){tmEnsure();tmRender();tmM.classList.add('open')}
-tmM.addEventListener('click',e=>{if(e.target===tmM){tmM.classList.remove('open');return}const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,t=tmGet();if(!t)return;
- if(a==='close'){tmM.classList.remove('open');rhr(true);return}
+tmM.addEventListener('click',e=>{if(e.target===tmM){try{const t0=tmGet();if(t0)tmAuto(t0)}catch(er){}tmM.classList.remove('open');rhr(true);return}const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a==='d0'||a==='d1'){const t0=tmGet();if(t0&&$('tmTx')){t0.raw=$('tmTx').value;persist()}tmOff=a==='d1'?1:0;tmEnsure();tmRender();return}const t=tmGet();if(!t)return;
+ if(a==='close'){try{tmAuto(t)}catch(er){}persist();tmM.classList.remove('open');rhr(true);return}
+ if(a==='run'){tmAuto(t);if(!(t.slots||[]).some(x=>x.task)){const s2=$('tmSt');if(s2)s2.textContent='Впиши задачи и нажми «Расставить» (или «🤖 Компаньону»).';return}tmRunToday(t);tmM.classList.remove('open');showToast('▶ План запущен на сегодня: подходов '+t.target+'. Миссии — в плашке «📌 Задачи на день»','#10b981');return}
  if(a==='inc')t.target=Math.min(28,t.target+1);else if(a==='dec')t.target=Math.max(1,t.target-1);
  else if(a==='pin'){const m=toM($('tmP').value);if(!/^\d/.test($('tmP').value))return;if((t.slots||[]).length>=t.target)return showToast('Закреплённых не может быть больше подходов: увеличь число подходов','var(--accent-gold)');t.slots=(t.slots||[]).concat([{id:sid(),t:m,lock:1}]).sort((x,y)=>x.t-y.t)}
  else if(a==='unpin')t.slots.splice(+b.dataset.i,1);
  else if(a==='plan'){const tx=$('tmTx').value;t.raw=tx;const L2=tmParse(tx);if(!L2.length){const s2=$('tmSt');if(s2)s2.textContent='Впиши хотя бы одну задачу.';return}const r=tmApplyTasks(L2);const s2=$('tmSt');if(s2)s2.textContent='✅ Задач: '+L2.length+', подходов: '+r.N+(r.cut?' (максимум 28, лишние отброшены)':'');return}
  else if(a==='ai'){tmAsk();return}
- else if(a==='same'){const h=W().rh;t.target=W().target;t.start=h.start;t.end=h.end;t.slots=[];t.tasks=[];t.raw=''}
- else if(a==='clear'){delete W().tm;tmM.classList.remove('open');persist();rhr(true);try{tgKick()}catch(e){}return}
+ else if(a==='same'){const h=W().rh;t.target=W().target;t.start=h.start;t.end=h.end;t.slots=[];t.tasks=[];t.raw='';if(!tmOff){const n=Math.ceil((nowM()+2)/5)*5;if(n>toM(t.start))t.start=hhmm(Math.min(n,1380));if(toM(t.end)<toM(t.start)+60)t.end=hhmm(Math.min(1439,toM(t.start)+120))}}
+ else if(a==='clear'){if(tmOff)delete W().tm;else delete W().tmT;tmM.classList.remove('open');persist();rhr(true);try{tgKick()}catch(e){}return}
  else return;tmSave()});
 tmM.addEventListener('input',e=>{if(e.target.id==='tmTx'){const t=tmGet();if(t){t.raw=e.target.value;persist()}}});
 tmM.addEventListener('change',e=>{const t=tmGet(),i=e.target.id;if(!t)return;if(i==='tmS'&&e.target.value){t.start=e.target.value;if(toM(t.end)<toM(t.start)+60)t.end=hhmm(Math.min(1439,toM(t.start)+60));tmSave()}else if(i==='tmE'&&e.target.value){t.end=e.target.value;tmSave()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tmM.classList.contains('open')){tmM.classList.remove('open');rhr(true)}});
 $('wsTm').onclick=tmOpen;
 $('wsRh').addEventListener('click',e=>{if(e.target.closest('[data-tm="open"]'))tmOpen()});
-try{CMDS.push(['📅 План подходов на завтра','',()=>tmOpen()])}catch(e){}
-window.rsTomorrow={open:tmOpen,get:tmGet,plan:tmPlan,setTasks:tmSetTasks,parse:tmParse};
+try{CMDS.push(['📅 План подходов на завтра','',()=>{tmOff=1;tmOpen()}]);CMDS.push(['▶ План подходов на сегодня','',()=>{tmOff=0;tmOpen()}])}catch(e){}
+window.rsTomorrow={open:tmOpen,openToday:()=>{tmOff=0;tmOpen()},get:tmGet,plan:tmPlan,setTasks:tmSetTasks,parse:tmParse};
 /* ---------- события карточки ---------- */
 $('wsStart').onclick=()=>startSet({});$('wsRet').onclick=startReturn;$('wsBrk').onclick=startBreak;
 $('wsPause').onclick=()=>{const r=state.workRun;if(!r)return;if(r.paused){const ne=Date.now()+r.paused,sh=ne-r.end;r.end=ne;if(r.ends)r.ends=r.ends.map(x=>x+sh);r.paused=null}else r.paused=Math.max(0,r.end-Date.now());persist();paint()};
