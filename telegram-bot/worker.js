@@ -78,7 +78,7 @@ export function fmtPeople(items, now, tz) {
   if (bds.length) L.push('🎂 Дни рождения (30 дней):\n' + bds.slice(0, 8).map(r => '• ' + r.n + ' — ' + (r.days === 0 ? 'сегодня' : r.days === 1 ? 'завтра' : 'через ' + r.days + ' ' + pluralRu(r.days, 'день', 'дня', 'дней')) + ' (' + r.date.slice(8) + '.' + r.date.slice(5, 7) + (r.age ? ', ' + r.age : '') + ')').join('\n'));
   return L.join('\n\n');
 }
-const HELP = 'Команды:\n/status — что сейчас и сколько до следующего подхода\n/next — ближайшие уведомления\n/plan — план подходов на день\n/people (или /люди) — кому давно не писал и ближайшие дни рождения\n/missions (или /миссии) — миссии на сегодня по категориям с галочками\n\nУправление (выполнит приложение, когда оно открыто):\n/startset — начать подход\n/break — перерыв\n/warm — разминка всего тела\n/pause — пауза или продолжить\n/stop — остановить без штрафа\n/cmd текст — команда из палитры приложения (например: /cmd миссии)\n/ask текст — написать терминалу сферы (например: /ask скин матрица)\nЛюбой другой текст тоже уходит в терминал сферы.';
+const HELP = 'Команды:\n/status — что сейчас и сколько до следующего подхода\n/next — ближайшие уведомления\n/plan — план подходов на день\n/people (или /люди) — кому давно не писал и ближайшие дни рождения\n/missions (или /миссии) — миссии на сегодня по категориям с галочками\n/pending (или /непринятые) — уведомления, которые ждут подтверждения\n\nУправление (выполнит приложение, когда оно открыто):\n/startset — начать подход\n/break — перерыв\n/warm — разминка всего тела\n/pause — пауза или продолжить\n/stop — остановить без штрафа\n/cmd текст — команда из палитры приложения (например: /cmd миссии)\n/ask текст — написать терминалу сферы (например: /ask скин матрица)\n/fx (или /курс) — курс рубля к донгу и выгодно ли сейчас покупать\nЛюбой другой текст тоже уходит в терминал сферы.';
 
 /* ---------- Telegram ---------- */
 async function tg(env, method, body) {
@@ -203,6 +203,7 @@ export async function onCallback(env, cq, now) {
   now = now || Date.now();
   const ans = text => tg(env, 'answerCallbackQuery', { callback_query_id: cq.id, text: text || '' });
   const p = String(cq.data || '').split('|');
+  if (p[0] === 'a') return onAckCallback(env, cq, now);
   if (p[0] !== 'k') return ans('');
   const mis = await get(env, 'mis', null);
   if (!mis) return ans('Нет данных: открой приложение');
@@ -223,18 +224,176 @@ export async function onCallback(env, cq, now) {
   return null;
 }
 
+/* ---------- «непринятые» уведомления: повтор, пока не нажмёшь «✓ Увидел» ----------
+   Приложение помечает событие ack:1 (напоминания «раз в день») и присылает настройки acfg вместе с /sync.
+   Каждое отправленное такое уведомление получает кнопку и запись ak:<hid(id)> (отдельный ключ KV, чтобы cron и вебхук не затирали друг друга).
+   Cron повторяет сообщение раз в every минут, но НЕ в тихие часы; после max повторов или через сутки запись снимается.
+   Кнопка в Telegram → запись ak удаляется, создаётся ad:<hid> (приложение заберёт через /apull и подтвердит через /ack). */
+const ACK_TTL = DAY, ACK_MAX = 12, ACK_EVERY = 60, AK_TTL = 2 * DAY;
+const toMin = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? Math.min(1439, +m[1] * 60 + +m[2]) : null; };
+export function cleanAck(b) {
+  b = b || {};
+  const qs = toMin(b.qs), qe = toMin(b.qe), ev = +b.every, mx = +b.max;
+  return { on: !!b.on, qs: qs == null ? 1380 : qs, qe: qe == null ? 480 : qe, every: ev >= 15 && ev <= 720 ? Math.round(ev) : ACK_EVERY, max: mx >= 1 && mx <= 48 ? Math.round(mx) : ACK_MAX, tz: +b.tz || 0 };
+}
+/* тихие часы: qs..qe по местному времени (tz — как getTimezoneOffset); окно может переходить через полночь */
+export function quietNow(cfg, now) {
+  if (!cfg) return false;
+  const d = new Date(now - (cfg.tz || 0) * 60000), cur = d.getUTCHours() * 60 + d.getUTCMinutes(), a = cfg.qs, b = cfg.qe;
+  if (a == null || b == null || a === b) return false;
+  return a < b ? cur >= a && cur < b : cur >= a || cur < b;
+}
+const akKey = id => 'ak:' + hid(id), adKey = id => 'ad:' + hid(id);
+async function listPfx(env, prefix) {
+  const out = [];
+  try { const l = await env.RS.list({ prefix }); for (const k of l.keys) { const v = await get(env, k.name, null); if (v) out.push(Object.assign({}, v, { key: k.name })); } } catch (e) { }
+  return out;
+}
+const ackKb = id => ({ inline_keyboard: [[{ text: '✓ Увидел', callback_data: 'a|' + hid(id) }]] });
+const noKb = (env, mid) => mid ? tg(env, 'editMessageReplyMarkup', { chat_id: env.CHAT_ID, message_id: mid, reply_markup: { inline_keyboard: [] } }) : null;
+async function sendAck(env, text, id, n) {
+  const t = (n ? '🔁 Не принято (повтор ' + n + ')\n' : '') + text;
+  return tg(env, 'sendMessage', { chat_id: env.CHAT_ID, text: String(t).slice(0, 4000), disable_web_page_preview: true, reply_markup: ackKb(id) });
+}
+/* первая отправка события с ack:1: сообщение с кнопкой + запись в реестр */
+export async function sendAckEvent(env, e, cfg, now) {
+  const r = await sendAck(env, e.text, e.id, 0);
+  if (r && r.ok) await env.RS.put(akKey(e.id), JSON.stringify({ id: e.id, t: String(e.text).slice(0, 600), at: now, last: now, n: 0, mid: r.result && r.result.message_id }), { expirationTtl: AK_TTL / 1000 });
+  return r;
+}
+/* cron: повторы */
+export async function runAck(env, now) {
+  now = now || Date.now();
+  const cfg = await get(env, 'acfg', null); if (!cfg || !cfg.on) return 0;
+  let n = 0;
+  for (const a of await listPfx(env, 'ak:')) {
+    if (now - a.at > ACK_TTL || a.n >= cfg.max) { await env.RS.delete(a.key); await noKb(env, a.mid); continue; }
+    if (quietNow(cfg, now) || now - a.last < cfg.every * 60000) continue;
+    const cur = await get(env, a.key, null); if (!cur) continue;            /* нажали, пока мы шли по списку */
+    const r = await sendAck(env, cur.t, cur.id, cur.n + 1);
+    if (r && r.ok) {
+      await noKb(env, cur.mid);                                              /* у старого сообщения кнопку убираем */
+      await env.RS.put(a.key, JSON.stringify(Object.assign({}, cur, { last: now, n: cur.n + 1, mid: r.result && r.result.message_id })), { expirationTtl: AK_TTL / 1000 });
+      n++;
+    }
+  }
+  return n;
+}
+/* кнопка «✓ Увидел» */
+export async function onAckCallback(env, cq, now) {
+  now = now || Date.now();
+  const ans = text => tg(env, 'answerCallbackQuery', { callback_query_id: cq.id, text: text || '' });
+  const h = String((cq.data || '').split('|')[1] || ''), key = 'ak:' + h, a = await get(env, key, null);
+  const mid = cq.message && cq.message.message_id;
+  if (!a) { await Promise.all([ans('Уже принято'), noKb(env, mid)]); return null; }
+  await env.RS.delete(key);
+  await env.RS.put('ad:' + h, JSON.stringify({ id: a.id, at: now }), { expirationTtl: 3 * 86400 });
+  await Promise.all([ans('✓ Принято'), noKb(env, mid), noKb(env, a.mid)]);
+  return null;
+}
+export function fmtPending(list, now, tz) {
+  if (!list || !list.length) return '✅ Непринятых уведомлений нет.';
+  return '🔁 Ждут подтверждения:\n' + list.sort((x, y) => x.at - y.at).map(a => '• ' + hhmm(a.at, tz) + ' — ' + String(a.t).split('\n')[0] + (a.n ? ' (повторов: ' + a.n + ')' : '')).join('\n') + '\n\nНажми «✓ Увидел» под сообщением.';
+}
+
+/* ---------- курсы: 1 ₽ → ₫ (этап 5) ----------
+   Источник: fawazahmed0/currency-api (без ключа, без лимитов, обновляется раз в сутки; зеркало на pages.dev).
+   Курс рыночный, не обменный: в обменниках он обычно хуже на несколько процентов.
+   KV: fxc — настройки из приложения; fxh — история {дата: донгов за 1 ₽}; fxl — последнее значение; fxs — что уже отправлено; fxb — даты, которые уже пытались догрузить.
+   «Выгодно» = курс выше среднего за последние 30 дней на margin % (очень выгодно — на 2·margin %); пока истории меньше 7 дней, оценки нет. */
+const FX_HIST = 60, FX_REFRESH = 3 * 3600000, FX_RETRY = 15 * 60000, FX_NEED = 7, FX_WIN = 30, FX_BACKFILL = 5;
+const fxUrls = d => ['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@' + d + '/v1/currencies/rub.json', 'https://' + d + '.currency-api.pages.dev/v1/currencies/rub.json'];
+export function fxParse(j) {
+  const r = j && j.rub ? +j.rub.vnd : 0;
+  return r > 0 && isFinite(r) ? { rate: r, date: /^\d{4}-\d{2}-\d{2}$/.test(String(j.date)) ? j.date : null } : null;
+}
+export async function fxFetch(d) {
+  for (const u of fxUrls(d)) { try { const r = await fetch(u), p = fxParse(await r.json()); if (p) return p; } catch (e) { } }
+  return null;
+}
+export function cleanFx(b) {
+  b = b || {};
+  const at = toMin(b.at), mg = +b.margin;
+  return { on: !!b.on, at: at == null ? 540 : at, margin: mg >= 0.5 && mg <= 10 ? mg : 2, warn: b.warn !== false, tz: +b.tz || 0 };
+}
+export function fxStats(hist, rate, today, margin) {
+  const days = Object.keys(hist || {}).filter(d => d < today).sort().slice(-FX_WIN), n = days.length;
+  const avg = n ? days.reduce((a, d) => a + hist[d], 0) / n : null, dev = avg ? (rate / avg - 1) * 100 : null;
+  let level = 'learning';
+  if (n >= FX_NEED) level = dev >= 2 * margin ? 'very' : dev >= margin ? 'good' : dev <= -margin ? 'low' : 'normal';
+  return { avg, n, dev, level };
+}
+const fnum = (n, d) => { const s = Math.abs(n).toFixed(d), a = s.split('.'); return (n < 0 && +s !== 0 ? '−' : '') + a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (a[1] ? ',' + a[1] : ''); };
+const FX_LV = { very: '🔥 Очень выгодно покупать донги за рубли', good: '✅ Выгодно покупать донги за рубли', normal: '➖ Обычный курс', low: '🔻 Невыгодно: рубль слабее среднего', learning: '⏳ Копится история для сравнения' };
+export function fxText(last, st, warn) {
+  let t = (warn ? (st.level === 'very' ? '🔥 Курс очень выгодный!\n' : '✅ Курс выгодный!\n') : '') + '💱 100 ₽ = ' + fnum(last.rate * 100, 0) + ' ₫ (1 ₽ = ' + fnum(last.rate, 2) + ' ₫)';
+  if (st.avg) t += '\n📊 Среднее за ' + st.n + ' дн.: ' + fnum(st.avg, 2) + ' ₫ · сейчас ' + (st.dev >= 0 ? '+' : '') + fnum(st.dev, 1) + ' %';
+  t += '\n' + FX_LV[st.level] + (st.level === 'learning' ? ' (' + st.n + '/' + FX_NEED + ' дн.)' : '');
+  return t + '\nКурс рыночный: в обменнике обычно хуже.';
+}
+export async function runFx(env, now) {
+  now = now || Date.now();
+  const c = await get(env, 'fxc', null); if (!c || !c.on) return 0;
+  const hist = await get(env, 'fxh', {}), s0 = await get(env, 'fxs', {}), s = Object.assign({}, s0);
+  let last = await get(env, 'fxl', null), n = 0, dirty = false;
+  if (!last || now - last.ts >= FX_REFRESH) {
+    if (!(last && last.fail && now - last.fail < FX_RETRY)) {
+      const p = await fxFetch('latest');
+      if (p) { const d = p.date || new Date(now).toISOString().slice(0, 10); hist[d] = p.rate; last = { ts: now, rate: p.rate, date: d }; dirty = true; await put(env, 'fxl', last); }
+      else if (last) await put(env, 'fxl', Object.assign({}, last, { fail: now }));
+      else await put(env, 'fxl', { ts: 0, fail: now });
+    }
+  }
+  if (!last || !last.rate) return 0;
+  /* догрузка истории: до FX_BACKFILL дат за запуск, неудачные даты не повторяем */
+  if (Object.keys(hist).length < FX_WIN + 1) {
+    const tried = await get(env, 'fxb', []); let k = 0;
+    for (let i = 1; i <= 45 && k < FX_BACKFILL && Object.keys(hist).length < FX_WIN + 1; i++) {
+      const d = dadd(last.date, -i); if (hist[d] || tried.includes(d)) continue;
+      k++; tried.push(d); const p = await fxFetch(d); if (p) { hist[d] = p.rate; dirty = true; }
+    }
+    if (k) await put(env, 'fxb', tried.slice(-120));
+  }
+  if (dirty) { const keep = Object.keys(hist).sort().slice(-FX_HIST), h2 = {}; keep.forEach(d => { h2[d] = hist[d]; }); await put(env, 'fxh', h2); }
+  const st = fxStats(hist, last.rate, last.date, c.margin), ac = await get(env, 'acfg', null), qc = ac || cleanAck({ tz: c.tz });
+  const lc = new Date(now - (c.tz || 0) * 60000), liso = lc.toISOString().slice(0, 10), cur = lc.getUTCHours() * 60 + lc.getUTCMinutes();
+  if (cur >= c.at && s.day !== liso && now - last.ts < 2 * DAY && !quietNow(qc, now)) { const r = await send(env, fxText(last, st, false)); if (r && r.ok) { s.day = liso; n++; } }
+  const fav = st.level === 'very' || st.level === 'good';
+  if (c.warn && fav && !quietNow(qc, now) && (now - (s.favAt || 0) >= DAY || (st.level === 'very' && s.favLvl !== 'very'))) {
+    const id = 'fxfav:' + liso + ':' + st.level, text = fxText(last, st, true);
+    const r = ac && ac.on ? await sendAckEvent(env, { id, text }, ac, now) : await send(env, text);
+    if (r && r.ok) { s.favAt = now; s.favLvl = st.level; n++; }
+  }
+  if (!fav && (s.favAt || s.favLvl)) { s.favAt = 0; s.favLvl = null; }
+  if (JSON.stringify(s) !== JSON.stringify(s0)) await put(env, 'fxs', s);
+  return n;
+}
+export async function fxView(env) {
+  const c = await get(env, 'fxc', null), last = await get(env, 'fxl', null), hist = await get(env, 'fxh', {});
+  if (!last || !last.rate) return null;
+  const st = fxStats(hist, last.rate, last.date, c ? c.margin : 2);
+  return { rate: last.rate, date: last.date, ts: last.ts, avg: st.avg, n: st.n, dev: st.dev, level: st.level, hist: Object.keys(hist).sort().slice(-45).map(d => [d, hist[d]]), cfg: c };
+}
+export async function fxCommand(env) {
+  const v = await fxView(env);
+  if (!v) return '💱 Данных о курсе ещё нет. Включи «Курс рубля к донгу» в приложении и подожди минуту.';
+  return fxText(v, v, false);
+}
+
 /* ---------- cron: отправить наступившие уведомления ---------- */
 export async function runDue(env, now) {
   now = now || Date.now();
   try { await runMissions(env, now); } catch (e) { }
-  const ev = await get(env, 'ev', []), sent = await get(env, 'sent', {});
+  const ev = await get(env, 'ev', []), sent = await get(env, 'sent', {}), acfg = await get(env, 'acfg', null);
   let n = 0;
   for (const e of ev) {
     if (!e || sent[e.id] || e.at > now) continue;
     sent[e.id] = now;
     if (now - e.at > 3 * 3600000) continue;            /* слишком старое не шлём */
-    const r = await send(env, e.text); n += r && r.ok ? 1 : 0;
+    const r = (e.ack && acfg && acfg.on) ? await sendAckEvent(env, e, acfg, now) : await send(env, e.text); n += r && r.ok ? 1 : 0;
   }
+  try { n += await runAck(env, now); } catch (e) { }
+  try { n += await runFx(env, now); } catch (e) { }
   for (const k of Object.keys(sent)) if (now - sent[k] > 2 * DAY) delete sent[k];
   await put(env, 'sent', sent);
   return n;
@@ -250,6 +409,8 @@ export async function onMessage(env, text, now) {
   if (cmd === 'status' || cmd === 's') return fmtStatus(S, now);
   if (cmd === 'next' || cmd === 'n') return fmtNext(ev, S, now);
   if (cmd === 'plan' || cmd === 'p' || cmd === 'today') return fmtPlan(S, now);
+  if (cmd === 'fx' || cmd === 'курс') return fxCommand(env);
+  if (cmd === 'pending' || cmd === 'непринятые') return fmtPending(await listPfx(env, 'ak:'), now, S && S.tz);
   if (cmd === 'people' || cmd === 'люди') return fmtPeople(await get(env, 'ppl', []), now, S && S.tz);
   const map = { startset: 'startset', start_set: 'startset', go: 'startset', break: 'break', warm: 'warm', pause: 'pause', stop: 'stop', cmd: 'cmd', ask: 'ask' };
   let type = map[cmd];
@@ -296,7 +457,8 @@ export async function handle(request, env, now) {
     return J({ ok: !!(r && r.ok), webhook: hook, telegram: r });
   }
   if (path === '/sync' && request.method === 'POST') {
-    const evs = (Array.isArray(body.events) ? body.events : []).filter(e => e && e.id && e.at && e.text).slice(0, 500);
+    const evs = (Array.isArray(body.events) ? body.events : []).filter(e => e && e.id && e.at && e.text).slice(0, 500).map(e => e.ack ? Object.assign({}, e, { ack: 1 }) : { id: e.id, at: e.at, text: e.text });
+    if (body.ack) { const nc = cleanAck(body.ack), oc = await get(env, 'acfg', null); if (JSON.stringify(oc) !== JSON.stringify(nc)) await put(env, 'acfg', nc); }
     await put(env, 'ev', evs);
     await put(env, 'snap', Object.assign({}, body.status || {}, { ts: now }));
     if (Array.isArray(body.people)) await put(env, 'ppl', body.people.filter(x => x && x.n).slice(0, 150).map(x => ({ n: String(x.n).slice(0, 80), l: String(x.l || ''), c: +x.c || 0, b: String(x.b || ''), s: String(x.s || '') })));
@@ -333,6 +495,25 @@ export async function handle(request, env, now) {
   if (path === '/missions/send' && request.method === 'POST') { /* отправить блоки миссий сейчас */
     return J({ ok: true, sent: await sendMissions(env, now) });
   }
+  if (path === '/apull') {                                      /* что нажато кнопкой «✓ Увидел» в Telegram */
+    const l = await listPfx(env, 'ad:');
+    return J({ ok: true, ids: l.map(x => x.id), keys: l.map(x => x.key) });
+  }
+  if (path === '/ack' && request.method === 'POST') {           /* приложение: done — принято в приложении (снять повторы), clear — ad-ключи, которые оно уже применило */
+    for (const id of (Array.isArray(body.done) ? body.done : []).slice(0, 100)) {
+      const a = await get(env, akKey(String(id)), null);
+      if (a) { await env.RS.delete(akKey(String(id))); await noKb(env, a.mid); }
+    }
+    for (const k of (Array.isArray(body.clear) ? body.clear : []).slice(0, 100)) if (/^ad:[0-9a-z]{14}$/.test(k)) await env.RS.delete(k);
+    return J({ ok: true });
+  }
+  if (path === '/fxcfg' && request.method === 'POST') {          /* настройки курсов из приложения */
+    const cfg = cleanFx(body), oc = await get(env, 'fxc', null);
+    if (JSON.stringify(oc) !== JSON.stringify(cfg)) await put(env, 'fxc', cfg);
+    return J({ ok: true, cfg });
+  }
+  if (path === '/fx' && request.method === 'GET') { const v = await fxView(env); return J({ ok: true, fx: v, ...(v || {}) }); }
+  if (path === '/fx/test' && request.method === 'POST') { const r = await send(env, await fxCommand(env)); return J({ ok: !!(r && r.ok) }); }
   if (path === '/reply' && request.method === 'POST') {
     if (body.text) await send(env, body.text);
     return J({ ok: true });

@@ -1,6 +1,114 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<!--RSPROFILE-HEAD:BEGIN-->
+<script id="rsProfileLoader">
+/* Профили: загрузчик. Идёт ПЕРВЫМ скриптом в <head>, до любого кода приложения.
+   Идея: профиль «main» (владелец) работает как раньше, без префиксов, ничего не мигрирует.
+   Любой другой профиль получает свой префикс «p:<id>:» на все ключи localStorage и свои базы IndexedDB,
+   поэтому данные, синхронизация, Telegram и напоминания у каждого профиля свои.
+   Реестр профилей лежит в ключе rs_profiles (общий для устройства, без префикса). */
+(function(){
+'use strict';
+if(window.rsProfile) return;
+var LS; try{ LS=window.localStorage; LS.getItem('rs_probe'); }catch(e){ return; }
+var REG='rs_profiles', SK='reality_system_3_9_state', IDB=['rs_hist','rs_photos','rs_wg_fx'];
+var SP=Storage.prototype, _get=SP.getItem, _set=SP.setItem, _rem=SP.removeItem, _key=SP.key;
+function raw(k){ try{ return _get.call(LS,k); }catch(e){ return null; } }
+function put(k,v){ try{ _set.call(LS,k,v); return true; }catch(e){ return false; } }
+function del(k){ try{ _rem.call(LS,k); }catch(e){} }
+function keys(){ var a=[],i,n=LS.length; for(i=0;i<n;i++){ var k=_key.call(LS,i); if(k!=null) a.push(k); } return a; }
+function readReg(){
+  try{ var o=JSON.parse(raw(REG)||'null');
+    if(o&&o.v===1&&Array.isArray(o.list)&&o.list.length){
+      if(!o.list.some(function(p){return p.id==='main'})) o.list.unshift({id:'main',name:'',color:'#06b6d4',created:Date.now()});
+      if(!o.list.some(function(p){return p.id===o.active})) o.active='main';
+      return o;
+    }
+  }catch(e){}
+  return null;
+}
+var reg=readReg();
+if(!reg){
+  reg={v:1,active:'main',pending:!raw(SK),list:[{id:'main',name:'',color:'#06b6d4',created:Date.now()}]};
+  put(REG,JSON.stringify(reg));
+}
+var ID=/^[a-z0-9]{1,24}$/.test(reg.active)?reg.active:'main';
+var PFX=ID==='main'?'':'p:'+ID+':';
+function save(){ put(REG,JSON.stringify(reg)); }
+function K(k){ k=String(k); return (PFX&&k!==REG)?PFX+k:k; }
+/* «Заморозка» записи: после startBlankHere() приложение ещё живо и при уходе со страницы (beforeunload → rsFlush)
+   записало бы свои демо-данные поверх свежего seed. Пока страница не перезагружена, запись в localStorage молча пропускается. */
+var frozen=false;
+SP.setItem=function(k,v){ if(frozen&&this===LS) return; return (PFX&&this===LS)?_set.call(this,K(k),v):_set.call(this,k,v); };
+SP.removeItem=function(k){ if(frozen&&this===LS) return; return (PFX&&this===LS)?_rem.call(this,K(k)):_rem.call(this,k); };
+if(PFX){
+  SP.getItem=function(k){ return this===LS?_get.call(this,K(k)):_get.call(this,k); };
+  try{
+    var IF=window.IDBFactory&&IDBFactory.prototype, _open=IF&&IF.open;
+    if(_open) IF.open=function(n){ var a=Array.prototype.slice.call(arguments); if(typeof n==='string'&&/^rs_/.test(n)) a[0]=PFX+n; return _open.apply(this,a); };
+  }catch(e){}
+}
+function pad(n){ return (n<10?'0':'')+n; }
+function isoToday(){ var d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+/* Чистый старт: только нейтральное. Личные данные автора (сезон, миссии, награды) сюда не попадают. */
+function seed(name){
+  return {
+    profile:{blank:true,name:name||'',title:'Охотник',onboarded:false,created:Date.now()},
+    totalXp:0,gold:0,resourcePoints:0,streak:0,chests:0,
+    quests:[],quickTasks:[],campaigns:[],rewards:[],claimedRewards:[],trophies:[],chronicle:[],
+    attrs:{STR:10,INT:10,CHA:10,PRO:10},
+    skills:{'Энергия и тонус':0,'Выносливость':0,'Режим и восстановление':0,'Концентрация':0,'Управление состоянием':0,'Стратегия и фокус':0},
+    seasons:[{id:'season_1',name:'Сезон 1',startDate:isoToday(),archived:false,days:[]}],
+    activeSeasonId:'season_1',selectedSeasonDay:1
+  };
+}
+function wipe(prefix){
+  keys().forEach(function(k){
+    if(k===REG) return;
+    if(prefix){ if(k.indexOf(prefix)===0) del(k); }
+    else if(!/^p:/.test(k)&&/^(rs[_-]|reality)/.test(k)) del(k);
+  });
+  try{ IDB.forEach(function(n){ indexedDB.deleteDatabase(prefix+n); }); }catch(e){}
+}
+function uid(){ return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+window.rsProfile={
+  id:ID, prefix:PFX, pending:!!reg.pending, isMain:ID==='main',
+  list:function(){ var r=readReg()||reg; return r.list.map(function(p){return {id:p.id,name:p.name||'',color:p.color||'#06b6d4',created:p.created||0};}); },
+  current:function(){ var p=null; reg.list.forEach(function(x){ if(x.id===ID) p=x; }); return p||reg.list[0]; },
+  create:function(name,color){
+    var id=uid(); reg.list.push({id:id,name:String(name||'').slice(0,40),color:color||'#ec4899',created:Date.now()});
+    reg.active=id; reg.pending=false; save();
+    put('p:'+id+':'+SK,JSON.stringify(seed(String(name||'').slice(0,40))));
+    return id;
+  },
+  switchTo:function(id){
+    if(!reg.list.some(function(p){return p.id===id})) return false;
+    reg.active=id; save(); return true;
+  },
+  rename:function(id,name,color){
+    reg.list.forEach(function(p){ if(p.id===id){ if(name!=null) p.name=String(name).slice(0,40); if(color) p.color=color; } });
+    save();
+  },
+  remove:function(id){
+    if(id==='main'||id===ID) return false;
+    var n=reg.list.length; reg.list=reg.list.filter(function(p){return p.id!==id});
+    if(reg.list.length===n) return false;
+    save(); wipe('p:'+id+':'); return true;
+  },
+  clearPending:function(){ reg.pending=false; save(); window.rsProfile.pending=false; },
+  /* первый запуск на новом устройстве: «начать с чистого листа» затирает демо-данные, созданные при старте */
+  startBlankHere:function(name){
+    wipe(PFX); put(PFX+SK,JSON.stringify(seed(name))); reg.pending=false; save();
+    frozen=true;
+  },
+  seed:seed
+};
+})();
+
+</script>
+<!--RSPROFILE-HEAD:END-->
+
 <script>
 /* rsAudio: ОДИН общий AudioContext на всё приложение, «будильник» звука, пульс из Web Worker, надёжные уведомления.
    Раньше старые функции создавали новый AudioContext на каждый звук: в фоне они засыпали, а после лимита браузера звук пропадал до перезагрузки. */
@@ -2500,7 +2608,7 @@ html.rl-pcforce body{min-width:1280px}
   /* ---------- STATE LOAD / SAVE ---------- */
   function normalizeState(m) {
     const D = DEFAULT_STATE;
-    m.skills = { ...clone(D.skills), ...(m.skills || {}) };
+    m.skills = (m.profile && m.profile.blank) ? { ...(m.skills || {}) } : { ...clone(D.skills), ...(m.skills || {}) }; /* чистый профиль: без навыков автора */
     m.attrs = { ...clone(D.attrs), ...(m.attrs || {}) };
     if (!Array.isArray(m.quickTasks)) m.quickTasks = clone(D.quickTasks);
     if (!Array.isArray(m.campaigns)) m.campaigns = clone(D.campaigns);
@@ -6684,7 +6792,7 @@ const TH={void:['🌌 Ночной разлом',['#3b82f6','#8b5cf6'],['59,130,
  ocean:['🌊 Океан',['#0284c7','#0d9488'],['14,165,233','45,212,191','99,102,241'],['#0ea5e9','#2dd4bf','#6366f1','#7dd3fc','#fde047']],
  graphite:['🪨 Графит',['#52525b','#e4e4e7'],['228,228,231','161,161,170','113,113,122'],['#e4e4e7','#a1a1aa','#f59e0b','#71717a','#fafafa']],
  cyber:['🤖 Киберпанк',['#ff2a6d','#05d9e8'],['255,42,109','5,217,232','252,238,10'],['#ff2a6d','#05d9e8','#fcee0a','#b967ff','#f5f5f5']]};
-const MVIDS=/^(darts|dune|interstellar|inception|bladerunner|tron|matrix|olympus|hades|odyssey|ragnarok|anubis|nexus|quantum|cybercore|orbital|swiss|liquidglass|monolith|aurora|noir)$/;
+const MVIDS=/^(darts|dune|interstellar|inception|bladerunner|tron|matrix|olympus|hades|odyssey|ragnarok|anubis|nexus|quantum|cybercore|orbital|swiss|liquidglass|monolith|aurora|noir|animeneon)$/;
 function applyTheme(k,fx){ if(!TH[k]&&!MVIDS.test(k))k='void'; state.theme=k;
   if(k==='void')document.body.removeAttribute('data-theme');else document.body.dataset.theme=k;
   if(TH[k]){window.AUR=TH[k][2].map((c,i)=>[c,[.2,.55,.85][i]]);window.CONF=TH[k][3]}persist();
@@ -7768,9 +7876,9 @@ function tgDue(){const c=TG();if(c.mode!=='direct'||!tgReady())return;const now=
  tgReg().forEach(e=>{if(e.at<=now&&now-e.at<15*60000&&!sent[e.id]){sent[e.id]=now;ch=true;tgDirect(e.text).then(()=>tgStat('✅ отправлено '+fm(Date.now())),er=>tgStat('⚠ '+er.message))}});
  if(ch){Object.keys(sent).forEach(k=>{if(now-sent[k]>2*86400000)delete sent[k]});try{localStorage.setItem(TGS,JSON.stringify(sent))}catch(e){}}}
 /* ----- отправка: через облако (работает при закрытом приложении) ----- */
-async function tgSync(force){const c=TG();if(c.mode==='cloud'&&tgReady())tgMisPush(!!force);if(c.mode!=='cloud'||!tgReady()||tgBusy)return;const ev=tgReg().map(e=>({id:e.id,at:e.at,text:e.text})),S=tgStatusObj(),sig=JSON.stringify([ev,Object.assign({},S,{ts:0})]),now=Date.now();
+async function tgSync(force){const c=TG();if(c.mode==='cloud'&&tgReady())tgMisPush(!!force);if(c.mode!=='cloud'||!tgReady()||tgBusy)return;const ev=tgReg().map(e=>e.ack?{id:e.id,at:e.at,text:e.text,ack:1}:{id:e.id,at:e.at,text:e.text}),S=tgStatusObj(),ackC=window.rsAck?rsAck.cfgOut():undefined,sig=JSON.stringify([ev,Object.assign({},S,{ts:0}),ackC]),now=Date.now();
  if(!force&&sig===tgLastSig&&now-tgLastSync<60000)return;tgBusy=true;
- try{await cloud('/sync',{events:ev,status:S,people:(window.CompassPeopleTg?CompassPeopleTg.summary(state):undefined)});tgLastSig=sig;tgLastSync=now;tgStat('☁ расписание в облаке: '+ev.length+' уведомл. · '+fm(now))}catch(e){tgStat('⚠ облако: '+e.message)}finally{tgBusy=false}}
+ try{await cloud('/sync',{events:ev,status:S,ack:ackC,people:(window.CompassPeopleTg?CompassPeopleTg.summary(state):undefined)});tgLastSig=sig;tgLastSync=now;tgStat('☁ расписание в облаке: '+ev.length+' уведомл. · '+fm(now))}catch(e){tgStat('⚠ облако: '+e.message)}finally{tgBusy=false}}
 /* ----- миссии в Telegram: снимок миссий в облако и приём отметок, сделанных в боте ----- */
 let tgMisSig='',tgMisT=0,tgMisBusy=false,tgMSeen='',tgMPolling=false;const tgMApplied=new Set();
 function tgMisObj(){const E=TG().ev,hid=state.catHidden||{},groups=[];
@@ -7855,7 +7963,7 @@ $('tgBox').onchange=e=>{const t=e.target,c=TG();if(t.id==='tgMt'){c.ev.mtime=/^\
 $('tgBox').oninput=e=>{const t=e.target,c=TG(),m={tgTok:'token',tgChat:'chat',tgUrl:'url',tgSec:'secret'}[t.id];if(m){c[m]=t.value.trim();tgSave(c)}};
 function tgOpen(){tgRender();tgM.classList.add('open')}
 $('wsTg').onclick=tgOpen;
-window.rsTg={missions:tgMisObj,open:tgOpen,status:()=>tgCmd('/status'),cmd:tgCmd,events:()=>tgReg(),sync:()=>tgSync(true),send:tgSendText};
+window.rsTg={missions:tgMisObj,open:tgOpen,status:()=>tgCmd('/status'),cmd:tgCmd,events:()=>tgReg(),sync:()=>tgSync(true),send:tgSendText,cloud:cloud,ready:tgReady,mode:()=>TG().mode};
 /* применить план к дню: цель, окно, слоты с задачами и миссии «📌 Задачи на день» */
 function tmApply(w,h,t,today){
  if(t.raw&&String(t.raw).trim()&&!(t.slots||[]).some(x=>x.task)){try{const L=tmParse(t.raw);if(L.length)tmSchedule(L,t)}catch(e){}}
@@ -10368,6 +10476,18 @@ setInterval(() => { try { const k = iso(); if (WG.__d !== k) { WG.__d = k; rende
     --overlay-bg: repeating-linear-gradient(0deg, rgba(0, 255, 65, 0.04) 0 1px, transparent 1px 3px); --overlay-opacity: 1;
   }
 
+  /* 28. ANIME NEON (ночной город: магента + циан) */
+  body[data-theme="animeneon"] {
+    --bg-main: #0a0214; --bg-card: #16062a; --bg-card-hover: #200940; --border-glow: #ff2d95;
+    --accent-blue: #22e5ff; --accent-cyan: #22e5ff; --accent-purple: #a855f7; --accent-gold: #ff7ab8;
+    --text-main: #fdf2ff; --text-muted: #f0abfc; --btn: #1c0733; --a1: #ff2d95; --a2: #22e5ff;
+    --g1: rgba(255, 45, 149, 0.18); --g2: rgba(34, 229, 255, 0.14);
+    --card-radius: 16px; --btn-radius: 12px;
+    --card-border: 1px solid rgba(255, 45, 149, 0.55);
+    --card-shadow: 0 0 22px rgba(255, 45, 149, 0.2), inset 0 0 18px rgba(34, 229, 255, 0.07);
+    --title-spacing: 0.06em;
+  }
+
   /* 07. OLYMPUS (Светлая мраморно-золотая эстетика) */
   body[data-theme="olympus"] {
     --bg-main: #f3efe6; --bg-card: #fcfaf5; --bg-card-hover: #f5efe0; --border-glow: #d4af37;
@@ -10725,7 +10845,12 @@ setInterval(() => { try { const k = iso(); if (WG.__d !== k) { WG.__d = k; rende
     { id: 'darts', cat: 'design', badge: 'Спорт • Мишень', name: 'DARTS', sub: 'Доска для дартса',
       desc: 'Кроваво-красный и кремовый секторы, чёрный лак, серебряная проволока и точный бросок. Тема в стиле виджета «Главная цель».',
       colors: ['#0f0507', '#1b0a0d', '#dc2626', '#f3ead2'], aur: [['220,38,38', .28], ['243,234,210', .5], ['159,18,57', .85]],
-      glass: { glass: true, transp: 20, blur: 10, glow: false, fx: 'none' } }
+      glass: { glass: true, transp: 20, blur: 10, glow: false, fx: 'none' } },
+    // АНИМЕ
+    { id: 'animeneon', cat: 'anime', badge: 'Аниме • Неон', name: 'ANIME NEON', sub: 'Неоновая ночь',
+      desc: 'Ночной город после дождя: горячая магента и электрический циан на фиолетовой тьме, мягкое свечение вывесок и колонки падающих иероглифов.',
+      colors: ['#0a0214', '#16062a', '#ff2d95', '#22e5ff'], aur: [['255,45,149', .28], ['34,229,255', .55], ['168,85,247', .85]],
+      glass: { glass: true, transp: 26, blur: 12, glow: true, fx: 'neon' } }
   ];
 
   // Генератор уникального SVG-пейзажа для каждой вселенной
@@ -10844,7 +10969,7 @@ setInterval(() => { try { const k = iso(); if (WG.__d !== k) { WG.__d = k; rende
         <div class="mv-hero">
           <div>
             <div style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-cyan);">REALITY SYSTEM • MULTIVERSE</div>
-            <h2 style="font-size:20px;font-weight:900;margin:4px 0;">21 визуальная вселенная</h2>
+            <h2 style="font-size:20px;font-weight:900;margin:4px 0;">22 визуальные вселенные</h2>
             <div style="font-size:13px;color:var(--text-muted);">Каждая тема меняет архитектуру карточек, типографику, глубину слоёв, атмосферу и визуальный ритм приложения.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -10853,11 +10978,12 @@ setInterval(() => { try { const k = iso(); if (WG.__d !== k) { WG.__d = k; rende
           </div>
         </div>
         <div class="mv-cats" id="mvCats">
-          <button class="mv-cat on" data-cat="all">Все миры (21)</button>
+          <button class="mv-cat on" data-cat="all">Все миры (22)</button>
           <button class="mv-cat" data-cat="cinema">🎬 Кинематограф (6)</button>
           <button class="mv-cat" data-cat="myth">🏛 Мифология (5)</button>
           <button class="mv-cat" data-cat="future">🚀 Футуризм и AI (4)</button>
           <button class="mv-cat" data-cat="design">💎 Дизайн-школы (6)</button>
+          <button class="mv-cat" data-cat="anime">🌸 Аниме (1)</button>
         </div>
         <div class="mv-classic" id="mvClassic"></div>
         <div class="mv-grid" id="mvGrid"></div>
@@ -11055,7 +11181,8 @@ liquidglass:{sc:'orbs',f:'soft',d:'glowline',p:'glow',w:'ripple',h:'lift',y:'◍
 monolith:{sc:'none',f:'impact',d:'stripe',p:'bar',w:'glow',h:'lift',y:'▉',g:'▉■▪',t:'MASS · FORM · SILENCE'},
 aurora:{sc:'aurora',f:'soft',d:'glowline',p:'glow',w:'ripple',h:'glow',y:'✧',g:'✧✦·',t:'ПОЛЯРНАЯ НОЧЬ · ТИШИНА'},
 noir:{sc:'sweep',f:'soft',d:'glowline',p:'line',w:'ripple',h:'slide',y:'◆',g:'◆◇·',t:'BLACK · SILVER · PRECISION'},
-darts:{sc:'none',f:'impact',d:'stripe',p:'bar',w:'gold',h:'lift',y:'◎',g:'◎✦•',t:'ТОЧНО В ЯБЛОЧКО'}
+darts:{sc:'none',f:'impact',d:'stripe',p:'bar',w:'gold',h:'lift',y:'◎',g:'◎✦•',t:'ТОЧНО В ЯБЛОЧКО'},
+animeneon:{sc:'kana',f:'soft',d:'glowline',p:'glow',w:'glitch',h:'glow',y:'夢',g:'ｱｲｳｴｵｶｷｸｹｺ夢光夜星桜熱',t:'ネオン · НЕОНОВАЯ НОЧЬ'}
 };
 window.RSTheme={kits:K,register(u,k){UN.push(u);K[u.id]=k}};
 /* ===== СЦЕНЫ: процедурные живые фоны ===== */
@@ -11072,6 +11199,7 @@ blocks:{i(){},d(t){c.save();c.translate(W/2,H*.45);for(let i=0;i<9;i++){c.save()
 rain:{i(){pts(N(7000),()=>({x:R()*W,y:R()*H,l:10+R()*22,v:9+R()*9}));this.b=[];for(let x=0;x<W;x+=34+R()*40)this.b.push([x,40+R()*140,28+R()*38,R()<.5?P[0]:P[1]])},d(t){this.b.forEach(b=>{const g=c.createLinearGradient(0,H-b[1],0,H);g.addColorStop(0,A(b[3],.16+.06*Math.sin(t/700+b[0])));g.addColorStop(1,A(b[3],0));c.fillStyle=g;c.fillRect(b[0],H-b[1],b[2],b[1])});c.strokeStyle=A(P[1],.28);c.lineWidth=1;c.beginPath();S.forEach(q=>{q.y+=q.v;q.x-=q.v*.18;if(q.y>H){q.y=-20;q.x=R()*W}c.moveTo(q.x,q.y);c.lineTo(q.x+q.l*.18,q.y-q.l)});c.stroke()}},
 grid:{i(){},d(t){const hz=H*.5;c.lineWidth=1;for(let i=0;i<16;i++){const z=((i+t/900)%16)/16,y=hz+(H-hz)*z*z;c.strokeStyle=A(P[0],.08+.5*z*z);c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}for(let i=-14;i<=14;i++){c.strokeStyle=A(P[0],.22);c.beginPath();c.moveTo(W/2+i*18,hz);c.lineTo(W/2+i*W/12,H);c.stroke()}const g=c.createLinearGradient(0,hz-90,0,hz+10);g.addColorStop(0,A(P[0],0));g.addColorStop(1,A(P[0],.25));c.fillStyle=g;c.fillRect(0,hz-90,W,100);for(let k=0;k<3;k++){const x=((t/(3+k)/40+k*400)%(W+300))-150,y=hz+30+k*(H-hz)/4;c.fillStyle=A(P[1],.9);c.shadowColor=A(P[0],1);c.shadowBlur=14;c.fillRect(x,y,90,2);c.shadowBlur=0}}},
 code:{trail:1,i(){this.col=Array.from({length:Math.ceil(W/16)},()=>R()*H/16|0)},d(t){c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.14)';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';c.font='14px monospace';const G=K.matrix.g;this.col.forEach((y,i)=>{c.fillStyle=A(P[1],.95);c.fillText(G[R()*G.length|0],i*16,y*16);c.fillStyle=A(P[0],.7);c.fillText(G[R()*G.length|0],i*16,(y-1)*16);if(y*16>H&&R()>.975)this.col[i]=0;else this.col[i]++})}},
+kana:{trail:1,i(){const n=Math.ceil(W/22);this.col=Array.from({length:n},()=>R()*H/22|0);this.sp=Array.from({length:n},()=>.25+R()*.55)},d(t){c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.1)';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over';c.font='18px "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';const G=K.animeneon.g;c.shadowBlur=SAF?0:8;this.col.forEach((y,i)=>{if(R()>this.sp[i])return;const x=i*22,hot=R()<.06;c.shadowColor=A(P[hot?0:1],1);c.fillStyle=hot?'rgba(255,255,255,.95)':A(P[1],.9);c.fillText(G[R()*G.length|0],x,y*22);c.fillStyle=A(P[0],.7);c.fillText(G[R()*G.length|0],x,(y-1)*22);if(y*22>H&&R()>.97)this.col[i]=0;else this.col[i]++});c.shadowBlur=0}},
 embers:{i(){pts(N(11000),()=>({x:R()*W,y:R()*H,v:.4+R()*1.2,r:.8+R()*2,a:R()*6}))},d(t){const g=c.createLinearGradient(0,H*.6,0,H);g.addColorStop(0,A(P[0],0));g.addColorStop(1,A(P[0],.2));c.fillStyle=g;c.fillRect(0,H*.6,W,H*.4);S.forEach(q=>{q.y-=q.v;q.x+=Math.sin(t/700+q.a)*.6;if(q.y<-5){q.y=H+5;q.x=R()*W}c.globalAlpha=.35+.5*Math.abs(Math.sin(t/300+q.a));c.fillStyle=A(q.r>1.8?P[1]:P[0],1);c.beginPath();c.arc(q.x,q.y,q.r,0,6.3);c.fill()});c.globalAlpha=1}},
 snow:{i(){pts(N(9000),()=>({x:R()*W,y:R()*H,v:.5+R()*1.6,r:.7+R()*2.1,a:R()*6,s:R()<.08}))},d(t){S.forEach(q=>{if(q.s){q.y-=q.v*1.4}else q.y+=q.v;q.x+=Math.sin(t/900+q.a)*.5;if(q.y>H+4)q.y=-4;if(q.y<-4)q.y=H;c.globalAlpha=.55;c.fillStyle=q.s?A(P[1],1):'rgba(225,240,255,1)';c.beginPath();c.arc(q.x,q.y,q.s?1.3:q.r,0,6.3);c.fill()});c.globalAlpha=1}},
 aurora:{i(){},d(t){c.globalCompositeOperation='lighter';[[P[0],0],[P[1],2],[P[2],4]].forEach(([col,o],b)=>{for(let x=0;x<=W;x+=7){const y=H*(.22+b*.07)+Math.sin(x/260+t/4000+o)*H*.07+Math.sin(x/90+t/2500)*10,hh=130+Math.sin(x/140+t/1800+o)*50,g=c.createLinearGradient(0,y,0,y+hh);g.addColorStop(0,A(col,0));g.addColorStop(.25,A(col,.16));g.addColorStop(1,A(col,0));c.fillStyle=g;c.fillRect(x,y,7,hh)}});c.globalCompositeOperation='source-over'}},
@@ -13251,11 +13379,13 @@ const SKN=(function(){
   monolith:SK({n:'Монолит',pal:['#1b1b1d','#6b6b70','#d0d0d4'],mix:.9,mot:2,ms:4,ma:.85,mc:'#d0d0d4',md:'#ff5a1f',sup:10,amp:0,spike:0,fil:0,irid:0,cage:1,cm:.12}),
   aurora:SK({n:'Аврора',pal:['#031a1c','#19c9a1','#e56bff'],mix:.88,mot:17,ms:6,ma:.95,mc:'#5dffb3',md:'#e56bff',amp:.55,fil:.35,irid:1.2,ps:1,pd:1,psp:.05,pm:.45,pc:.3}),
   noir:SK({n:'Нуар',pal:['#050505','#4a4a4a','#ffffff'],mix:.92,mot:23,ms:1,ma:.85,mc:'#ffffff',md:'#ffffff',amp:.1,spike:.1,fil:.1,irid:0,fres:1.8}),
-  darts:SK({n:'Дартс',pal:['#0a1a10','#c1121f','#2a9d5a'],mix:.9,mot:10,ms:10,ma:.95,mc:'#c1121f',md:'#1f9d55',amp:0,spike:0,fil:0,irid:0})
+  darts:SK({n:'Дартс',pal:['#0a1a10','#c1121f','#2a9d5a'],mix:.9,mot:10,ms:10,ma:.95,mc:'#c1121f',md:'#1f9d55',amp:0,spike:0,fil:0,irid:0}),
+  /* ── аниме ── */
+  animeneon:SK({n:'Аниме-неон',pal:['#12021f','#ff2d95','#22e5ff'],mix:.88,mot:12,ms:8,ma:.9,mc:'#22e5ff',md:'#ff7ab8',amp:.7,freq:1.1,spike:.8,fil:.7,irid:1.4,fres:1.3,cage:3,cm:.14,ps:1,pd:-1,psp:.18,pm:.55,pc:.5,glow:1.2})
  };
  const NEUTRAL={sup:2,amp:1,freq:1,spike:1,fil:1,irid:1,win:0,fres:1,cm:0,psp:.2,pm:0,pc:0,glow:1,ma:0};
  const NKEYS=Object.keys(NEUTRAL);
- const CATS=[['Темы',['void','neon','forest','dawn','ocean','graphite','cyber']],['Кино',['dune','interstellar','inception','bladerunner','tron','matrix']],['Мифы',['olympus','hades','odyssey','ragnarok','anubis']],['Будущее',['nexus','quantum','cybercore','orbital']],['Дизайн',['swiss','liquidglass','monolith','aurora','noir','darts']]];
+ const CATS=[['Темы',['void','neon','forest','dawn','ocean','graphite','cyber']],['Кино',['dune','interstellar','inception','bladerunner','tron','matrix']],['Мифы',['olympus','hades','odyssey','ragnarok','anubis']],['Будущее',['nexus','quantum','cybercore','orbital']],['Дизайн',['swiss','liquidglass','monolith','aurora','noir','darts']],['Аниме',['animeneon']]];
  const MOTIFS=['Без узора','Сетка','Блоки','Код-дождь','Глитч','Барханы','Вихрь','Складки','Мрамор','Лава','Мишень','Руны','Иероглифы','Нейросеть','Интерференция','HUD','Панели','Сияние','Блики воды','Прожилки','Лучи','Металл','Стекло','Блик','Волны'];
  const CAGES=['Сетка','Куб','Октаэдр','Икосаэдр','Гиро-кольца'], PSTY=['Облако','Потоки','Пояс'];
  const seq=n=>Array.from({length:n},(_,i)=>i);
@@ -14093,7 +14223,8 @@ const SKS=(function(){
   monolith:{t:'sin',t2:'org',sc:'sparse',im:'sub',n:['lowpass',200,.7],ar:'down',tm:1.7,r:.4,a:1.6,d:2.4,rv:2,dl:.3,vb:[0,0],dr:['sine','sine',[2],.3],ms:[-9,'sine','sine',600,.4],fs:.7,vw:'у',sg:[[0,2.2]]},
   aurora:{t:'cho',t2:'bell',sc:'lyd',im:'gong',n:['bandpass',1000,.5],ar:'up',tm:1.5,r:1.05,a:2.5,d:1.8,rv:2.2,dl:1.1,vb:[4,18],dr:['triangle','sine',[1.5,2,3,5],.8],ms:[3,'triangle','sine',3600,0],fs:1.08,vw:'а',sg:[[0,.8],[4,.8],[6,.8],[9,1.6]]},
   noir:{t:'bow',t2:'kal',sc:'blues',im:'wood',n:['bandpass',2200,1.1],ar:'zig',tm:1.05,r:.7,a:.8,d:1.2,rv:.9,dl:1.3,vb:[5.2,38],dr:['sawtooth','triangle',[1.5,2],.45],ms:[-3,'triangle','sawtooth',1500,.2],fs:.88,vw:'о',sg:[[0,.4],[3,.4],[5,.4],[6,.4],[5,1]]},
-  darts:{t:'plk',t2:'mar',sc:'maj',im:'clang',n:['bandpass',3600,1],ar:'zig',tm:.6,r:1.3,a:.25,d:.5,rv:.5,dl:.3,vb:[0,0],dr:['triangle','square',[2,3],.8],ms:[2,'triangle','triangle',4800,.1],fs:1.04,sg:[[0,.1],[4,.1],[7,.1],[12,.1],[7,.2],[12,.5]]}
+  darts:{t:'plk',t2:'mar',sc:'maj',im:'clang',n:['bandpass',3600,1],ar:'zig',tm:.6,r:1.3,a:.25,d:.5,rv:.5,dl:.3,vb:[0,0],dr:['triangle','square',[2,3],.8],ms:[2,'triangle','triangle',4800,.1],fs:1.04,sg:[[0,.1],[4,.1],[7,.1],[12,.1],[7,.2],[12,.5]]},
+  animeneon:{t:'bell',t2:'gls',sc:'hira',im:'glitch',n:['highpass',5200,1.4],ar:'zig',tm:.85,r:1.25,a:.3,d:.9,rv:1.1,dl:.6,vb:[5,18],dr:['sine','triangle',[2,3.01,5],.7],ms:[3,'triangle','sine',6200,.25],fs:1.08,sg:[[0,.12],[3,.12],[5,.12],[7,.12],[10,.2],[12,.6]]}
  };
  const DEFAULT=P.void;
  /* ── состояние ── */
@@ -14813,6 +14944,7 @@ const normQ=t=>String(t).toLowerCase().replace(/ё/g,'е').trim();
 function command(q){
  const n=normQ(q);
  if(typeof SKP!=='undefined'&&SKP.command(q,n)) return true;
+ try{ const mk=window.rsMake&&window.rsMake.handle(q,n); if(mk){ UI.log('a',mk); sayWith(mk,{long:true}); return true; } }catch(e){ console.warn('rsMake',e); }
  if(/^(спой|спеть|пой)|спой( мне)? песн|песню/.test(n)){ sing(); return true; }
  if(/пошути|шутк|анекдот|рассмеши/.test(n)){ if(!App.sfxOn()) unmute(); tellJoke(); return true; }
  if(/^(засмей|посмей)|смейся/.test(n)){ if(!App.sfxOn()) unmute(); laughNow(); return true; }
@@ -15166,6 +15298,594 @@ var m0=RX.exec(location.hash);if(m0)setTimeout(function(){if(!isOpen()){openUI(m
 })();
 </script>
 <!--RSCOMPASS:END-->
+<!--RSRES:BEGIN-->
+<style id="rsResCss">
+.rs-res .rs-pct{font-weight:800;font-size:18px}
+.rs-gauge{position:relative;height:12px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0}
+.rs-gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;transition:width .4s}
+.rs-gauge s{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.35)}
+.rs-st{font-size:13px;margin-top:2px}
+.rs-note{font-size:11.5px;opacity:.75;line-height:1.45;margin:3px 0}
+.rs-sp{width:100%;height:36px;margin:6px 0 2px;display:block}
+.rs-run{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.rs-clock{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;color:#34d399}
+.rs-since{font-size:12px;opacity:.75}
+.rs-run label,.rs-f label{font-size:12px;display:flex;gap:6px;align-items:center}
+.rs-res input[type=time],.rs-res input[type=date],.rs-res input[type=number]{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 6px;font:inherit;max-width:130px}
+.rs-res input[type=number]{max-width:70px}
+.rs-go{border-color:rgba(52,211,153,.6)!important}
+.rs-warn{font-size:12px;color:#f59e0b;margin-bottom:6px}
+.rs-res details{margin-top:8px;border-top:1px dashed rgba(255,255,255,.12);padding-top:6px}
+.rs-res summary{cursor:pointer;font-size:12.5px;opacity:.9}
+.rs-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.rs-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;padding:3px 0}
+
+</style>
+<script id="rsResJs">
+try{
+/* 🔋 Ресурсонаполняющий режим: учёт времени + шкала выгорания. XP не даёт — только гасит выгорание.
+   Данные (всё в state, уходит в сохранение и синхронизацию вместе с ним):
+     state.resLog  = [{id,s,e,src:'timer'|'manual'}]   интервалы ресурса, метки времени (мс)
+     state.resRun  = {s} | null                          идущий таймер (считается по меткам времени → переживает закрытие вкладки и сон)
+     state.resDays = {iso:{tasks}}                       максимум выполненных задач за день (completedToday обнуляется в конце дня)
+     state.resCfg  = {restMin:240, tasksNorm:5}          «ресурсный день» ≥ restMin минут; норма задач в день
+   Модель выгорания B (0…150 %), считается по дням за последние 45 суток, начиная с 0:
+     нагрузка дня  load = 0.6·min(1.5, подходы/норма) + 0.4·min(1.5, задачи/норма задач);  рабочий день: load ≥ 0.2
+     прирост       +14·load·(1 + 0.12·(k−1)), k — номер дня в серии рабочих дней подряд (до 14); в ресурсный день без бонуса серии
+     восстановление −4 в сутки; день без работы −20 (для сегодняшнего дня не применяется, пока он не закончился); ресурс −25·(минуты/restMin), максимум −40
+     зоны: <40 свежий · 40–70 норма · 70–100 пора наполняться · >100 перегруз.
+     «Переработка»: B ≥ 70 и за 14 суток не было ни одного ресурсного дня (или B > 100). Нужно дней ресурса: ceil((B−39)/49), минимум 1.
+   Дни, помеченные в сезоне как «rest» (старый «Режим Наполнения»), считаются ресурсными. */
+(function(){
+'use strict';
+var DAY=864e5,HZ=45,TT_MIN=1;
+var $=function(id){return document.getElementById(id)};
+function p2(n){return n<10?'0'+n:''+n}
+function isoOf(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function mid(y,m,d){return new Date(y,m,d,0,0,0,0).getTime()}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toM(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?Math.min(1439,+m[1]*60+ +m[2]):null}
+function hm(t){var d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())}
+function hms(ms){ms=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(ms/3600))+':'+p2(Math.floor(ms/60)%60)+':'+p2(ms%60)}
+function dur(min){min=Math.round(min);return min>=60?Math.floor(min/60)+' ч '+p2(min%60)+' мин':min+' мин'}
+function save(){try{persist()}catch(e){}}
+function toast(m,c){try{showToast(m,c||'#34d399')}catch(e){}}
+function C(){var c=state.resCfg=state.resCfg||{};if(!(c.restMin>=60))c.restMin=240;if(!(c.tasksNorm>=TT_MIN))c.tasksNorm=5;return c}
+function LG(){return Array.isArray(state.resLog)?state.resLog:(state.resLog=[])}
+function DY(){return state.resDays&&typeof state.resDays==='object'?state.resDays:(state.resDays={})}
+function liveTasks(){return (state.completedToday||[]).length+(state.quickTasks||[]).filter(function(q){return q&&q.done}).length}
+
+/* ---------- время: объединённые интервалы и минуты по суткам ---------- */
+function merged(now){var iv=LG().filter(function(x){return x&&x.e>x.s}).map(function(x){return[x.s,Math.min(x.e,now)]});
+ if(state.resRun&&state.resRun.s)iv.push([state.resRun.s,now]);iv=iv.filter(function(x){return x[1]>x[0]}).sort(function(a,b){return a[0]-b[0]});
+ var out=[];iv.forEach(function(x){var l=out[out.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else out.push([x[0],x[1]])});return out}
+function minutesIn(iv,a,b){var s=0;iv.forEach(function(x){var lo=Math.max(a,x[0]),hi=Math.min(b,x[1]);if(hi>lo)s+=hi-lo});return s/60000}
+
+/* ---------- модель ---------- */
+function calc(days,cfg,N){var B=0,k=0,series=[],n=days.length;
+ days.forEach(function(d,i){var today=i===n-1,load=0.6*Math.min(1.5,N>0?d.sets/N:0)+0.4*Math.min(1.5,d.tasks/cfg.tasksNorm),
+   resDay=d.res>=cfg.restMin,work=load>=0.2;
+  if(work&&!resDay)k=Math.min(14,k+1);else if(!today||resDay)k=0;
+  var gain=work?14*load*(resDay?1:1+0.12*(Math.max(1,k)-1)):0,
+      rec=4+(!work&&!today?20:0)+Math.min(40,d.res/cfg.restMin*25);
+  B=Math.max(0,Math.min(150,B+gain-rec));series.push({d:d.iso,B:Math.round(B),load:load,res:d.res,k:k,work:work})});
+ var last14=days.slice(-14),has14=last14.some(function(d){return d.res>=cfg.restMin}),b=Math.round(B);
+ var zone=b>100?'over':b>=70?'full':b>=40?'norm':'fresh';
+ return{B:b,series:series,streak:k,zone:zone,overwork:(b>=70&&!has14)||b>100,need:b>=70?Math.max(1,Math.ceil((b-39)/49)):0,hasRes14:has14}}
+function dayList(now){var cfg=C(),iv=merged(now),t=new Date(now),y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),W=state.work||{},log=W.log||{},rd=DY(),out=[],
+ ss=(state.seasons||[]).find(function(s){return s.id===state.activeSeasonId})||(state.seasons||[])[0],restDays={};
+ if(ss&&Array.isArray(ss.days))ss.days.forEach(function(x){if(x&&x.status==='rest'&&x.isoStr)restDays[x.isoStr]=1});
+ for(var i=HZ-1;i>=0;i--){var a=mid(y,m,d-i),b=mid(y,m,d-i+1),k=isoOf(new Date(a)),isT=i===0,res=minutesIn(iv,a,b);
+  if(restDays[k])res=Math.max(res,cfg.restMin);
+  out.push({iso:k,sets:(log[k]||[]).length,tasks:isT?Math.max((rd[k]||{}).tasks||0,liveTasks()):((rd[k]||{}).tasks||0),res:res})}
+ return out}
+function model(now){now=now||Date.now();var days=dayList(now),W=state.work||{};return Object.assign(calc(days,C(),W.target||4),{days:days})}
+
+/* ---------- действия ---------- */
+function start(){if(state.resRun&&state.resRun.s)return false;state.resRun={s:Date.now()};save();render();toast('🔋 Ресурс пошёл. Можно закрыть вкладку — время считается по часам.');return true}
+function stop(endHHMM){var r=state.resRun;if(!r||!r.s)return false;var now=Date.now(),e=now;
+ if(endHHMM){var m=toM(endHHMM);if(m!=null){var d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);var t=d.getTime();if(t>now)t-=DAY;if(t>r.s)e=t}}
+ state.resRun=null;if(e-r.s<60000){save();render();toast('Меньше минуты — не записал','#f59e0b');return false}
+ LG().push({id:'rl_'+now,s:r.s,e:e,src:'timer'});save();render();toast('🔋 Записано: '+dur((e-r.s)/60000));return true}
+function add(dateIso,from,to){var a=toM(from),b=toM(to),now=Date.now();if(!/^\d{4}-\d{2}-\d{2}$/.test(dateIso||'')||a==null||b==null){toast('Укажи дату и время','#f59e0b');return false}
+ var p=dateIso.split('-'),s=new Date(+p[0],+p[1]-1,+p[2],Math.floor(a/60),a%60).getTime(),e=new Date(+p[0],+p[1]-1,+p[2],Math.floor(b/60),b%60).getTime();
+ if(e<=s)e+=DAY;
+ if(e>now+60000){toast('Конец в будущем — так нельзя','#f59e0b');return false}
+ if(e-s>24*3600000||e-s<60000){toast('Интервал от 1 минуты до 24 часов','#f59e0b');return false}
+ if(s<now-60*DAY){toast('Не старше 60 дней','#f59e0b');return false}
+ LG().push({id:'rl_'+now+'_'+Math.floor(Math.random()*1e4),s:s,e:e,src:'manual'});LG().sort(function(x,y){return x.s-y.s});if(LG().length>400)state.resLog=LG().slice(-400);
+ save();render();toast('🔋 Добавлено: '+dur((e-s)/60000));return true}
+function del(id){var n=LG().length;state.resLog=LG().filter(function(x){return x.id!==id});if(LG().length!==n){save();render();return true}return false}
+/* окно ресурса в план дня: обычная запись «перерыв дня» (rh.off) → планировщик подходов обходит его, Telegram предупреждает о начале и конце */
+function planWindow(from,to){var h=state.work&&state.work.rh,a=toM(from),b=toM(to);if(!h||!Array.isArray(h.off)){toast('Сначала открой «🧱 Подходы дня»','#f59e0b');return false}
+ if(a==null||b==null||b-a<15){toast('Окно не короче 15 минут','#f59e0b');return false}
+ var k=isoOf(new Date());h.off=h.off.filter(function(o){return o.res!==k});h.off.push({id:'res_'+Date.now(),n:'Ресурс',ic:'🔋',s:a,e:b,res:k});save();render();toast('🔋 Окно ресурса '+from+'–'+to+' добавлено в план дня');return true}
+function unplan(){var h=state.work&&state.work.rh;if(!h||!Array.isArray(h.off))return;var k=isoOf(new Date());h.off=h.off.filter(function(o){return o.res!==k});save();render()}
+function todayPlan(){var h=state.work&&state.work.rh,k=isoOf(new Date());return h&&Array.isArray(h.off)?h.off.filter(function(o){return o.res===k})[0]||null:null}
+function housekeeping(){var k=isoOf(new Date()),h=state.work&&state.work.rh,ch=false;
+ if(h&&Array.isArray(h.off)){var n=h.off.length;h.off=h.off.filter(function(o){return !o.res||o.res===k});if(h.off.length!==n)ch=true}
+ var rd=DY(),t=liveTasks();if(t>((rd[k]||{}).tasks||0)){rd[k]={tasks:t};ch=true}
+ var cut=isoOf(new Date(Date.now()-70*DAY));Object.keys(rd).forEach(function(x){if(x<cut){delete rd[x];ch=true}});
+ if(ch)save()}
+
+/* ---------- интерфейс ---------- */
+var COL={fresh:'#34d399',norm:'#a3e635',full:'#f59e0b',over:'#ef4444'},ZN={fresh:'свежий',norm:'в норме',full:'пора наполняться',over:'перегруз'};
+var card=document.createElement('div');card.id='rsResCard';card.className='card rs-res';
+function spark(m){var s=m.series.slice(-14),w=14*16,h=36;return '<svg viewBox="0 0 '+w+' '+h+'" class="rs-sp" preserveAspectRatio="none">'+s.map(function(x,i){var v=Math.min(100,x.B),hh=Math.max(1,v/100*h),z=x.B>100?'over':x.B>=70?'full':x.B>=40?'norm':'fresh';
+  return '<rect x="'+(i*16+2)+'" y="'+(h-hh)+'" width="12" height="'+hh+'" fill="'+COL[z]+'" opacity="'+(i===s.length-1?1:.6)+'"><title>'+x.d+': '+x.B+'%'+(x.res?' · ресурс '+dur(x.res):'')+'</title></rect>'}).join('')+'</svg>'}
+function render(){if(!state)return;var now=Date.now(),m=model(now),c=C(),run=state.resRun&&state.resRun.s?state.resRun:null,today=m.days[m.days.length-1],box=card,
+ pl=todayPlan(),open=box.dataset.open||'';
+ var msg=m.zone==='fresh'?'Свежий: можно нагружаться.':m.zone==='norm'?'В норме'+(m.streak>1?'. Подряд рабочих дней: '+m.streak+' — не забудь дать себе паузу.':'.'):
+  m.zone==='full'?'Пора наполняться: нужно ещё около '+m.need+' ресурсн. '+(m.need===1?'дня':'дн.')+'.':'Перегруз! Нужно минимум '+m.need+' ресурсн. '+(m.need<5?'дня':'дн.')+' подряд.';
+ var runRow=run?'<div class="rs-run"><span class="rs-clock" id="rsResClock">'+hms(now-run.s)+'</span><span class="rs-since">с '+hm(run.s)+'</span><label>закончил в <input type="time" id="rsResEnd" value=""></label><button class="btn-mini rs-go" data-r="stop">⏹ Стоп</button></div>'+((now-run.s>12*3600000)?'<div class="rs-warn">Таймер идёт больше 12 часов — похоже, вы забыли его остановить. Укажите время окончания.</div>':'')
+  :'<div class="rs-run"><button class="btn-mini rs-go" data-r="start">▶ Начать ресурс</button><span class="rs-since">сегодня: '+dur(today.res)+(today.res>=c.restMin?' · ✅ ресурсный день':'')+'</span></div>';
+ var hist=LG().slice().sort(function(a,b){return b.s-a.s}).slice(0,8).map(function(x){return '<div class="rs-h"><span>'+isoOf(new Date(x.s))+' · '+hm(x.s)+'–'+hm(x.e)+' · '+dur((x.e-x.s)/60000)+(x.src==='manual'?' ✎':'')+'</span><button class="btn-mini" data-r="del" data-id="'+esc(x.id)+'" title="Удалить">🗑</button></div>'}).join('')||'<div class="rs-note">Интервалов пока нет.</div>';
+ var nowM=new Date().getHours()*60+new Date().getMinutes(),f=Math.min(1380,Math.ceil((nowM+10)/5)*5);
+ box.innerHTML='<div class="card-title"><span>🔋 Ресурс и выгорание</span><span class="rs-pct" style="color:'+COL[m.zone]+'">'+m.B+'%</span></div>'
+  +'<div class="rs-gauge"><i style="width:'+Math.min(100,m.B)+'%;background:'+COL[m.zone]+'"></i><s style="left:40%"></s><s style="left:70%"></s></div>'
+  +'<div class="rs-st" style="color:'+COL[m.zone]+'"><b>'+ZN[m.zone]+'</b>'+(m.overwork?' · <b>⚠ переработка</b>':'')+'</div><div class="rs-note">'+msg+(m.overwork&&m.zone!=='over'?' За последние 14 дней не было ни одного ресурсного дня (≥ '+dur(c.restMin)+').':'')+'</div>'
+  +spark(m)+runRow
+  +'<details data-k="add"'+(open==='add'?' open':'')+'><summary>＋ Добавить интервал (в том числе задним числом)</summary><div class="rs-f"><input type="date" id="rsResD" value="'+isoOf(new Date())+'"><input type="time" id="rsResA" value="'+p2(Math.floor(Math.max(0,nowM-60)/60))+':'+p2(Math.max(0,nowM-60)%60)+'"> — <input type="time" id="rsResB" value="'+p2(Math.floor(nowM/60))+':'+p2(nowM%60)+'"><button class="btn-mini rs-go" data-r="add">Добавить</button></div></details>'
+  +'<details data-k="plan"'+(open==='plan'?' open':'')+'><summary>🗓 Окно ресурса в плане дня'+(pl?' · '+p2(Math.floor(pl.s/60))+':'+p2(pl.s%60)+'–'+p2(Math.floor(pl.e/60))+':'+p2(pl.e%60):'')+'</summary><div class="rs-f"><input type="time" id="rsResPA" value="'+p2(Math.floor(f/60))+':'+p2(f%60)+'"> — <input type="time" id="rsResPB" value="'+p2(Math.floor(Math.min(1439,f+60)/60))+':'+p2(Math.min(1439,f+60)%60)+'"><button class="btn-mini rs-go" data-r="plan">В план</button>'+(pl?'<button class="btn-mini" data-r="unplan">Убрать</button>':'')+'</div><div class="rs-note">Подходы в это время не планируются, Telegram напомнит о начале и конце.</div></details>'
+  +'<details data-k="hist"'+(open==='hist'?' open':'')+'><summary>🗂 Интервалы и настройки</summary>'+hist
+  +'<div class="rs-f"><label>«Ресурсный день» от <input type="number" id="rsResRest" min="60" max="720" step="30" value="'+c.restMin+'"> мин</label><label>Норма задач в день <input type="number" id="rsResTn" min="1" max="30" value="'+c.tasksNorm+'"></label></div>'
+  +'<div class="rs-note">Выгорание растёт от выполненных подходов и задач, и тем сильнее, чем больше рабочих дней подряд; снижается днями без работы и временем ресурса. XP ресурсный режим не даёт.</div></details>'}
+card.addEventListener('toggle',function(e){var d=e.target;if(d&&d.tagName==='DETAILS'){if(d.open)card.dataset.open=d.dataset.k;else if(card.dataset.open===d.dataset.k)card.dataset.open=''}},true);
+card.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.r)return;var a=b.dataset.r,v=function(id){var el=$(id);return el?el.value:''};
+ if(a==='start')start();else if(a==='stop')stop(v('rsResEnd'));else if(a==='add')add(v('rsResD'),v('rsResA'),v('rsResB'));else if(a==='del')del(b.dataset.id);
+ else if(a==='plan')planWindow(v('rsResPA'),v('rsResPB'));else if(a==='unplan')unplan()});
+card.addEventListener('change',function(e){var t=e.target,c=C();if(t.id==='rsResRest'){c.restMin=Math.max(60,Math.min(720,+t.value||240));save();render()}else if(t.id==='rsResTn'){c.tasksNorm=Math.max(1,Math.min(30,+t.value||5));save();render()}});
+
+function mount(){if(card.isConnected)return true;var h=$('wsCard');
+ if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
+ var any=document.querySelector('.card');if(any&&any.parentNode){any.parentNode.insertBefore(card,any.nextSibling);return true}return false}
+function tickClock(){var r=state.resRun;var el=$('rsResClock');if(r&&r.s&&el)el.textContent=hms(Date.now()-r.s)}
+var tries=0;(function boot(){if(mount()){housekeeping();render()}else if(tries++<40)setTimeout(boot,500)})();
+setInterval(tickClock,1000);setInterval(function(){housekeeping();var a=document.activeElement;if(card.contains(a)&&/INPUT/.test(a.tagName))return;render()},30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){housekeeping();render()}});
+window.rsRes={model:model,calc:calc,start:start,stop:stop,add:add,del:del,planWindow:planWindow,unplan:unplan,render:render,housekeeping:housekeeping,cfg:C};
+})();
+
+}catch(e){console.warn("Ресурс: не запустился",e);}
+</script>
+<!--RSRES:END-->
+<!--RSFX:BEGIN-->
+<style id="rsFxCss">
+.rs-fx .fx-main{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:4px 0}
+.rs-fx .fx-main b{font-size:22px;font-variant-numeric:tabular-nums}
+.rs-fx .fx-main span{font-size:13px;opacity:.75}
+.rs-fx .fx-chip{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);white-space:nowrap}
+.rs-fx .fx-very{background:rgba(239,68,68,.22);color:#fca5a5}
+.rs-fx .fx-good{background:rgba(34,197,94,.2);color:#86efac}
+.rs-fx .fx-low{background:rgba(245,158,11,.18);color:#fcd34d}
+.rs-fx .fx-lv-very{color:#fca5a5;font-weight:700}.rs-fx .fx-lv-good{color:#86efac;font-weight:700}.rs-fx .fx-lv-low{color:#fcd34d}
+.rs-fx .fx-sp{width:100%;height:44px;margin:6px 0 2px;display:block;color:#34d399}
+.rs-fx .fx-calc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:14px}
+.rs-fx .fx-calc input{width:150px}
+.rs-fx .fx-calc b{font-variant-numeric:tabular-nums}
+.rs-fx .fx-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.rs-fx .fx-btns button{font-size:13px}
+.rs-fx .fx-set{margin-top:8px;font-size:13px}.rs-fx .fx-set summary{cursor:pointer;opacity:.85}
+.rs-fx .fx-set label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.rs-fx input[type=time],.rs-fx input[type=number],.rs-fx select{background:rgba(255,255,255,.07);border:1px solid var(--border-glow,#334155);border-radius:8px;color:inherit;padding:6px 8px;font-family:inherit}
+
+</style>
+<script id="rsFxJs">
+try{
+/* 💱 Курс рубля к донгу (RUB → VND).
+   • Источник: fawazahmed0/currency-api (jsDelivr, зеркало pages.dev): без ключа, раз в сутки, рыночный курс (в обменнике обычно хуже).
+   • «Выгодно» = курс выше среднего за последние 30 дней на margin % (по умолчанию 2 %); «очень выгодно» — на 2·margin %. Пока истории меньше 7 дней, оценки нет.
+   • Режим «Через облако»: считает воркер (cron), присылает ежедневное сообщение и предупреждение с кнопкой «✓ Увидел» (повторы — механизм этапа 3);
+     приложение забирает готовые цифры (/fx) и отправляет настройки (/fxcfg). Без облака приложение само берёт курс из интернета.
+   • В приложении при выгодном курсе показывается плашка (с повтором через rsAck, пока не нажмёшь «Понял»).
+   Данные: state.fx = {on,at,margin,warn,amount}; кэш курса и история — localStorage rs_fx_cache (у каждого профиля свой). */
+(function(){
+'use strict';
+var KC='rs_fx_cache',KA='rs_fx_alerted',WIN=30,NEED=7,REFRESH=3*36e5,RETRY=15*6e4,CLOUD_EVERY=10*6e4,BACKFILL=4;
+function URLS(d){return['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@'+d+'/v1/currencies/rub.json','https://'+d+'.currency-api.pages.dev/v1/currencies/rub.json']}
+var $=function(id){return document.getElementById(id)};
+function p2(n){return n<10?'0'+n:''+n}
+function isoOf(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function dadd(iso,n){var a=iso.split('-');var d=new Date(Date.UTC(+a[0],+a[1]-1,+a[2]+n));return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}
+function hm(t){var d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function js(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function save(){try{persist()}catch(e){}}
+function toast(m,c){try{showToast(m,c||'#34d399')}catch(e){}}
+function hasState(){try{return typeof state!=='undefined'&&!!state}catch(e){return false}}
+function S(){var c=state.fx=state.fx&&typeof state.fx==='object'?state.fx:{};
+ if(c.on===undefined)c.on=true;if(!/^\d{1,2}:\d{2}$/.test(c.at||''))c.at='09:00';
+ if(!(c.margin>=0.5&&c.margin<=10))c.margin=2;if(c.warn===undefined)c.warn=true;if(!(c.amount>0))c.amount=10000;return c}
+function cache(){var c=js(KC,{});if(!c||typeof c!=='object')c={};if(!c.hist||typeof c.hist!=='object')c.hist={};if(!Array.isArray(c.tried))c.tried=[];return c}
+function saveCache(c){var ks=Object.keys(c.hist).sort().slice(-60),h={};ks.forEach(function(k){h[k]=c.hist[k]});c.hist=h;c.tried=c.tried.slice(-120);jset(KC,c)}
+function fnum(n,d){var s=Math.abs(n).toFixed(d),a=s.split('.');return(n<0&&+s!==0?'−':'')+a[0].replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+(a[1]?','+a[1]:'')}
+/* та же формула, что в воркере (fxStats) */
+function stats(hist,rate,today,margin){var days=Object.keys(hist||{}).filter(function(d){return d<today}).sort().slice(-WIN),n=days.length;
+ var avg=n?days.reduce(function(a,d){return a+hist[d]},0)/n:null,dev=avg?(rate/avg-1)*100:null,level='learning';
+ if(n>=NEED)level=dev>=2*margin?'very':dev>=margin?'good':dev<=-margin?'low':'normal';return{avg:avg,n:n,dev:dev,level:level}}
+var LV={very:'🔥 Очень выгодно покупать донги за рубли',good:'✅ Выгодно покупать донги за рубли',normal:'➖ Обычный курс',low:'🔻 Невыгодно: рубль слабее среднего',learning:'⏳ Копится история для сравнения'};
+var CHIP={very:'🔥 очень выгодно',good:'✅ выгодно',normal:'➖ обычный',low:'🔻 невыгодно',learning:'⏳ копится история'};
+function text(c,st,warn){var t=(warn?(st.level==='very'?'🔥 Курс очень выгодный!\n':'✅ Курс выгодный!\n'):'')+'💱 100 ₽ = '+fnum(c.rate*100,0)+' ₫ (1 ₽ = '+fnum(c.rate,2)+' ₫)';
+ if(st.avg)t+='\n📊 Среднее за '+st.n+' дн.: '+fnum(st.avg,2)+' ₫ · сейчас '+(st.dev>=0?'+':'')+fnum(st.dev,1)+' %';
+ t+='\n'+LV[st.level]+(st.level==='learning'?' ('+st.n+'/'+NEED+' дн.)':'');return t+'\nКурс рыночный: в обменнике обычно хуже.'}
+function level(c){return stats(c.hist,c.rate,c.date||isoOf(new Date()),S().margin)}
+
+/* ---------- откуда берём данные ---------- */
+function tg(){try{return window.rsTg||null}catch(e){return null}}
+function mode(){try{return JSON.parse(localStorage.getItem('rs_tg_v1')||'{}').mode||'off'}catch(e){return'off'}}
+function cloudOk(){var t=tg();return!!(t&&t.cloud&&mode()==='cloud'&&t.ready&&t.ready())}
+function one(u){return new Promise(function(res){var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},8000);
+ fetch(u,ac?{signal:ac.signal}:{}).then(function(r){return r.json()}).then(function(j){clearTimeout(tm);var r=j&&j.rub?+j.rub.vnd:0;
+  res(r>0&&isFinite(r)?{rate:r,date:/^\d{4}-\d{2}-\d{2}$/.test(String(j.date))?j.date:null}:null)},function(){clearTimeout(tm);res(null)})})}
+function fetchRate(d){var u=URLS(d);return one(u[0]).then(function(p){return p||one(u[1])})}
+function pushCfg(){if(!cloudOk())return Promise.resolve();var s=S();
+ return tg().cloud('/fxcfg',{on:!!s.on,at:s.at,margin:s.margin,warn:!!s.warn,tz:new Date().getTimezoneOffset()}).catch(function(){})}
+var busy=false,failAt=0,lastErr='';
+function backfill(c){if(Object.keys(c.hist).length>=WIN+1||!c.date)return Promise.resolve(false);var todo=[];
+ for(var i=1;i<=45&&todo.length<BACKFILL;i++){var d=dadd(c.date,-i);if(!c.hist[d]&&c.tried.indexOf(d)<0)todo.push(d)}
+ var ch=false;return todo.reduce(function(p,d){return p.then(function(){c.tried.push(d);return fetchRate(d).then(function(r){if(r){c.hist[d]=r.rate;ch=true}})})},Promise.resolve()).then(function(){return ch})}
+function refresh(force){if(busy||!hasState()||!S().on)return Promise.resolve();var c=cache(),now=Date.now(),cloud=cloudOk(),every=cloud?CLOUD_EVERY:REFRESH;
+ var need=force||!c.rate||now-(c.ts||0)>=every;if(!need){if(cloud)return Promise.resolve();return backfill(c).then(function(ch){if(ch){saveCache(c);render();maybeAlert()}})}
+ if(!force&&failAt&&now-failAt<RETRY)return Promise.resolve();
+ busy=true;render();
+ var job=cloud?pushCfg().then(function(){return tg().cloud('/fx',null,'GET')}).then(function(j){if(!j||!(j.rate>0))throw new Error('в облаке пока нет данных');
+   c.rate=j.rate;c.date=j.date;c.ts=Date.now();c.src='cloud';(j.hist||[]).forEach(function(x){if(x&&x[0]&&x[1]>0)c.hist[x[0]]=x[1]});return true})
+   .catch(function(e){lastErr=e&&e.message||'облако недоступно';return false}):Promise.resolve(false);
+ return job.then(function(ok){if(ok)return true;return fetchRate('latest').then(function(r){if(!r){lastErr=lastErr||'нет связи с источником курса';return false}
+   var d=r.date||isoOf(new Date());c.hist[d]=r.rate;c.rate=r.rate;c.date=d;c.ts=Date.now();c.src='net';lastErr='';return true})})
+  .then(function(ok){if(!ok){failAt=Date.now();return false}failAt=0;lastErr='';return(c.src==='cloud'?Promise.resolve():backfill(c)).then(function(){return true})})
+  .then(function(ok){if(ok){saveCache(c);maybeAlert()}busy=false;render()},function(){busy=false;render()})}
+
+/* ---------- предупреждение в приложении ---------- */
+function maybeAlert(){var s=S(),c=cache();if(!s.on||!s.warn||!c.rate)return;var st=level(c);if(st.level!=='very'&&st.level!=='good')return;
+ var id='fxfav:'+isoOf(new Date())+':'+st.level;if(localStorage.getItem(KA)===id)return;try{localStorage.setItem(KA,id)}catch(e){}
+ var tx=text(c,st,true),now=Date.now();
+ try{window.rsRemind&&rsRemind.alert&&rsRemind.alert({id:'fxfav',text:tx,rep:{}},now)}catch(e){}
+ try{window.rsAck&&rsAck.reg&&rsAck.reg(id,'fxfav',tx,now)}catch(e){}
+ if(mode()==='direct'){try{tg().send(tx).catch(function(){})}catch(e){}}}
+
+/* ---------- карточка ---------- */
+var card=document.createElement('div');card.id='rsFxCard';card.className='card rs-fx';
+function spark(c){var days=Object.keys(c.hist).sort().slice(-31);if(days.length<2)return'';var v=days.map(function(d){return c.hist[d]}),mn=Math.min.apply(null,v),mx=Math.max.apply(null,v);
+ var pad=(mx-mn)*0.15||mx*0.01,lo=mn-pad,hi=mx+pad,W=300,H=44,x=function(i){return(i/(v.length-1))*(W-6)+3},y=function(r){return H-3-((r-lo)/(hi-lo))*(H-6)};
+ var pts=v.map(function(r,i){return x(i).toFixed(1)+','+y(r).toFixed(1)}).join(' '),st=level(c),av=st.avg?'<line x1="0" x2="'+W+'" y1="'+y(st.avg).toFixed(1)+'" y2="'+y(st.avg).toFixed(1)+'" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="4 3"/>':'';
+ return'<svg class="fx-sp" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-label="Курс за '+days.length+' дн.">'+av+'<polyline fill="none" stroke="currentColor" stroke-width="2" points="'+pts+'"/><circle cx="'+x(v.length-1).toFixed(1)+'" cy="'+y(v[v.length-1]).toFixed(1)+'" r="3.5" fill="currentColor"/></svg>'}
+function render(){if(!hasState()||!card.isConnected)return;var s=S(),c=cache(),st=c.rate?level(c):null,h='';
+ h+='<div class="card-title"><span class="card-title-text">💱 Курс рубля к донгу</span>'+(s.on&&st?'<span class="fx-chip fx-'+st.level+'">'+CHIP[st.level]+'</span>':'')+'</div>';
+ if(!s.on)h+='<div class="rs-note">Выключено. Включите ниже в «Настройки курса».</div>';
+ else if(!c.rate)h+='<div class="rs-note">'+(busy?'Загружаю курс…':'Курс пока не загружен'+(lastErr?': '+esc(lastErr):'')+'.')+'</div>';
+ else{h+='<div class="fx-main"><b>100 ₽ = '+fnum(c.rate*100,0)+' ₫</b><span>1 ₽ = '+fnum(c.rate,2)+' ₫</span></div>';
+  if(st.avg)h+='<div class="rs-st">📊 Среднее за '+st.n+' дн.: '+fnum(st.avg,2)+' ₫ · сейчас <b>'+(st.dev>=0?'+':'')+fnum(st.dev,1)+' %</b></div>';
+  h+='<div class="rs-st fx-lv-'+st.level+'">'+LV[st.level]+(st.level==='learning'?' ('+st.n+'/'+NEED+' дн.)':'')+'</div>'+spark(c);
+  h+='<div class="fx-calc"><label>₽ <input type="number" id="rsFxRub" min="0" step="100" value="'+s.amount+'"></label><span>=</span><b id="rsFxVnd">'+fnum(s.amount*c.rate,0)+'</b> ₫</div>'
+   +'<div class="fx-calc"><label>₫ <input type="number" id="rsFxVndIn" min="0" step="100000" placeholder="сколько нужно донгов"></label><span>=</span><b id="rsFxRubOut">—</b> ₽</div>';
+  h+='<div class="rs-note">Данные: '+(c.src==='cloud'?'облако':'интернет')+' · обновлено '+hm(c.ts)+' · курс на '+esc(c.date||'—')+'. Курс рыночный: в обменнике обычно хуже на несколько процентов.</div>'}
+ h+='<div class="fx-btns"><button data-a="ref">🔄 Обновить</button>'+(mode()!=='off'&&c.rate?'<button data-a="tg">✈️ Прислать в Telegram</button>':'')+'</div>';
+ h+='<details class="fx-set"'+(card.dataset.open?' open':'')+'><summary>Настройки курса</summary>'
+  +'<label><input type="checkbox" id="rsFxOn" '+(s.on?'checked':'')+'> Следить за курсом</label>'
+  +'<label>Ежедневное сообщение в <input type="time" id="rsFxAt" value="'+esc(s.at)+'"></label>'
+  +'<label>Выгодно, если курс выше среднего за 30 дней на <select id="rsFxMg">'+[1,2,3,5].map(function(m){return'<option value="'+m+'"'+(+s.margin===m?' selected':'')+'>'+m+' %</option>'}).join('')+'</select></label>'
+  +'<label><input type="checkbox" id="rsFxWarn" '+(s.warn?'checked':'')+'> Предупреждать, когда выгодно (повторы — раз в час, пока не нажму «Увидел»; ночью тихо)</label>'
+  +'<div class="rs-note">'+(mode()==='cloud'?'✈️ Telegram: через облако — сообщения придут и при закрытом приложении.':mode()==='direct'?'✈️ Telegram «напрямую»: сообщения идут, пока приложение открыто.':'✈️ Telegram не подключён: предупреждения только плашкой в приложении.')+'</div></details>';
+ card.innerHTML=h}
+card.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('fx-set'))card.dataset.open=e.target.open?'1':''},true);
+card.addEventListener('input',function(e){var t=e.target,c=cache();if(!c.rate)return;
+ if(t.id==='rsFxRub'){var v=Math.max(0,+t.value||0);S().amount=v||10000;$('rsFxVnd').textContent=fnum(v*c.rate,0);save()}
+ else if(t.id==='rsFxVndIn'){var d=Math.max(0,+t.value||0);$('rsFxRubOut').textContent=d?fnum(d/c.rate,0):'—'}});
+card.addEventListener('change',function(e){var t=e.target,s=S(),re=false;
+ if(t.id==='rsFxOn'){s.on=t.checked;re=true}else if(t.id==='rsFxAt'&&/^\d{1,2}:\d{2}$/.test(t.value)){s.at=t.value;re=true}
+ else if(t.id==='rsFxMg'){s.margin=+t.value;re=true}else if(t.id==='rsFxWarn'){s.warn=t.checked;re=true}
+ if(re){save();render();pushCfg().then(function(){if(s.on)refresh(true)});maybeAlert()}});
+card.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;
+ if(a==='ref'){failAt=0;refresh(true)}
+ else if(a==='tg'){var c=cache();if(!c.rate)return;var done=function(){toast('✈️ Отправлено в Telegram')},bad=function(er){toast('⚠ Telegram: '+(er&&er.message||'ошибка'),'#f59e0b')};
+  try{if(mode()==='cloud')tg().cloud('/fx/test',{}).then(done,bad);else tg().send(text(c,level(c),false)).then(done,bad)}catch(er){bad(er)}}});
+function mount(){if(card.isConnected)return true;var h=$('rsResCard');if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
+ if(tries<16)return false;h=$('wsCard');if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
+ var any=document.querySelector('.card');if(any&&any.parentNode){any.parentNode.insertBefore(card,any.nextSibling);return true}return false}
+var tries=0;(function boot(){tries++;if(mount()){render();refresh(false)}else if(tries<60)setTimeout(boot,500)})();
+setInterval(function(){var a=document.activeElement;if(card.contains(a)&&/INPUT|SELECT/.test(a.tagName))return;refresh(false)},60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh(false)});
+window.rsFx={stats:stats,text:text,refresh:refresh,render:render,cfg:S,cache:cache,pushCfg:pushCfg,level:level};
+})();
+
+}catch(e){console.warn("Курс: не запустился",e);}
+</script>
+<!--RSFX:END-->
+<!--RSMAKE:BEGIN-->
+<script id="rsMakeJs">
+try{
+/* 🗣 Сфера создаёт напоминания, задачи и миссии сама, без ИИ (правила разбора русской речи).
+   Примеры:
+     «напомни завтра в 18:30 позвонить маме» · «напомни через 20 минут выключить плиту» · «напомни в пятницу в 9 утра оплатить аренду»
+     «напомни каждый день в 8:00 выпить воды» · «напомни по будням в 9:30 планёрка» · «напомни каждые 2 часа с 10:00 размяться»
+     «задача: купить хлеб» · «добавь задачу написать план на 20 xp»
+     «создай миссию выучить 10 слов в категорию Язык шаги: повторить, написать, проверить» · «миссия: утренняя зарядка»
+     «отмени» — убирает только что созданное (в течение 10 минут).
+   Если не хватает времени, сфера спрашивает «Когда напомнить?» и ждёт ответ 2 минуты («завтра в 10», «через час»).
+   Разовые напоминания: state.reminders[i].once = 'ГГГГ-ММ-ДД' (поддержано в remind.js); остальное — как у обычных напоминаний. */
+(function(){
+'use strict';
+var MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+var WD=[['понедельник',0],['вторник',1],['среду',2],['среда',2],['четверг',3],['пятницу',4],['пятница',4],['субботу',5],['суббота',5],['воскресенье',6]];
+var WDN=['понедельник','вторник','среду','четверг','пятницу','субботу','воскресенье'],DNS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+var ALL=[0,1,2,3,4,5,6];
+function p2(n){return n<10?'0'+n:''+n}
+function isoOf(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function norm(s){return String(s==null?'':s).toLowerCase().replace(/ё/g,'е')}
+function hhmm(m){return p2(Math.floor(m/60))+':'+p2(m%60)}
+function wdOf(d){return (d.getDay()+6)%7}
+function cap(s){s=String(s||'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+function St(){try{return(typeof state!=='undefined'&&state)?state:null}catch(e){return null}}
+
+/* ВАЖНО: в JS \b и \w понимают только латиницу, поэтому границы слов записаны явно: (?<![а-яa-z0-9_]) и (?![а-яa-z0-9_]). */
+/* рабочая строка: режем одновременно оригинал и нормализованную копию (длины совпадают: ё→е 1:1) */
+function W(s){this.o=String(s);this.n=norm(s)}
+W.prototype.cut=function(re){var m=re.exec(this.n);if(!m)return null;this.o=this.o.slice(0,m.index)+' '+this.o.slice(m.index+m[0].length);this.n=this.n.slice(0,m.index)+' '+this.n.slice(m.index+m[0].length);return m};
+W.prototype.clean=function(){return this.o.replace(/\s+/g,' ').replace(/^[\s,.:;\-–—!?]+|[\s,.:;\-–—]+$/g,'').trim()};
+
+var VERB_REM=/^\s*(?:пожалуйста[, ]+)?(?:(?:напомни(?:ть)?|поставь напоминание|создай напоминание|добавь напоминание|сделай напоминание|запиши напоминание|поставь будильник|напоминание)(?![а-яa-z0-9_])[:,]?\s*(?:мне\s+)?)/;
+var VERB_TASK=/^\s*(?:пожалуйста[, ]+)?(?:(?:быстр[а-яa-z0-9_]+ задач[а-яa-z0-9_]*|(?:создай|добавь|поставь|запиши|сделай)\s+(?:мне\s+)?(?:нов[а-яa-z0-9_]+\s+)?(?:быстр[а-яa-z0-9_]+\s+)?задачу|нов[а-яa-z0-9_]+ задач[а-яa-z0-9_]*|задача)(?![а-яa-z0-9_])\s*[:,\-–—]?\s*)/;
+var VERB_MIS=/^\s*(?:пожалуйста[, ]+)?(?:(?:(?:создай|добавь|поставь|запиши|сделай)\s+(?:мне\s+)?(?:нов[а-яa-z0-9_]+\s+)?миссию|нов[а-яa-z0-9_]+ миссия|миссия\s*:)\s*[:,\-–—]?\s*)/;
+
+/* время суток: возвращает минуты от полуночи или null */
+function hourFix(h,part){
+  if(part==='вечера'){if(h<12)h+=12}
+  else if(part==='дня'){if(h>=1&&h<=11)h+=12}
+  else if(part==='ночи'){if(h===12)h=0;else if(h>=6)h+=12}
+  else if(part==='утра'){if(h===12)h=0}
+  return h;
+}
+/* разбор времени и даты из хвоста фразы; w — рабочая строка, now — мс */
+function parseWhen(w,now){
+  var r={time:null,date:null,rel:null,days:null,every:0,repeat:false,sawDate:false},m,d,base=new Date(now);
+  /* повторы */
+  if(w.cut(/(?<![а-яa-z0-9_])(?:каждый день|ежедневно)(?![а-яa-z0-9_])/)){r.days=ALL.slice();r.repeat=true}
+  if(w.cut(/(?<![а-яa-z0-9_])(?:по будням|в будни|каждый будний день)(?![а-яa-z0-9_])/)){r.days=[0,1,2,3,4];r.repeat=true}
+  if(w.cut(/(?<![а-яa-z0-9_])(?:по выходным|в выходные)(?![а-яa-z0-9_])/)){r.days=[5,6];r.repeat=true}
+  if((m=w.cut(/(?<![а-яa-z0-9_])кажд(?:ый|ую|ое)\s+(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?![а-яa-z0-9_])/))){WD.forEach(function(x){if(x[0]===m[1])r.days=[x[1]]});r.repeat=true}
+  if(w.cut(/(?<![а-яa-z0-9_])каждое утро(?![а-яa-z0-9_])/)){r.days=ALL.slice();r.repeat=true;r.time=540}
+  if(w.cut(/(?<![а-яa-z0-9_])каждый вечер(?![а-яa-z0-9_])/)){r.days=ALL.slice();r.repeat=true;r.time=1140}
+  if((m=w.cut(/(?<![а-яa-z0-9_])кажд(?:ые|ый)\s+(\d+|пол)\s*(минут[а-яa-z0-9_]*|мин(?![а-яa-z0-9_])|час[а-яa-z0-9_]*|ч(?![а-яa-z0-9_]))/))){var k=m[1]==='пол'?0.5:+m[1];r.every=Math.round(k*(/^ч/.test(m[2])?60:1));r.repeat=true;if(!r.days)r.days=ALL.slice()}
+  if((m=w.cut(/(?<![а-яa-z0-9_])каждый час(?![а-яa-z0-9_])/))){r.every=60;r.repeat=true;if(!r.days)r.days=ALL.slice()}
+  /* «через …» */
+  if((m=w.cut(/(?<![а-яa-z0-9_])через\s+(?:(\d+)\s*(минут[а-яa-z0-9_]*|мин(?![а-яa-z0-9_])|час[а-яa-z0-9_]*|ч(?![а-яa-z0-9_])|дн[а-яa-z0-9_]+|день|недел[а-яa-z0-9_]+)|полчаса|час(?![а-яa-z0-9_])|пару\s+минут|пару\s+часов|день(?![а-яa-z0-9_])|неделю(?![а-яa-z0-9_]))/))){
+    var t=m[0],mins=0;
+    if(m[1]){var q=+m[1],u=m[2];mins=/^м/.test(u)?q:/^ч/.test(u)?q*60:/^д/.test(u)?q*1440:q*10080}
+    else if(/полчаса/.test(t))mins=30;else if(/пару\s+минут/.test(t))mins=2;else if(/пару\s+часов/.test(t))mins=120;
+    else if(/час/.test(t))mins=60;else if(/недел/.test(t))mins=10080;else mins=1440;
+    r.rel=mins;
+  }
+  /* точное время */
+  if((m=w.cut(/(?:(?<![а-яa-z0-9_])в|(?<![а-яa-z0-9_])к)\s*(\d{1,2})(?:\s*[:.]\s*|\s+)(\d{2})(?![а-яa-z0-9_])\s*(утра|дня|вечера|ночи)?/))||(m=w.cut(/(?:(?<![а-яa-z0-9_])(?:с|со|в|к|на|около)\s+)?(?<!\d)(\d{1,2}):(\d{2})(?![а-яa-z0-9_])\s*(утра|дня|вечера|ночи)?/))){
+    var hh=hourFix(+m[1],m[3]),mm=+m[2];if(hh<24&&mm<60)r.time=hh*60+mm;
+  }else if((m=w.cut(/(?:(?<![а-яa-z0-9_])в|(?<![а-яa-z0-9_])к)\s*(\d{1,2})\s*(утра|дня|вечера|ночи)?(?:\s*час(?:а|ов)?)?(?!\d)(?!\s*(?:раз|минут|мин(?![а-яa-z0-9_])|штук))/))){
+    var h1=hourFix(+m[1],m[2]);if(h1<24)r.time=h1*60;
+  }
+  if(r.time==null){
+    if(w.cut(/(?<![а-яa-z0-9_])в полдень(?![а-яa-z0-9_])/))r.time=720;else if(w.cut(/(?<![а-яa-z0-9_])в полночь(?![а-яa-z0-9_])/))r.time=0;
+    else if(w.cut(/(?<![а-яa-z0-9_])утром(?![а-яa-z0-9_])/))r.time=540;else if(w.cut(/(?<![а-яa-z0-9_])(?:днем|в обед)(?![а-яa-z0-9_])/))r.time=780;else if(w.cut(/(?<![а-яa-z0-9_])вечером(?![а-яa-z0-9_])/))r.time=1140;
+  }
+  /* дата */
+  if(w.cut(/(?<![а-яa-z0-9_])послезавтра(?![а-яa-z0-9_])/)){d=new Date(base);d.setDate(d.getDate()+2);r.date=d;r.sawDate=true}
+  else if(w.cut(/(?<![а-яa-z0-9_])завтра(?![а-яa-z0-9_])/)){d=new Date(base);d.setDate(d.getDate()+1);r.date=d;r.sawDate=true}
+  else if(w.cut(/(?<![а-яa-z0-9_])сегодня(?![а-яa-z0-9_])/)){r.date=new Date(base);r.sawDate=true}
+  else if((m=w.cut(/(?<![а-яa-z0-9_])(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?![а-яa-z0-9_])/))){
+    var mo=MONTHS.indexOf(m[2]),dd=+m[1];d=new Date(base.getFullYear(),mo,dd);
+    if(isoOf(d)<isoOf(base))d=new Date(base.getFullYear()+1,mo,dd);r.date=d;r.sawDate=true}
+  else if((m=w.cut(/(?<![а-яa-z0-9_])(\d{1,2})\s+числа(?![а-яa-z0-9_])/))){var dn=+m[1];d=new Date(base.getFullYear(),base.getMonth(),dn);if(isoOf(d)<isoOf(base)||d.getDate()!==dn)d=new Date(base.getFullYear(),base.getMonth()+1,dn);r.date=d;r.sawDate=true}
+  else if((m=w.cut(/(?<![а-яa-z0-9_])(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?![а-яa-z0-9_])/))){
+    var dd2=+m[1],mo2=+m[2]-1,yy=m[3]?(+m[3]<100?2000+ +m[3]:+m[3]):base.getFullYear();
+    if(mo2<12&&dd2>=1&&dd2<=31){d=new Date(yy,mo2,dd2);if(!m[3]&&isoOf(d)<isoOf(base))d=new Date(yy+1,mo2,dd2);r.date=d;r.sawDate=true}}
+  else if(!r.repeat&&(m=w.cut(/(?<![а-яa-z0-9_])(?:в|во)\s+(понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)(?![а-яa-z0-9_])/))){
+    var wd=-1;WD.forEach(function(x){if(x[0]===m[1])wd=x[1]});d=new Date(base);var diff=(wd-wdOf(base)+7)%7;d.setDate(d.getDate()+diff);r.date=d;r.sawDate=true;r.weekdayWord=true;
+    if(diff===0&&r.time!=null&&r.time<=base.getHours()*60+base.getMinutes()){d.setDate(d.getDate()+7)}}
+  return r;
+}
+function dayLabel(d,now){
+  var t=isoOf(new Date(now)),x=isoOf(d),tm=new Date(now);tm.setDate(tm.getDate()+1);var tm2=new Date(now);tm2.setDate(tm2.getDate()+2);
+  if(x===t)return 'сегодня';if(x===isoOf(tm))return 'завтра';if(x===isoOf(tm2))return 'послезавтра';
+  return DNS[wdOf(d)]+', '+d.getDate()+' '+MONTHS[d.getMonth()];
+}
+function daysLabel(days){return days.length===7?'каждый день':days.join()==='0,1,2,3,4'?'по будням':days.join()==='5,6'?'по выходным':days.map(function(x){return DNS[x]}).join(', ')}
+
+function parseReminder(q,now){
+  var w=new W(q),vm=VERB_REM.exec(w.n);if(!vm)return null;w.cut(VERB_REM);w.cut(/^\s*(?:о том,?\s*)?(?:что|чтобы)\s+/);
+  var r=parseWhen(w,now),text=cap(w.clean().replace(/^(?:что|чтобы|о том что|о том чтобы)\s+/i,''));
+  var out={kind:'rem',text:text,need:null};
+  if(!text){out.need='text';return out}
+  var cur=new Date(now),curM=cur.getHours()*60+cur.getMinutes();
+  if(r.repeat){
+    out.days=r.days||ALL.slice();out.every=r.every||0;out.once=null;
+    out.timeMin=r.time!=null?r.time:(out.every?Math.min(1435,Math.ceil((curM+1)/5)*5):540);
+    out.to=out.every?'21:00':'';if(out.every&&out.timeMin>=1260)out.to='23:59';
+    out.time=hhmm(out.timeMin);out.timeGuess=r.time==null&&!out.every;
+    out.when=(out.every?'каждые '+(out.every%60===0?(out.every/60===1?'час':out.every/60+' ч'):out.every+' мин')+' с '+out.time+' до '+out.to+', ':'в '+out.time+', ')+daysLabel(out.days);
+    return out;
+  }
+  var target;
+  if(r.rel!=null){target=new Date(now+r.rel*60000);if(r.rel<1440&&!r.sawDate){target.setSeconds(0,0);if(r.rel>=1&&target.getTime()<=now)target=new Date(now+60000)}
+    if(r.rel>=1440&&r.time!=null){target.setHours(Math.floor(r.time/60),r.time%60,0,0)}}
+  else if(r.sawDate){target=new Date(r.date.getFullYear(),r.date.getMonth(),r.date.getDate(),0,r.time!=null?r.time:540);out.timeGuess=r.time==null}
+  else if(r.time!=null){target=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate(),0,r.time);if(target.getTime()<=now)target.setDate(target.getDate()+1)}
+  else{out.need='when';return out}
+  if(target.getTime()<=now-60000){out.need='past';out.time=hhmm(target.getHours()*60+target.getMinutes());out.once=isoOf(target);return out}
+  out.once=isoOf(target);out.days=[wdOf(target)];out.every=0;out.to='';out.timeMin=target.getHours()*60+target.getMinutes();out.time=hhmm(out.timeMin);out.at=target.getTime();
+  out.when=dayLabel(target,now)+' в '+out.time;return out;
+}
+function parseTask(q){
+  var w=new W(q),m=VERB_TASK.exec(w.n);if(!m)return null;w.cut(VERB_TASK);
+  var xp=null,x=w.cut(/(?:(?<![а-яa-z0-9_])на\s+)?(\d{1,3})\s*(?:xp|хр|икс?п[а-яa-z0-9_]*|опыта|очк[а-яa-z0-9_]*)/);if(x)xp=Math.max(5,Math.min(500,+x[1]));
+  var t=cap(w.clean());return{kind:'task',text:t,xp:xp,need:t?null:'text'}}
+function parseMission(q){
+  var w=new W(q),m=VERB_MIS.exec(w.n);if(!m)return null;w.cut(VERB_MIS);
+  var steps=null,sm=w.cut(/(?<![а-яa-z0-9_])(?:шаги|подзадачи|этапы)\s*[:\-–—]?\s*(.+)$/);if(sm){var s0=w.o.length;steps=null}
+  /* sm удалил хвост из w, но текст шагов нужен: берём из исходной нормализованной строки по тому же совпадению */
+  if(sm){var raw=String(q).slice(String(q).length-sm[1].length);steps=raw.split(/\s*(?:;|,|(?<![а-яa-z0-9_])и(?![а-яa-z0-9_]))\s*/).map(function(s){return cap(s.replace(/[.\s]+$/,''))}).filter(Boolean).slice(0,12)}
+  var xp=null,x=w.cut(/(?:(?<![а-яa-z0-9_])на\s+)?(\d{1,3})\s*(?:xp|хр|икс?п[а-яa-z0-9_]*|опыта|очк[а-яa-z0-9_]*)/);if(x)xp=Math.max(5,Math.min(500,+x[1]));
+  var grp=null,GRE=/((?:в|во)\s+(?:категори[а-яa-z0-9_]+|групп[а-яa-z0-9_]+|раздел[а-яa-z0-9_]*)\s+[«"]?)([^,;.»"]+?)([»"]?)(?=\s*$|\s*[,;.])/,gm=GRE.exec(w.n);
+  if(gm){grp=w.o.slice(gm.index+gm[1].length,gm.index+gm[1].length+gm[2].length).trim();w.cut(GRE)}
+  var t=cap(w.clean());return{kind:'mission',text:t,steps:steps||[],xp:xp,group:grp,need:t?null:'text'}}
+function parse(q,now){now=now||Date.now();var r=parseReminder(q,now)||parseTask(q)||parseMission(q);return r}
+
+/* ---------- создание ---------- */
+var last=null,pending=null;
+function persistAll(){try{if(typeof saveState==='function')saveState();else if(typeof persist==='function')persist()}catch(e){try{persist()}catch(e2){}}try{if(window.rsFlush)rsFlush()}catch(e){}try{if(window.rsTg&&rsTg.sync)rsTg.sync()}catch(e){}}
+function mkReminder(p){var s=St();s.reminders=Array.isArray(s.reminders)?s.reminders:[];
+  var r={id:'r_'+Date.now()+Math.random().toString(36).slice(2,4),time:p.time,text:p.text,on:true,pop:true,tg:true,rep:{every:p.every||0,to:p.to||'',days:p.days||ALL.slice()}};
+  if(p.once)r.once=p.once;s.reminders.push(r);last={type:'rem',id:r.id,at:Date.now()};persistAll();return r}
+function mkTask(p){var s=St();s.quickTasks=Array.isArray(s.quickTasks)?s.quickTasks:[];
+  var attr='PRO',xp=10,auto=true;try{if(typeof zenClassify==='function'){var c=zenClassify(p.text,'',0,'quick');attr=c.attr;xp=c.xp}}catch(e){}
+  if(p.xp)xp=p.xp;var t={id:'qt_'+Date.now()+Math.random().toString(36).slice(2,5),title:p.text.slice(0,140),attr:attr,xp:xp,done:false,auto:auto};
+  s.quickTasks.unshift(t);last={type:'task',id:t.id,at:Date.now()};persistAll();return t}
+function defaultGroup(s){var gs={};(s.quests||[]).forEach(function(q){gs[q.group]=(gs[q.group]||0)+1});
+  var pref='Ежедневные баффы (Ритуалы)';if(gs[pref])return pref;var best=null;Object.keys(gs).forEach(function(k){if(best==null||gs[k]>gs[best])best=k});return best||'Мои миссии'}
+function mkMission(p){var s=St();s.quests=Array.isArray(s.quests)?s.quests:[];var grp=null;
+  if(p.group){var n=norm(p.group);var all={};s.quests.forEach(function(q){all[q.group]=1});Object.keys(all).forEach(function(k){if(!grp&&(norm(k)===n||norm(k).indexOf(n)>=0||n.indexOf(norm(k))>=0))grp=k});if(!grp)grp=cap(p.group)}
+  if(!grp)grp=defaultGroup(s);
+  var c={attr:'PRO',skill:'Стратегия и фокус',xp:15};try{if(typeof zenClassify==='function'){var z=zenClassify(p.text,grp,0,'mission');c={attr:z.attr,skill:z.skill,xp:z.xp}}}catch(e){}
+  var subs=[];try{if(p.steps.length)subs=typeof makeSubtasks==='function'?makeSubtasks(p.steps):p.steps.map(function(t,i){return{id:'st_'+Date.now()+'_'+i,title:t,done:false}})}catch(e){}
+  var life=null;try{if(typeof rsNewLife==='function')life=rsNewLife(grp)}catch(e){}
+  var q={id:'q_'+Date.now()+Math.random().toString(36).slice(2,5),group:grp,name:p.text.slice(0,140),hook:'Сделать первый шаг за 3 минуты',xp:p.xp||c.xp,attr:c.attr,skill:c.skill,auto:true,subtasks:subs};
+  if(life!=null)q.life=life;s.quests.push(q);last={type:'mission',id:q.id,at:Date.now()};persistAll();return q}
+function undo(){var s=St();if(!last||!s||Date.now()-last.at>600000)return null;var L=last,done=false,name='';
+  if(L.type==='rem'){var i=(s.reminders||[]).findIndex(function(x){return x.id===L.id});if(i>=0){name='напоминание «'+s.reminders[i].text+'»';s.reminders.splice(i,1);done=true}}
+  else if(L.type==='task'){var j=(s.quickTasks||[]).findIndex(function(x){return x.id===L.id});if(j>=0){name='задачу «'+s.quickTasks[j].title+'»';s.quickTasks.splice(j,1);done=true}}
+  else{var k=(s.quests||[]).findIndex(function(x){return x.id===L.id});if(k>=0){name='миссию «'+s.quests[k].name+'»';s.quests.splice(k,1);done=true}}
+  last=null;if(done)persistAll();return done?'Убрала '+name+'.':null}
+
+/* ---------- ответ сферы ---------- */
+function handle(q,n,now){
+  now=now||Date.now();var s=St();if(!s)return null;n=n||norm(q);
+  if(/^(?:отмени|отмена|удали это|удали последн[а-яa-z0-9_]*|убери это)(?![а-яa-z0-9_])/.test(n)){var u=undo();return u||(last?null:'Отменять нечего: недавно я ничего не создавала.')}
+  var p=null;
+  if(pending){var pd=pending;pending=null;if(now-pd.at<120000&&!VERB_REM.test(n)&&!VERB_TASK.test(n)&&!VERB_MIS.test(n)){
+      var pr=parseReminder('напомни '+pd.text+' '+q,now);if(pr&&!pr.need){p=pr}}}
+  if(!p)p=parse(q,now);if(!p)return null;
+  if(p.need==='text')return p.kind==='rem'?'Что напомнить? Скажи, например: «напомни завтра в 18:30 позвонить маме».':p.kind==='task'?'Какую задачу добавить? Например: «задача: купить хлеб».':'Как назвать миссию? Например: «создай миссию выучить 10 слов».';
+  if(p.need==='when'){pending={text:p.text,at:now};return 'Когда напомнить «'+p.text+'»? Например: «завтра в 10», «через час», «в пятницу в 9 утра».'}
+  if(p.need==='past')return 'Это время уже прошло ('+p.time+'). Назови другое, например: «напомни завтра в '+p.time+' '+p.text.toLowerCase()+'».';
+  if(p.kind==='rem'){var r=mkReminder(p);return '✅ Напоминание: '+p.when+' — «'+p.text+'».'+(p.timeGuess?' Время не назвали, поставила 09:00.':'')+' Чтобы убрать, скажи «отмени».'}
+  if(p.kind==='task'){var t=mkTask(p);return '⚡ Быстрая задача добавлена: «'+t.title+'» (+'+t.xp+' XP). Чтобы убрать, скажи «отмени».'}
+  var m=mkMission(p);return '🎯 Миссия добавлена в «'+m.group+'»: «'+m.name+'»'+(m.subtasks.length?', шагов: '+m.subtasks.length:'')+' (+'+m.xp+' XP). Чтобы убрать, скажи «отмени».'}
+window.rsMake={parse:parse,handle:handle,undo:undo,pendingText:function(){return pending&&pending.text}};
+})();
+
+}catch(e){console.warn("Сфера: разбор команд не запустился",e);}
+</script>
+<!--RSMAKE:END-->
+<!--RSACK:BEGIN-->
+<style id="rsAckCss">
+.ack-box{margin-top:12px;padding:10px 12px;border:1px solid rgba(245,158,11,.35);border-radius:12px;background:rgba(245,158,11,.06)}
+.ack-h{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}
+.ack-g{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0;font-size:12px;align-items:center}
+.ack-g label{display:flex;gap:6px;align-items:center}
+.ack-g select,.ack-g input[type=time]{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 6px;font:inherit}
+.ack-n{font-size:11.5px;opacity:.75;line-height:1.45;margin-top:4px}
+.ack-l{margin-top:8px;font-size:12.5px}
+.ack-i{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.12)}
+.ack-i i{opacity:.6;font-style:normal;font-size:11px;margin-left:4px}
+.ack-i button,.ack-all{background:rgba(16,185,129,.18);color:inherit;border:1px solid rgba(16,185,129,.5);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit}
+.ack-all{margin-top:8px}
+.rr-ban .t i.ackn{opacity:.8;margin-left:6px}
+
+</style>
+<script id="rsAckJs">
+try{
+/* 🔁 «Непринятые» уведомления: повторять, пока не нажмёшь «Понял» (в приложении) или «✓ Увидел» (в Telegram).
+   • реестр rs_ack в localStorage (у каждого профиля свой — префикс ставит profile-src/loader.js): {id,rid,text,at,last,n,hold}
+   • настройки rs_ack_cfg: {on,every,max,qs,qe} — тихие часы по умолчанию 23:00–08:00; ночью повторов нет
+   • в приложении: плашка повторяется раз в every минут днём; в режиме Telegram «напрямую» повтор уходит и в Telegram
+   • в режиме «Через облако» повторы в Telegram делает воркер (настройки уезжают в /sync, кнопка «✓ Увидел» → /apull)
+   Какие уведомления попадают сюда: напоминания «раз в день» (remind.js). Периодические (каждые N минут) и так повторяются сами. */
+(function(){
+'use strict';
+var KR='rs_ack',KC='rs_ack_cfg',KO='rs_ack_out',TTL=864e5;
+var DEF={on:true,every:60,max:12,qs:'23:00',qe:'08:00'};
+var EV=[[30,'30 мин'],[60,'1 час'],[90,'1,5 часа'],[120,'2 часа'],[180,'3 часа']],MX=[[3,'3'],[6,'6'],[12,'12'],[24,'24']];
+function js(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function p2(n){return n<10?'0'+n:''+n}
+function toM(s){var m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?Math.min(1439,+m[1]*60+ +m[2]):null}
+function hm(t){var d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())}
+function cfg(){var c=Object.assign({},DEF,js(KC,{}));c.every=Math.max(15,+c.every||60);c.max=Math.max(1,+c.max||12);if(toM(c.qs)==null)c.qs=DEF.qs;if(toM(c.qe)==null)c.qe=DEF.qe;return c}
+function setCfg(p){var c=Object.assign(cfg(),p);jset(KC,c);syncCloud();return c}
+/* тихие часы: окно может переходить через полночь; одинаковые границы = тихих часов нет */
+function quiet(c,now){c=c||cfg();var d=new Date(now==null?Date.now():now),cur=d.getHours()*60+d.getMinutes(),a=toM(c.qs),b=toM(c.qe);if(a==null||b==null||a===b)return false;return a<b?(cur>=a&&cur<b):(cur>=a||cur<b)}
+function R(){var r=js(KR,[]);return Array.isArray(r)?r:[]}
+function W(r){jset(KR,r)}
+function tg(){try{return window.rsTg||null}catch(e){return null}}
+function tgMode(){try{var c=JSON.parse(localStorage.getItem('rs_tg_v1')||'{}');return c.mode||'off'}catch(e){return'off'}}
+function cloudOk(){var t=tg();return !!(t&&t.cloud&&tgMode()==='cloud'&&t.ready&&t.ready())}
+function again(){try{window.renderRem&&renderRem()}catch(e){}}
+
+/* ---------- реестр ---------- */
+function reg(id,rid,text,at){if(!cfg().on||!id)return false;var r=R();if(r.some(function(x){return x.id===id}))return false;
+ r.push({id:id,rid:rid||id,text:String(text||'').slice(0,300),at:at||Date.now(),last:Date.now(),n:0,hold:0});W(r);return true}
+function pending(){return R()}
+function removeIds(ids,tell){var r=R(),gone=r.filter(function(x){return ids.indexOf(x.id)>=0});if(!gone.length)return 0;
+ W(r.filter(function(x){return ids.indexOf(x.id)<0}));gone.forEach(function(x){killBanner(x.rid)});if(tell)out(gone.map(function(x){return x.id}));again();return gone.length}
+function done(id){return removeIds([id],true)}
+function doneRid(rid){var ids=R().filter(function(x){return x.rid===rid}).map(function(x){return x.id});return ids.length?removeIds(ids,true):0}
+function doneAll(){var ids=R().map(function(x){return x.id});return ids.length?removeIds(ids,true):0}
+function hold(rid,ms){var r=R(),ch=false;r.forEach(function(x){if(x.rid===rid){x.hold=Date.now()+ms;ch=true}});if(ch)W(r)}
+function killBanner(rid){try{var el=document.querySelector('#rsRemBan [data-id="'+rid+'"]');if(el&&window.rsRemind&&rsRemind.closeBanner)rsRemind.closeBanner(el)}catch(e){}}
+
+/* ---------- облако: сообщить воркеру, что принято здесь (с очередью на случай офлайна) ---------- */
+function out(ids){if(!ids||!ids.length)return;if(tgMode()!=='cloud')return;var q=js(KO,[]);ids.forEach(function(i){if(q.indexOf(i)<0)q.push(i)});jset(KO,q.slice(-100));flush()}
+var flushing=null,flushT=0;
+function flush(force){var q=js(KO,[]);if(!q.length||!cloudOk())return Promise.resolve();
+ if(flushing)return force?flushing.then(function(){return flush(false)}):flushing;
+ if(!force&&Date.now()-flushT<5000)return Promise.resolve();flushT=Date.now();
+ flushing=tg().cloud('/ack',{done:q}).then(function(){var cur=js(KO,[]);jset(KO,cur.filter(function(i){return q.indexOf(i)<0}))},function(){}).then(function(){flushing=null});return flushing}
+/* воркер → приложение: что нажато в Telegram */
+var pulling=null,pullT=0;
+function pull(force){if(!cloudOk())return Promise.resolve();
+ if(pulling)return force?pulling.then(function(){return pull(false)}):pulling;
+ if(!force&&Date.now()-pullT<10000)return Promise.resolve();pullT=Date.now();
+ pulling=tg().cloud('/apull',null,'GET').then(function(j){var ids=j.ids||[],keys=j.keys||[];if(!ids.length&&!keys.length)return;
+   var n=removeIds(ids,false);if(n&&window.showToast)try{showToast('✓ Принято в Telegram: '+n,'#10b981')}catch(e){}
+   if(keys.length)return tg().cloud('/ack',{clear:keys})}).then(function(){pulling=null},function(){pulling=null});return pulling}
+/* настройки → воркер (вместе с /sync, см. tgSync) */
+function cfgOut(){var c=cfg();return{on:!!c.on&&tgMode()==='cloud',qs:c.qs,qe:c.qe,every:c.every,max:c.max,tz:new Date().getTimezoneOffset()}}
+function syncCloud(){try{var t=tg();if(t&&t.sync)t.sync()}catch(e){}}
+
+/* ---------- повторы ---------- */
+function tick(){var c=cfg(),now=Date.now(),r=R(),ch=false,quietNow=quiet(c,now);
+ if(!c.on){return}
+ r=r.filter(function(x){if(now-x.at>TTL||x.n>=c.max){killBanner(x.rid);ch=true;return false}return true});
+ if(!quietNow)r.forEach(function(x){if((x.hold||0)>now||now-x.last<c.every*60000)return;
+   x.last=now;x.n++;ch=true;
+   try{window.rsRemind&&rsRemind.alert&&rsRemind.alert({id:x.rid,text:x.text,rep:{}},now,{ack:x.n})}catch(e){}
+   if(tgMode()==='direct'){try{tg().send('🔁 Не принято (повтор '+x.n+')\n'+x.text+'\n\nОткрой приложение и нажми «Понял».').catch(function(){})}catch(e){}}});
+ if(ch){W(r);again()}
+ flush(false);pull(false)}
+
+/* ---------- блок в окне «Напоминания» ---------- */
+function ui(){var c=cfg(),r=R(),sel=function(list,v,f){return '<select data-ack="'+f+'">'+list.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select>'};
+ var cloud=tgMode()==='cloud'?'✈️ В Telegram повторяет облако: под сообщением кнопка «✓ Увидел».':tgMode()==='direct'?'✈️ Telegram «напрямую»: повторы идут, пока приложение открыто (кнопки в таком режиме нет — принять можно в приложении).':'✈️ Telegram не подключён: повторяется только плашка в приложении.';
+ return '<div class="ack-box"><label class="ack-h"><input type="checkbox" data-ack="on" '+(c.on?'checked':'')+'> 🔁 Повторять непринятые, пока не нажмёшь «Понял»</label>'
+ +'<div class="ack-g"><label>Каждые '+sel(EV,c.every,'every')+'</label><label>не больше '+sel(MX,c.max,'max')+' раз</label>'
+ +'<label>🌙 Тихие часы с <input type="time" data-ack="qs" value="'+esc(c.qs)+'"> до <input type="time" data-ack="qe" value="'+esc(c.qe)+'"></label></div>'
+ +'<div class="ack-n">Ночью (в тихие часы) повторов нет; утром придёт один. Повторяются напоминания «раз в день» — периодические и так напоминают сами. '+cloud+'</div>'
+ +(r.length?'<div class="ack-l"><b>Ждут подтверждения ('+r.length+')</b>'+r.sort(function(a,b){return a.at-b.at}).map(function(x){return '<div class="ack-i"><span>'+hm(x.at)+' — '+esc(x.text)+(x.n?' <i>повторов: '+x.n+'</i>':'')+'</span><button data-ack-done="'+esc(x.id)+'">✓</button></div>'}).join('')+'<button class="ack-all" data-ack-all="1">Принять все</button></div>':'<div class="ack-n">Непринятых нет ✅</div>')+'</div>'}
+document.addEventListener('change',function(e){var t=e.target,f=t&&t.dataset&&t.dataset.ack;if(!f)return;
+ if(f==='on')setCfg({on:t.checked});else if(f==='every'||f==='max')setCfg(function(o){o[f]=+t.value;return o}({}));else if(f==='qs'||f==='qe'){if(toM(t.value)==null)return;var o={};o[f]=t.value;setCfg(o)}
+ again()});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;
+ if(b.dataset.ackDone){done(b.dataset.ackDone);return}if(b.dataset.ackAll){doneAll()}});
+
+window.rsAck={reg:reg,done:done,doneRid:doneRid,doneAll:doneAll,hold:hold,pending:pending,cfg:cfg,setCfg:setCfg,quiet:quiet,tick:tick,ui:ui,cfgOut:cfgOut,pull:pull,flush:flush};
+setInterval(tick,30000);setTimeout(tick,4000);try{rsPulse.add(function(){tick()})}catch(e){}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
+setTimeout(function(){var n=R().length;if(n&&window.showToast)try{showToast('🔁 Непринятых напоминаний: '+n,'#f59e0b')}catch(e){}},2500);
+})();
+
+}catch(e){console.warn("Непринятые: не запустились",e);}
+</script>
+<!--RSACK:END-->
 <!--RSREMIND:BEGIN-->
 <style id="rsRemindCss">
 /* 🔔 Периодические напоминания: плашки в приложении + окно раздела */
@@ -15246,14 +15966,16 @@ function migrate(){var ch=false;R().forEach(function(r){if(r&&!r.rep&&!r.date&&!
 function everyOf(r){var e=+(r.rep&&r.rep.every)||0;return e>0?Math.max(MIN_EVERY,e):0}
 function daysOf(r){var d=r.rep&&r.rep.days;return Array.isArray(d)&&d.length?d:ALL}
 /* моменты срабатывания в конкретные сутки (day — любая дата внутри суток) */
-function slotsOn(r,day){var wd=(day.getDay()+6)%7;if(daysOf(r).indexOf(wd)<0)return[];var st=toM(r.time);if(st==null)return[];
+function slotsOn(r,day){if(r.once&&isoOf(day)!==r.once)return[];var wd=(day.getDay()+6)%7;if(daysOf(r).indexOf(wd)<0)return[];var st=toM(r.time);if(st==null)return[];
  var ev=everyOf(r),en=ev?(toM(r.rep.to)==null?1439:toM(r.rep.to)):st,out=[];if(en<st)en=1439;
  for(var m=st;m<=en;m+=ev||1e9)out.push(new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,m).getTime());return out}
 function slotsBetween(r,a,b){var out=[],d=new Date(a);d.setHours(12,0,0,0);var end=new Date(b);end.setHours(12,0,0,0);
  for(;d<=end;d.setDate(d.getDate()+1))slotsOn(r,d).forEach(function(t){if(t>=a&&t<=b)out.push(t)});return out}
+function evId(r,t){return 'rr'+r.id+'-'+Math.round(t/60000)}
+function ackWant(r){try{return !!(window.rsAck&&rsAck.cfg().on&&r.ack!==false&&everyOf(r)===0)}catch(e){return false}}
 function skipped(r,t){return ls(KX)[r.id]===isoOf(new Date(t))}
 function nextSlot(r,now){var s=slotsBetween(r,now,now+8*864e5).filter(function(t){return!skipped(r,t)});return s[0]}
-function freq(r){var e=everyOf(r),days=daysOf(r),dt=days.length===7?'каждый день':days.join()==='0,1,2,3,4'?'по будням':days.join()==='5,6'?'по выходным':days.map(function(d){return DN[d]}).join(', ');
+function freq(r){if(r.once){var od=r.once.split('-');return 'разово '+(+od[2])+'.'+od[1]+' в '+r.time}var e=everyOf(r),days=daysOf(r),dt=days.length===7?'каждый день':days.join()==='0,1,2,3,4'?'по будням':days.join()==='5,6'?'по выходным':days.map(function(d){return DN[d]}).join(', ');
  if(!e)return 'раз в день в '+r.time+', '+dt;var lab=(EV.filter(function(x){return x[1]===e})[0]||[0,0])[0]||('каждые '+e+' мин');
  return (/^\d|,/.test(lab)&&lab!=='Раз в день'?'каждые '+lab:lab)+' с '+r.time+' до '+(toM(r.rep.to)==null?'23:59':r.rep.to)+', '+dt}
 
@@ -15264,23 +15986,26 @@ function banner(r,at,opt){opt=opt||{};var h=host(),old=h.querySelector('[data-id
  if(old){n=(+old.dataset.n||1)+1;old.remove()}
  var el=document.createElement('div');el.className='rr-ban';el.dataset.id=r.id||'';el.dataset.n=n;
  var rep=everyOf(r)?' · ещё '+(function(){var s=nextSlot(r,Date.now());return s?hhmm(new Date(s).getHours()*60+new Date(s).getMinutes()):'—'})():'';
- el.innerHTML='<div class="t"><span class="bell">🔔</span>Напоминание'+(n>1?' · пропущено ещё '+(n-1):'')+'<i>'+hhmm(new Date(at).getHours()*60+new Date(at).getMinutes())+(opt.test?' · тест':'')+'</i></div>'
+ el.innerHTML='<div class="t"><span class="bell">🔔</span>Напоминание'+(opt.ack?' · не принято, повтор '+opt.ack:'')+(n>1?' · пропущено ещё '+(n-1):'')+'<i>'+hhmm(new Date(at).getHours()*60+new Date(at).getMinutes())+(opt.test?' · тест':'')+'</i></div>'
   +'<div class="x">'+esc(r.text)+'</div><div class="b"><button class="p" data-a="ok">✓ Понял</button><button data-a="sn">⏰ +10 мин</button><button data-a="sn30">+30 мин</button>'+(everyOf(r)&&!opt.test?'<button data-a="skip">Не сегодня</button>':'')+'</div>';
  el.onclick=function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;
-  if(a==='sn'||a==='sn30'){var z=ls(KS);z[r.id]={at:Date.now()+(a==='sn'?10:30)*60000,text:r.text};lsSet(KS,z);toast('⏰ Напомню через '+(a==='sn'?10:30)+' мин')}
+  if(a==='ok'){try{rsAck.doneRid(r.id)}catch(e){}}
+  if(a==='sn'||a==='sn30'){try{rsAck.hold(r.id,(a==='sn'?10:30)*60000)}catch(e){}var z=ls(KS);z[r.id]={at:Date.now()+(a==='sn'?10:30)*60000,text:r.text};lsSet(KS,z);toast('⏰ Напомню через '+(a==='sn'?10:30)+' мин')}
   if(a==='skip'){var x=ls(KX);x[r.id]=isoOf(new Date());lsSet(KX,x);toast('Сегодня больше не напомню')}
   closeBan(el)};
  h.appendChild(el);while(h.children.length>4)h.firstChild.remove()}
 function toast(m){try{showToast(m,'#f59e0b')}catch(e){}}
-function alertUser(r,at,opt){banner(r,at,opt);try{playSound('ach')}catch(e){}
+function alertUser(r,at,opt){opt=opt||{};if(opt.slot&&!opt.test&&ackWant(r)){try{rsAck.reg(evId(r,at),r.id,r.text,at)}catch(e){}}
+ banner(r,at,opt);try{playSound('ach')}catch(e){}
  try{if(window.rsNotify&&(document.hidden||(window.rsAway&&rsAway())))rsNotify('🔔 '+r.text,'Reality System','rr-'+r.id)}catch(e){}}
 
 /* ---------- проверка: что пора показать ---------- */
 function check(){var now=Date.now(),fired=ls(KF),ch=false,z=ls(KS),zc=false;
+ var yd=isoOf(new Date(now-864e5)),exp=false;R().forEach(function(r){if(r&&r.once&&r.once<yd&&r.on!==false){r.on=false;exp=true}});if(exp)save();
  Object.keys(z).forEach(function(id){if(z[id].at<=now){var r=R().filter(function(x){return x.id===id})[0]||{id:id,text:z[id].text,rep:{}};delete z[id];zc=true;alertUser(r,now)}});
  if(zc)lsSet(KS,z);
  R().forEach(function(r){if(!mine(r)||!r.on||r.pop===false)return;var s=slotsBetween(r,now-GRACE,now);if(!s.length)return;var last=s[s.length-1];
-  if(skipped(r,last)||(fired[r.id]||0)>=last)return;fired[r.id]=last;ch=true;alertUser(r,last)});
+  if(skipped(r,last)||(fired[r.id]||0)>=last)return;fired[r.id]=last;ch=true;alertUser(r,last,{slot:true})});
  if(ch){var cut=now-3*864e5;Object.keys(fired).forEach(function(k){if(fired[k]<cut)delete fired[k]});lsSet(KF,fired)}}
 function quiet(id){var f=ls(KF);f[id]=Date.now();lsSet(KF,f)}
 
@@ -15288,7 +16013,7 @@ function quiet(id){var f=ls(KF);f[id]=Date.now();lsSet(KF,f)}
 window.rsRemTg=function(now,base,cloud){var out=[],hz=now+(cloud?24:1)*3600000;
  R().forEach(function(r){if(!mine(r)||!r.on||r.tg===false)return;
   slotsBetween(r,now-60000,hz).slice(0,150).forEach(function(t){if(skipped(r,t))return;
-   out.push({kind:'rem',id:'rr'+r.id+'-'+Math.round(t/60000),at:t,text:'🔔 '+r.text+(everyOf(r)?'\n(повтор: '+freq(r).split(',')[0]+')':'')})})});return out};
+   var ev={kind:'rem',id:evId(r,t),at:t,text:'🔔 '+r.text+(everyOf(r)?'\n(повтор: '+freq(r).split(',')[0]+')':'')};if(ackWant(r))ev.ack=1;out.push(ev)})});return out};
 function tgSyncNow(){try{rsTg.sync()}catch(e){}}
 function tgOn(){try{var c=JSON.parse(localStorage.getItem('rs_tg_v1')||'{}');return c.mode&&c.mode!=='off'?c:null}catch(e){return null}}
 
@@ -15302,10 +16027,10 @@ function card(r,i,isNew){
  +'<div class="rr-top"><label class="rr-sw"><input type="checkbox" data-f="on" '+(on?'checked':'')+'><s></s></label>'
  +'<input type="time" data-f="time" value="'+esc(r.time)+'"><input type="text" data-f="text" value="'+esc(r.text)+'" placeholder="Текст напоминания…">'
  +(isNew?'':'<button class="rb" data-a="del" title="Удалить">🗑️</button>')+'</div>'
- +'<div class="rr-grid"><label>Повторять <select data-f="every">'+EV.map(function(x){return '<option value="'+x[1]+'"'+(x[1]===e||(!EV.some(function(y){return y[1]===e})&&x[1]===60)?' selected':'')+'>'+x[0]+'</option>'}).join('')+'</select></label>'
+ +(r.once?'<div class="rr-grid"><div class="rr-once" style="font-size:12px;opacity:.85">📅 Разовое: сработает один раз ('+esc(freq(r).replace('разово ',''))+')</div></div>':'<div class="rr-grid"><label>Повторять <select data-f="every">'+EV.map(function(x){return '<option value="'+x[1]+'"'+(x[1]===e||(!EV.some(function(y){return y[1]===e})&&x[1]===60)?' selected':'')+'>'+x[0]+'</option>'}).join('')+'</select></label>'
  +(e?'<label>до <input type="time" data-f="to" value="'+esc(r.rep.to||'21:00')+'"></label>':'')
- +'<div class="rr-days">'+DN.map(function(n,d){return '<button data-d="'+d+'" class="'+(daysOf(r).indexOf(d)>=0?'on':'')+'">'+n+'</button>'}).join('')+'</div></div>'
- +'<div class="rr-grid"><div class="rr-ch"><label><input type="checkbox" data-f="pop" '+(r.pop!==false?'checked':'')+'> 🪧 Плашка в приложении</label><label><input type="checkbox" data-f="tg" '+(r.tg!==false?'checked':'')+'> ✈️ Telegram</label></div></div>'
+ +'<div class="rr-days">'+DN.map(function(n,d){return '<button data-d="'+d+'" class="'+(daysOf(r).indexOf(d)>=0?'on':'')+'">'+n+'</button>'}).join('')+'</div></div>')
+ +'<div class="rr-grid"><div class="rr-ch"><label><input type="checkbox" data-f="pop" '+(r.pop!==false?'checked':'')+'> 🪧 Плашка в приложении</label><label><input type="checkbox" data-f="tg" '+(r.tg!==false?'checked':'')+'> ✈️ Telegram</label>'+(!e?'<label><input type="checkbox" data-f="ack" '+(r.ack!==false?'checked':'')+'> 🔁 Повторять, пока не приму</label>':'')+'</div></div>'
  +(isNew?'<div class="rr-act"><button class="p" data-a="add">＋ Добавить напоминание</button><button data-a="cancel">Отмена</button></div>'
   :'<div class="rr-next">'+esc(freq(r))+' · ближайшее: <b>'+nx+'</b></div>')+'</div>'}
 function render(){var box=$('rsRemBox'),sc=box.scrollTop,p='Notification' in window?Notification.permission:'none',tg=tgOn(),
@@ -15318,13 +16043,14 @@ function render(){var box=$('rsRemBox'),sc=box.scrollTop,p='Notification' in win
  +(draft?card(draft,-1,true):'<div class="rr-act"><button class="p" data-a="new">＋ Новое напоминание</button><button data-a="test">🔔 Проверить плашку и Telegram</button></div>')
  +(oth.length?'<div class="rr-note">Разовые напоминания (якоря и т.п.): '+oth.map(function(r){return esc(r.time)+' — '+esc(r.text)}).join('; ')+'</div>':'')
  +'<label class="rr-note" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="rrSmart" '+(state.remSmart?'checked':'')+'> Умные: в 18:00, если мало XP, и в 20:00, если под угрозой серия</label>'
+ +(window.rsAck?rsAck.ui():'')
  +'<div class="rr-note">Плашка висит, пока не нажмёшь «Понял» или «Отложить». Пока вкладка открыта, всё срабатывает в точное время. Telegram: в режиме «Через облако» расписание на ближайшие 24 часа хранится в облаке, поэтому сообщения идут и при закрытом приложении; чтобы оно не кончилось, открывай приложение хотя бы раз в сутки. Минимальный период — 5 минут. Выключатель «Мои напоминания» в окне «📲 Телефон» отключает отправку в Telegram для всех.</div>';
  box.scrollTop=sc}
 function open(){migrate();render();M.classList.add('open')}
 function close(){M.classList.remove('open');draft=null;save()}
 function field(i,f,t){var r=i<0?draft:R()[i];if(!r)return;
- if(f==='on'||f==='pop'||f==='tg')r[f]=t.checked;else if(f==='every'){r.rep.every=+t.value;if(+t.value&&!r.rep.to)r.rep.to='21:00'}else if(f==='to')r.rep.to=t.value;else if(f==='time')r.time=t.value;else if(f==='text')r.text=t.value;
- if(i>=0){quiet(r.id);save();if(f==='on'||f==='every'||f==='pop'||f==='tg'||f==='time'||f==='to')render();tgSyncNow()}else if(f==='every')render()}
+ if(f==='on'||f==='pop'||f==='tg'||f==='ack')r[f]=t.checked;else if(f==='every'){r.rep.every=+t.value;if(+t.value&&!r.rep.to)r.rep.to='21:00'}else if(f==='to')r.rep.to=t.value;else if(f==='time')r.time=t.value;else if(f==='text')r.text=t.value;
+ if(i>=0){quiet(r.id);save();if(f==='on'||f==='every'||f==='pop'||f==='tg'||f==='time'||f==='to'||f==='ack')render();tgSyncNow()}else if(f==='every')render()}
 M.addEventListener('change',function(e){var t=e.target;if(t.id==='rrSmart'){state.remSmart=t.checked;save();return}
  var c=t.closest('.rr-card');if(!c||!t.dataset.f)return;field(+c.dataset.i,t.dataset.f,t)});
 M.addEventListener('input',function(e){var t=e.target,c=t.closest&&t.closest('.rr-card');if(c&&t.dataset.f==='text'){var i=+c.dataset.i,r=i<0?draft:R()[i];if(r){r.text=t.value;if(i>=0){clearTimeout(tmo);tmo=setTimeout(function(){save();tgSyncNow()},600)}}}});
@@ -15346,7 +16072,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&M.classList
 
 /* ---------- подключение ---------- */
 window.openRem=open;window.closeRem=close;window.renderRem=function(){if(M.classList.contains('open'))render()};
-window.rsRemind={open:open,check:check,slots:slotsBetween,next:function(){var o=[];R().forEach(function(r){if(mine(r)&&r.on){var s=nextSlot(r,Date.now());if(s)o.push([s,r.text])}});return o.sort(function(a,b){return a[0]-b[0]})}};
+window.rsRemind={open:open,check:check,alert:alertUser,closeBanner:closeBan,slots:slotsBetween,next:function(){var o=[];R().forEach(function(r){if(mine(r)&&r.on){var s=nextSlot(r,Date.now());if(s)o.push([s,r.text])}});return o.sort(function(a,b){return a[0]-b[0]})}};
 migrate();setInterval(check,5000);setTimeout(check,1500);try{rsPulse.add(check)}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
 })();
@@ -15963,5 +16689,212 @@ async function apply(mode){
 })();
 </script>
 <!--RSSHOPIO:END-->
+<!--RSPROFILE-UI:BEGIN-->
+<script id="rsProfileUi">
+try{
+/* Профили: интерфейс. Приветствие нового устройства, мастер первого входа, окно «Профиль / Профили».
+   Работает поверх loader.js (window.rsProfile) и живого state приложения. */
+(function(){
+'use strict';
+var P=window.rsProfile; if(!P) return;
+function $(s,r){ return (r||document).querySelector(s); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function st(){ try{ return (typeof state!=='undefined'&&state)?state:null; }catch(e){ return null; } }
+function toast(m,c){ try{ if(typeof showToast==='function') showToast(m,c); }catch(e){} }
+function save(){ try{ if(typeof persist==='function') persist(); if(typeof window.rsFlush==='function') window.rsFlush(); }catch(e){} }
+var COLORS=['#06b6d4','#ec4899','#a855f7','#22c55e','#f59e0b','#ef4444','#3b82f6'];
+
+/* ---------- стили ---------- */
+var css=document.createElement('style'); css.id='rsProfCss';
+css.textContent='.rsp-ov{position:fixed;inset:0;z-index:100200;background:rgba(5,7,12,.82);display:flex;align-items:center;justify-content:center;padding:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}'
++'.rsp-box{width:min(480px,100%);max-height:92vh;overflow:auto;background:var(--bg-card,#10141d);color:var(--text-main,#e5e7eb);border:1px solid var(--border-glow,#334155);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6);font-family:inherit}'
++'.rsp-box h2{margin:0 0 6px;font-size:19px}.rsp-sub{font-size:13px;color:var(--text-muted,#94a3b8);margin:0 0 14px;line-height:1.45}'
++'.rsp-box label{display:block;font-size:11px;color:var(--text-muted,#94a3b8);margin:10px 0 4px}'
++'.rsp-box input[type=text],.rsp-box input[type=number],.rsp-box select,.rsp-box textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid var(--border-glow,#334155);border-radius:10px;color:inherit;padding:10px 12px;font-size:15px;font-family:inherit}'
++'.rsp-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.rsp-row>*{flex:1 1 auto}'
++'.rsp-btn{border:1px solid var(--border-glow,#334155);background:rgba(255,255,255,.07);color:inherit;border-radius:10px;padding:10px 14px;font-size:14px;cursor:pointer;font-family:inherit}'
++'.rsp-btn.p{background:var(--accent-cyan,#06b6d4);border-color:transparent;color:#04121a;font-weight:700}.rsp-btn.d{color:#fca5a5}'
++'.rsp-opt{display:block;width:100%;text-align:left;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--border-glow,#334155);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font-family:inherit}'
++'.rsp-opt b{display:block;font-size:15px;margin-bottom:3px}.rsp-opt span{font-size:12px;color:var(--text-muted,#94a3b8)}'
++'.rsp-dots{display:flex;gap:6px;margin-bottom:12px}.rsp-dots i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.12)}.rsp-dots i.on{background:var(--accent-cyan,#06b6d4)}'
++'.rsp-cols{display:flex;gap:8px;flex-wrap:wrap}.rsp-sw{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}.rsp-sw.on{border-color:#fff}'
++'.rsp-list{margin-top:8px}.rsp-it{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border-glow,#334155);border-radius:10px;margin-top:6px}.rsp-it .n{flex:1;font-size:14px}.rsp-it .n small{display:block;color:var(--text-muted,#94a3b8);font-size:11px}'
++'.rsp-dot{width:12px;height:12px;border-radius:50%;flex:none}.rsp-note{font-size:11.5px;color:var(--text-muted,#94a3b8);line-height:1.5;margin-top:14px}';
+document.head.appendChild(css);
+
+function overlay(html,onClose){
+  var o=document.createElement('div'); o.className='rsp-ov';
+  o.innerHTML='<div class="rsp-box">'+html+'</div>';
+  document.body.appendChild(o);
+  o.close=function(){ if(o.parentNode) o.parentNode.removeChild(o); if(onClose) onClose(); };
+  return o;
+}
+function colorPick(host,cur){
+  host.innerHTML=COLORS.map(function(c){ return '<span class="rsp-sw'+(c===cur?' on':'')+'" data-c="'+c+'" style="background:'+c+'"></span>'; }).join('');
+  host.onclick=function(e){ var c=e.target&&e.target.getAttribute&&e.target.getAttribute('data-c'); if(!c) return;
+    host.setAttribute('data-v',c); [].forEach.call(host.children,function(x){ x.classList.toggle('on',x.getAttribute('data-c')===c); }); };
+  host.setAttribute('data-v',cur);
+}
+
+/* ---------- 1. новое устройство: что делать с данными ---------- */
+function welcome(){
+  var o=overlay('<h2>Добро пожаловать в Reality System</h2>'
+  +'<p class="rsp-sub">Это новое устройство. Выберите, с чего начать. Личные данные других людей сюда не загружаются.</p>'
+  +'<button class="rsp-opt" data-a="blank"><b>🌱 Чистый профиль</b><span>Пустое приложение, затем короткая настройка: имя, ритм дня, первая цель. Подходит для нового человека.</span></button>'
+  +'<button class="rsp-opt" data-a="cloud"><b>🔄 У меня уже есть данные</b><span>Открою приложение как есть, дальше подключу синхронизацию или вставлю код переноса.</span></button>'
+  +'<button class="rsp-opt" data-a="demo"><b>🎮 Посмотреть на демо-данных</b><span>Пример заполненного приложения. Позже можно сбросить.</span></button>');
+  o.onclick=function(e){
+    var b=e.target.closest&&e.target.closest('[data-a]'); if(!b) return; var a=b.getAttribute('data-a');
+    if(a==='blank'){ P.startBlankHere(''); location.reload(); return; }
+    P.clearPending(); o.close();
+    if(a==='cloud') toast('Откройте «Синхронизация» и подключите токен или вставьте код переноса','var(--accent-gold)');
+  };
+}
+
+/* ---------- 2. мастер первого входа (чистый профиль) ---------- */
+function wizard(){
+  var S=st(); if(!S) return;
+  var d={name:(S.profile&&S.profile.name)||'',title:(S.profile&&S.profile.title)||'Охотник',color:(P.current()||{}).color||'#ec4899',len:15,brk:5,target:4,goal:'',tpl:'basic'};
+  var step=0,N=4,o=overlay('');
+  var box=function(){ return $('.rsp-box',o); };
+  function dots(){ var h='<div class="rsp-dots">'; for(var i=0;i<N;i++) h+='<i class="'+(i<=step?'on':'')+'"></i>'; return h+'</div>'; }
+  function nav(first,last){
+    return '<div class="rsp-row">'+(first?'':'<button class="rsp-btn" data-n="-1">← Назад</button>')+'<button class="rsp-btn p" data-n="1">'+(last?'Готово':'Дальше →')+'</button></div>';
+  }
+  function grab(){
+    var g=function(id){ var e=$('#'+id,o); return e?e.value:null; };
+    if(step===0){ d.name=(g('rspName')||'').trim(); d.title=(g('rspTitle')||'').trim()||'Охотник'; d.color=$('#rspCol',o).getAttribute('data-v')||d.color; }
+    if(step===1){ d.len=+g('rspLen')||15; d.brk=+g('rspBrk')||5; d.target=Math.max(1,Math.min(28,+g('rspTgt')||4)); }
+    if(step===2){ d.goal=(g('rspGoal')||'').trim(); d.tpl=g('rspTpl')||'basic'; }
+  }
+  function sel(id,vals,cur,suf){ return '<select id="'+id+'">'+vals.map(function(v){ return '<option value="'+v+'"'+(v==cur?' selected':'')+'>'+v+(suf||'')+'</option>'; }).join('')+'</select>'; }
+  function draw(){
+    var h=dots();
+    if(step===0) h+='<h2>Давайте знакомиться</h2><p class="rsp-sub">Это ваше личное пространство: данные, прогресс и настройки здесь только ваши. Всё можно поменять потом.</p>'
+      +'<label>Как вас зовут</label><input type="text" id="rspName" maxlength="40" placeholder="Имя" value="'+esc(d.name)+'">'
+      +'<label>Как называть ваш образ (титул на карточке)</label><input type="text" id="rspTitle" maxlength="30" value="'+esc(d.title)+'">'
+      +'<label>Цвет профиля</label><div class="rsp-cols" id="rspCol"></div>'+nav(true,false);
+    if(step===1) h+='<h2>Ваш ритм</h2><p class="rsp-sub">Подход — это отрезок сфокусированной работы с перерывом. Настройку можно изменить в любой момент.</p>'
+      +'<label>Длина подхода, минут</label>'+sel('rspLen',[10,15,20,25,30,45],d.len)
+      +'<label>Перерыв, минут</label>'+sel('rspBrk',[3,5,10,15],d.brk)
+      +'<label>Сколько подходов в день хотите (1–28)</label><input type="number" id="rspTgt" min="1" max="28" value="'+d.target+'">'+nav(false,false);
+    if(step===2) h+='<h2>Первая цель</h2><p class="rsp-sub">Одна большая цель превратится в «Босса» кампании. Можно оставить пустой и добавить позже.</p>'
+      +'<label>К чему вы идёте сейчас</label><input type="text" id="rspGoal" maxlength="80" placeholder="Например: выучить язык, запустить проект" value="'+esc(d.goal)+'">'
+      +'<label>Стартовый набор миссий</label><select id="rspTpl"><option value="basic"'+(d.tpl==='basic'?' selected':'')+'>3 простых ритуала на день</option><option value="empty"'+(d.tpl==='empty'?' selected':'')+'>Пусто, добавлю сама</option></select>'+nav(false,false);
+    if(step===3) h+='<h2>Всё готово, '+esc(d.name||'добро пожаловать')+'</h2><p class="rsp-sub">Дальше можно подключить телефон: у вас будет свой Telegram-бот и своя синхронизация (разделы «📲 Телефон» и «Синхронизация»). Профиль и настройки открываются кнопкой «👤» в верхнем меню.</p>'+nav(false,true);
+    box().innerHTML=h;
+    if(step===0) colorPick($('#rspCol',o),d.color);
+  }
+  o.onclick=function(e){
+    var b=e.target.closest&&e.target.closest('[data-n]'); if(!b) return;
+    var dir=+b.getAttribute('data-n'); grab();
+    if(step===0&&dir>0&&!d.name){ toast('Введите имя','var(--accent-red)'); return; }
+    step+=dir;
+    if(step>=N){ finish(); return; }
+    draw();
+  };
+  function finish(){
+    var S=st(); if(!S) return;
+    S.profile=S.profile||{}; S.profile.name=d.name; S.profile.title=d.title; S.profile.onboarded=true; S.profile.blank=true;
+    S.work=S.work||{}; S.work.len=d.len; S.work.brk=d.brk; S.work.target=d.target;
+    var id=Date.now().toString(36);
+    if(d.tpl==='basic'&&typeof makeSubtasks==='function'){
+      var G='Ежедневные баффы (Ритуалы)';
+      S.quests=[
+        {id:'q_'+id+'a',group:G,name:'Утро: вода и 5 минут тишины',hook:'Выпить стакан воды',xp:15,attr:'STR',skill:'Энергия и тонус',subtasks:makeSubtasks(['Вода','Лёгкая разминка'])},
+        {id:'q_'+id+'b',group:G,name:'Один важный шаг дня',hook:'Выбрать главное дело и начать с 3 минут',xp:15,attr:'PRO',skill:'Стратегия и фокус',subtasks:makeSubtasks(['Выбрать главное','Сделать первый шаг'])},
+        {id:'q_'+id+'c',group:G,name:'Вечерний итог',hook:'Записать 3 вещи, которые получились',xp:10,attr:'INT',skill:'Режим и восстановление',subtasks:makeSubtasks(['Три победы дня','План на завтра'])}
+      ];
+    }
+    if(d.goal){
+      S.campaigns=[{id:'camp_'+id,title:d.goal,horizon:'РАЗЛОМ ПЕРВОГО ПРОРЫВА',challenge:'Испытание воли, фокуса и смелости проявляться.',meaning:'Победа укрепляет характер и приближает к большой цели.',progressXp:0,targetXp:1000,active:true}];
+    }
+    P.rename(P.id,d.name,d.color);
+    save();
+    o.close(); location.reload();
+  }
+  draw();
+}
+
+/* ---------- 3. окно «Профиль / Профили» ---------- */
+function manager(){
+  var S=st(); var pr=(S&&S.profile)||{}; var cur=P.current()||{};
+  var name=pr.name||cur.name||'', title=pr.title||'Охотник', color=cur.color||'#06b6d4';
+  var rows=P.list().map(function(p){
+    var act=p.id===P.id;
+    return '<div class="rsp-it"><span class="rsp-dot" style="background:'+esc(p.color)+'"></span><div class="n">'+esc(p.name||(p.id==='main'?'Основной':'Без имени'))+'<small>'+(act?'сейчас открыт':(p.id==='main'?'основной профиль':'профиль на этом устройстве'))+'</small></div>'
+      +(act?'':'<button class="rsp-btn" data-sw="'+p.id+'">Открыть</button>')
+      +((act||p.id==='main')?'':'<button class="rsp-btn d" data-rm="'+p.id+'">Удалить</button>')+'</div>';
+  }).join('');
+  var o=overlay('<h2>👤 Профиль</h2><p class="rsp-sub">Данные профиля хранятся отдельно: прогресс, миссии, синхронизация и Telegram у каждого свои.</p>'
+    +'<label>Имя</label><input type="text" id="rspmName" maxlength="40" value="'+esc(name)+'">'
+    +'<label>Титул на карточке</label><input type="text" id="rspmTitle" maxlength="30" value="'+esc(title)+'">'
+    +'<label>Цвет профиля</label><div class="rsp-cols" id="rspmCol"></div>'
+    +'<div class="rsp-row"><button class="rsp-btn p" data-a="save">Сохранить</button><button class="rsp-btn" data-a="close">Закрыть</button></div>'
+    +'<h2 style="margin-top:20px;font-size:16px">Профили на этом устройстве</h2><div class="rsp-list">'+rows+'</div>'
+    +'<div class="rsp-row"><button class="rsp-btn" data-a="new">➕ Новый профиль</button>'+((pr.blank)?'<button class="rsp-btn" data-a="redo">Пройти настройку заново</button>':'')+'</div>'
+    +'<div class="rsp-note">Чтобы профиль появился на другом устройстве (например, на телефоне), используйте синхронизацию со своим токеном или перенос по коду: логина и пароля в приложении нет, данные лежат в вашем браузере. Telegram-бот у каждого профиля свой.</div>');
+  colorPick($('#rspmCol',o),color);
+  o.onclick=function(e){
+    var t=e.target.closest&&e.target.closest('[data-a],[data-sw],[data-rm]'); if(!t) { if(e.target===o) o.close(); return; }
+    var a=t.getAttribute('data-a'), sw=t.getAttribute('data-sw'), rm=t.getAttribute('data-rm');
+    if(a==='close'){ o.close(); return; }
+    if(a==='save'){
+      var n=($('#rspmName',o).value||'').trim(), ti=($('#rspmTitle',o).value||'').trim()||'Охотник', c=$('#rspmCol',o).getAttribute('data-v')||color;
+      var S2=st(); if(S2){ S2.profile=S2.profile||{}; S2.profile.name=n; S2.profile.title=ti; save(); }
+      P.rename(P.id,n,c); applyName(); refreshChip(); toast('Профиль сохранён'); o.close(); return;
+    }
+    if(a==='new'){ ask('Имя нового профиля',function(v){ if(!v) return; P.create(v); location.reload(); }); return; }
+    if(a==='redo'){ var S3=st(); if(S3){ S3.profile.onboarded=false; save(); location.reload(); } return; }
+    if(sw){ P.switchTo(sw); location.reload(); return; }
+    if(rm){ confirmBox('Удалить профиль и все его данные на этом устройстве? Если не подключена синхронизация, вернуть их нельзя.',function(){ P.remove(rm); o.close(); manager(); }); }
+  };
+}
+function ask(title,cb){
+  var o=overlay('<h2>'+esc(title)+'</h2><input type="text" id="rspAsk" maxlength="40" placeholder="Имя"><div class="rsp-row"><button class="rsp-btn" data-a="x">Отмена</button><button class="rsp-btn p" data-a="ok">Создать</button></div>');
+  setTimeout(function(){ var i=$('#rspAsk',o); if(i) i.focus(); },30);
+  o.onclick=function(e){ var a=e.target.getAttribute&&e.target.getAttribute('data-a'); if(a==='x'){ o.close(); } if(a==='ok'){ var v=($('#rspAsk',o).value||'').trim(); o.close(); cb(v); } };
+}
+function confirmBox(text,yes){
+  var o=overlay('<p class="rsp-sub" style="font-size:14px">'+esc(text)+'</p><div class="rsp-row"><button class="rsp-btn" data-a="x">Отмена</button><button class="rsp-btn d" data-a="ok">Удалить</button></div>');
+  o.onclick=function(e){ var a=e.target.getAttribute&&e.target.getAttribute('data-a'); if(a==='x') o.close(); if(a==='ok'){ o.close(); yes(); } };
+}
+
+/* ---------- 4. имя на карточке и кнопка в меню ---------- */
+function applyName(){
+  var S=st(); if(!S||!S.profile||!S.profile.name) return;
+  var n=S.profile.name, ti=S.profile.title||'';
+  var h=document.querySelector('.avatar-info h2');
+  if(h&&h.getAttribute('data-rsp')!==n+'|'+ti){
+    h.textContent=n;
+    if(ti){ var sm=document.createElement('small'); sm.style.cssText='display:block;font-size:11px;font-weight:500;opacity:.7;letter-spacing:.04em'; sm.textContent=ti; h.appendChild(sm); }
+    h.setAttribute('data-rsp',n+'|'+ti);
+  }
+  var all=document.querySelectorAll('.card-title-text'),i,t='Карточка · '+n;
+  for(i=0;i<all.length;i++){ if(/^Карточка( Охотника| ·)/.test(all[i].textContent)&&all[i].textContent!==t) all[i].textContent=t; }
+}
+function chipLabel(){ var S=st(); var n=(S&&S.profile&&S.profile.name)||(P.current()||{}).name||''; return '👤 '+(n?(n.length>12?n.slice(0,11)+'…':n):'Профиль'); }
+function refreshChip(){ var b=$('[data-rs-prof]'); if(b) b.textContent=chipLabel(); }
+function addChip(){
+  var nav=$('.nav-tabs'); if(!nav||$('[data-rs-prof]',nav)) return;
+  var b=document.createElement('button'); b.type='button'; b.className='nav-tab'; b.setAttribute('data-rs-prof','1');
+  b.textContent=chipLabel(); b.onclick=manager; nav.appendChild(b);
+}
+window.rsProfile.open=manager;
+try{ if(typeof CMDS!=='undefined'&&Array.isArray(CMDS)) CMDS.push(['👤 Профиль и профили','',manager]); }catch(e){}
+
+function boot(){
+  addChip(); applyName(); setTimeout(applyName,400); setTimeout(applyName,1800); setTimeout(applyName,5000);
+  var S=st();
+  if(P.pending){ welcome(); return; }
+  if(S&&S.profile&&S.profile.blank&&!S.profile.onboarded) wizard();
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,0); });
+else setTimeout(boot,0);
+})();
+
+}catch(e){console.warn("Профили: не запустились",e);}
+</script>
+<!--RSPROFILE-UI:END-->
 </body>
 </html>

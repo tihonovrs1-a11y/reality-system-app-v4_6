@@ -40,11 +40,13 @@ const SKN=(function(){
   monolith:SK({n:'Монолит',pal:['#1b1b1d','#6b6b70','#d0d0d4'],mix:.9,mot:2,ms:4,ma:.85,mc:'#d0d0d4',md:'#ff5a1f',sup:10,amp:0,spike:0,fil:0,irid:0,cage:1,cm:.12}),
   aurora:SK({n:'Аврора',pal:['#031a1c','#19c9a1','#e56bff'],mix:.88,mot:17,ms:6,ma:.95,mc:'#5dffb3',md:'#e56bff',amp:.55,fil:.35,irid:1.2,ps:1,pd:1,psp:.05,pm:.45,pc:.3}),
   noir:SK({n:'Нуар',pal:['#050505','#4a4a4a','#ffffff'],mix:.92,mot:23,ms:1,ma:.85,mc:'#ffffff',md:'#ffffff',amp:.1,spike:.1,fil:.1,irid:0,fres:1.8}),
-  darts:SK({n:'Дартс',pal:['#0a1a10','#c1121f','#2a9d5a'],mix:.9,mot:10,ms:10,ma:.95,mc:'#c1121f',md:'#1f9d55',amp:0,spike:0,fil:0,irid:0})
+  darts:SK({n:'Дартс',pal:['#0a1a10','#c1121f','#2a9d5a'],mix:.9,mot:10,ms:10,ma:.95,mc:'#c1121f',md:'#1f9d55',amp:0,spike:0,fil:0,irid:0}),
+  /* ── аниме ── */
+  animeneon:SK({n:'Аниме-неон',pal:['#12021f','#ff2d95','#22e5ff'],mix:.88,mot:12,ms:8,ma:.9,mc:'#22e5ff',md:'#ff7ab8',amp:.7,freq:1.1,spike:.8,fil:.7,irid:1.4,fres:1.3,cage:3,cm:.14,ps:1,pd:-1,psp:.18,pm:.55,pc:.5,glow:1.2})
  };
  const NEUTRAL={sup:2,amp:1,freq:1,spike:1,fil:1,irid:1,win:0,fres:1,cm:0,psp:.2,pm:0,pc:0,glow:1,ma:0};
  const NKEYS=Object.keys(NEUTRAL);
- const CATS=[['Темы',['void','neon','forest','dawn','ocean','graphite','cyber']],['Кино',['dune','interstellar','inception','bladerunner','tron','matrix']],['Мифы',['olympus','hades','odyssey','ragnarok','anubis']],['Будущее',['nexus','quantum','cybercore','orbital']],['Дизайн',['swiss','liquidglass','monolith','aurora','noir','darts']]];
+ const CATS=[['Темы',['void','neon','forest','dawn','ocean','graphite','cyber']],['Кино',['dune','interstellar','inception','bladerunner','tron','matrix']],['Мифы',['olympus','hades','odyssey','ragnarok','anubis']],['Будущее',['nexus','quantum','cybercore','orbital']],['Дизайн',['swiss','liquidglass','monolith','aurora','noir','darts']],['Аниме',['animeneon']]];
  const MOTIFS=['Без узора','Сетка','Блоки','Код-дождь','Глитч','Барханы','Вихрь','Складки','Мрамор','Лава','Мишень','Руны','Иероглифы','Нейросеть','Интерференция','HUD','Панели','Сияние','Блики воды','Прожилки','Лучи','Металл','Стекло','Блик','Волны'];
  const CAGES=['Сетка','Куб','Октаэдр','Икосаэдр','Гиро-кольца'], PSTY=['Облако','Потоки','Пояс'];
  const seq=n=>Array.from({length:n},(_,i)=>i);

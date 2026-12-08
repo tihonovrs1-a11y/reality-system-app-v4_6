@@ -44,7 +44,8 @@ const SKS=(function(){
   monolith:{t:'sin',t2:'org',sc:'sparse',im:'sub',n:['lowpass',200,.7],ar:'down',tm:1.7,r:.4,a:1.6,d:2.4,rv:2,dl:.3,vb:[0,0],dr:['sine','sine',[2],.3],ms:[-9,'sine','sine',600,.4],fs:.7,vw:'у',sg:[[0,2.2]]},
   aurora:{t:'cho',t2:'bell',sc:'lyd',im:'gong',n:['bandpass',1000,.5],ar:'up',tm:1.5,r:1.05,a:2.5,d:1.8,rv:2.2,dl:1.1,vb:[4,18],dr:['triangle','sine',[1.5,2,3,5],.8],ms:[3,'triangle','sine',3600,0],fs:1.08,vw:'а',sg:[[0,.8],[4,.8],[6,.8],[9,1.6]]},
   noir:{t:'bow',t2:'kal',sc:'blues',im:'wood',n:['bandpass',2200,1.1],ar:'zig',tm:1.05,r:.7,a:.8,d:1.2,rv:.9,dl:1.3,vb:[5.2,38],dr:['sawtooth','triangle',[1.5,2],.45],ms:[-3,'triangle','sawtooth',1500,.2],fs:.88,vw:'о',sg:[[0,.4],[3,.4],[5,.4],[6,.4],[5,1]]},
-  darts:{t:'plk',t2:'mar',sc:'maj',im:'clang',n:['bandpass',3600,1],ar:'zig',tm:.6,r:1.3,a:.25,d:.5,rv:.5,dl:.3,vb:[0,0],dr:['triangle','square',[2,3],.8],ms:[2,'triangle','triangle',4800,.1],fs:1.04,sg:[[0,.1],[4,.1],[7,.1],[12,.1],[7,.2],[12,.5]]}
+  darts:{t:'plk',t2:'mar',sc:'maj',im:'clang',n:['bandpass',3600,1],ar:'zig',tm:.6,r:1.3,a:.25,d:.5,rv:.5,dl:.3,vb:[0,0],dr:['triangle','square',[2,3],.8],ms:[2,'triangle','triangle',4800,.1],fs:1.04,sg:[[0,.1],[4,.1],[7,.1],[12,.1],[7,.2],[12,.5]]},
+  animeneon:{t:'bell',t2:'gls',sc:'hira',im:'glitch',n:['highpass',5200,1.4],ar:'zig',tm:.85,r:1.25,a:.3,d:.9,rv:1.1,dl:.6,vb:[5,18],dr:['sine','triangle',[2,3.01,5],.7],ms:[3,'triangle','sine',6200,.25],fs:1.08,sg:[[0,.12],[3,.12],[5,.12],[7,.12],[10,.2],[12,.6]]}
  };
  const DEFAULT=P.void;
  /* ── состояние ── */

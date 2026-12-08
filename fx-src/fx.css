@@ -1,0 +1,17 @@
+.rs-fx .fx-main{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin:4px 0}
+.rs-fx .fx-main b{font-size:22px;font-variant-numeric:tabular-nums}
+.rs-fx .fx-main span{font-size:13px;opacity:.75}
+.rs-fx .fx-chip{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);white-space:nowrap}
+.rs-fx .fx-very{background:rgba(239,68,68,.22);color:#fca5a5}
+.rs-fx .fx-good{background:rgba(34,197,94,.2);color:#86efac}
+.rs-fx .fx-low{background:rgba(245,158,11,.18);color:#fcd34d}
+.rs-fx .fx-lv-very{color:#fca5a5;font-weight:700}.rs-fx .fx-lv-good{color:#86efac;font-weight:700}.rs-fx .fx-lv-low{color:#fcd34d}
+.rs-fx .fx-sp{width:100%;height:44px;margin:6px 0 2px;display:block;color:#34d399}
+.rs-fx .fx-calc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:14px}
+.rs-fx .fx-calc input{width:150px}
+.rs-fx .fx-calc b{font-variant-numeric:tabular-nums}
+.rs-fx .fx-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.rs-fx .fx-btns button{font-size:13px}
+.rs-fx .fx-set{margin-top:8px;font-size:13px}.rs-fx .fx-set summary{cursor:pointer;opacity:.85}
+.rs-fx .fx-set label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.rs-fx input[type=time],.rs-fx input[type=number],.rs-fx select{background:rgba(255,255,255,.07);border:1px solid var(--border-glow,#334155);border-radius:8px;color:inherit;padding:6px 8px;font-family:inherit}

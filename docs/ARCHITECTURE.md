@@ -96,3 +96,26 @@ path:{v:1,on,start,phases[4]{n,name,from,to,kind,label,target},days{'ГГГГ-М
 ## 12. Миссии в Telegram (v9.2)
 Клиент (`index.html`, блок Telegram): `tgMisObj` (снимок: категории → миссии → подзадачи, id, имя, XP, статус), `tgMisPush` (в облако `/missions` при изменении, не чаще раза в 4 с, плюс раз в 5 ч), `tgMPoll` (`/mpull?seen=токен`, раз в 4 с, список очереди читается только при смене токена), `tgApplyMis` (идемпотентно вызывает `toggleSubtask`/`toggleQuest`, поэтому XP, хроника и уровни считаются как при ручной отметке; уже применённые `id` не повторяются), затем `/missions` с новым состоянием и только после этого `/mack`.
 Воркер (`telegram-bot/worker.js`): `cleanMis`, `buildBlocks`/`chunkGroup`/`renderChunk` (HTML-сообщения и inline-кнопки, `callback_data` = `k|хэш миссии|хэш подзадачи или -|0/1`), `onCallback` (пишет `op:*`, перерисовывает сообщение), `applyOps` (отметки поверх снимка), `runMissions` (cron, раз в сутки в окне 3 часа после времени рассылки, `mlast` защищает от повтора). Вебхук принимает `callback_query` (`/setup` задаёт `allowed_updates`).
+
+
+## Профили (v9.9.30)
+См. `docs/STAGE2-PROFILES.md`. Загрузчик `profile-src/loader.js` стоит первым в `<head>`; ключи не-основных профилей получают префикс `p:<id>:`; UI в `profile-src/ui.js`; сборка `python3 profile-src/build.py`.
+
+
+## Непринятые уведомления (этап 3, v9.9.30)
+Модуль `ack-src/` (блок `RSACK` в `index.html`, перед `RSREMIND`): реестр `rs_ack` + настройки `rs_ack_cfg` (тихие часы 23:00–08:00 по умолчанию), повтор суточных напоминаний, пока не приняты. `remind-src/remind.js` регистрирует срабатывания и ставит `ack:1` на событиях Telegram; `tgSync` передаёт настройки в `/sync`; `worker.js` хранит ожидающие в KV (`ak:*`, `ad:*`), повторяет в cron (`runAck`), обрабатывает кнопку «✓ Увидел» (`callback_data = a|<hid>`), отдаёт нажатия приложению (`/apull`, `/ack`). Подробности: `docs/STAGE3-ACK.md`.
+
+## Ресурс и выгорание (этап 4, v9.9.30)
+Модуль `res-src/` (блок `RSRES`, перед `RSACK`): `state.resLog/resRun/resDays/resCfg`, таймер по меткам времени, ручные интервалы, окно ресурса как запись `rh.off` с полем `res`, модель выгорания `calc` (чистая функция, `rsRes.calc`). Порядок сборки: `res-src` → `ack-src` → `remind-src` → `path-src`. Подробности: `docs/STAGE4-RESOURCE.md`.
+
+
+## Курс рубля к донгу (v9.9.30, этап 5)
+См. `docs/STAGE5-FX.md`. Воркер: `runFx` в cron, KV `fxc/fxh/fxl/fxs/fxb`, маршруты `/fxcfg`, `/fx`, `/fx/test`, команда `/fx`. Приложение: `fx-src/` → блок `RSFX` (между `RSRES` и `RSACK`), `state.fx`, кэш `rs_fx_cache`. Предупреждение использует реестр «непринятых» (этап 3).
+
+
+## Сфера без ИИ (v9.9.30, этап 6)
+См. `docs/STAGE6-SPHERE.md`. `make-src/make.js` → блок `RSMAKE`; хук `rsMake.handle` в `core-src/life.js` (`command`); разовые напоминания (`once`) в `remind-src/remind.js`. Сборка: `make-src`, `remind-src`, `core-src` (`build.py` каждого). В регулярных выражениях по-русски не использовать `\b` и `\w`.
+
+
+## Добавить новую «Вселенную» (на примере этапа 7: animeneon)
+Пять мест: запись в `UNIVERSES`, id в `MVIDS`, CSS-токены `body[data-theme=…]`, набор `K[id]` и (если нужна своя анимация) сцена `SCN[…]` в блоке `rsT7Js`; плюс скин сферы в `core-src/skin.js` и звук в `core-src/skinsnd.js` (затем `python3 core-src/build.py`). Подробности: `docs/STAGE7-ANIME.md`.
