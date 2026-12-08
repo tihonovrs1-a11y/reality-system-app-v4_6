@@ -17,7 +17,7 @@ async def main():
         pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(2500)
         await pg.evaluate("document.querySelectorAll('.rsp-ov').forEach(e=>e.remove())")
-        check('модуль и карточка на месте', await pg.evaluate("typeof rsRes")=='object' and await pg.evaluate("!!document.querySelector('#rsResCard') && document.querySelector('#rsResCard').previousElementSibling===document.getElementById('wsCard')"))
+        check('модуль и карточка на месте', await pg.evaluate("typeof rsRes")=='object' and await pg.evaluate("!!document.querySelector('#rsResCard') && document.querySelector('#rsResCard').closest('.rl-slot').previousElementSibling===document.getElementById('wsCard').closest('.rl-slot')"))
         calc=lambda spec,N=4: pg.evaluate("([d,c,n])=>{var r=rsRes.calc(d,c,n);return {B:r.B,zone:r.zone,over:r.overwork,need:r.need,k:r.streak,s:r.series.map(x=>x.B)}}",[days(spec),CFG,N])
         # ---- модель
         r=await calc([(4,5,0)]*1+[(0,0,0)]); check('пустое «сегодня» не даёт бонуса за отдых: B не падает ниже, чем база', r['s'][1]>=r['s'][0]-4.5, r)

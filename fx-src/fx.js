@@ -107,7 +107,9 @@ card.addEventListener('click',function(e){var b=e.target.closest('button');if(!b
  if(a==='ref'){failAt=0;refresh(true)}
  else if(a==='tg'){var c=cache();if(!c.rate)return;var done=function(){toast('✈️ Отправлено в Telegram')},bad=function(er){toast('⚠ Telegram: '+(er&&er.message||'ошибка'),'#f59e0b')};
   try{if(mode()==='cloud')tg().cloud('/fx/test',{}).then(done,bad);else tg().send(text(c,level(c),false)).then(done,bad)}catch(er){bad(er)}}});
-function mount(){if(card.isConnected)return true;var h=$('rsResCard');if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
+function mount(){if(card.isConnected)return true;
+ if(window.RSLayout&&RSLayout.register&&RSLayout.register('rsFxCard',card,'💱 Курс рубля к донгу'))return card.isConnected;
+ var h=$('rsResCard');if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
  if(tries<16)return false;h=$('wsCard');if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
  var any=document.querySelector('.card');if(any&&any.parentNode){any.parentNode.insertBefore(card,any.nextSibling);return true}return false}
 var tries=0;(function boot(){tries++;if(mount()){render();refresh(false)}else if(tries<60)setTimeout(boot,500)})();

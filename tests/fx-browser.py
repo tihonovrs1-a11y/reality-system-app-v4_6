@@ -39,7 +39,7 @@ async def main():
         await pg.goto(URL); await pg.wait_for_timeout(4500)
         await pg.evaluate("document.querySelectorAll('.rsp-ov').forEach(e=>e.remove())")
         # ----- 1. карточка и первая загрузка
-        check('карточка есть и стоит сразу после карточки «Ресурс»', await pg.evaluate("(document.getElementById('rsResCard')||{}).nextElementSibling===document.getElementById('rsFxCard')"))
+        check('карточка есть и стоит сразу после карточки «Ресурс»', await pg.evaluate("document.getElementById('rsResCard').closest('.rl-slot').nextElementSibling===document.getElementById('rsFxCard').closest('.rl-slot')"))
         t=await txt()
         check('показан курс: 100 ₽ = 31 200 ₫ и 1 ₽ = 312,00 ₫', '100 ₽ = 31 200 ₫' in t and '1 ₽ = 312,00 ₫' in t, t[:200])
         check('история копится (4 дня из 7) — оценки ещё нет', 'Копится история для сравнения (4/7 дн.)' in t, t[:300])

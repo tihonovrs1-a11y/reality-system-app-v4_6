@@ -111,7 +111,9 @@ card.addEventListener('click',function(e){var b=e.target.closest('button');if(!b
  else if(a==='plan')planWindow(v('rsResPA'),v('rsResPB'));else if(a==='unplan')unplan()});
 card.addEventListener('change',function(e){var t=e.target,c=C();if(t.id==='rsResRest'){c.restMin=Math.max(60,Math.min(720,+t.value||240));save();render()}else if(t.id==='rsResTn'){c.tasksNorm=Math.max(1,Math.min(30,+t.value||5));save();render()}});
 
-function mount(){if(card.isConnected)return true;var h=$('wsCard');
+function mount(){if(card.isConnected)return true;
+ if(window.RSLayout&&RSLayout.register&&RSLayout.register('rsResCard',card,'🔋 Ресурс и шкала выгорания'))return card.isConnected;
+ var h=$('wsCard');
  if(h&&h.parentNode){h.insertAdjacentElement('afterend',card);return true}
  var any=document.querySelector('.card');if(any&&any.parentNode){any.parentNode.insertBefore(card,any.nextSibling);return true}return false}
 function tickClock(){var r=state.resRun;var el=$('rsResClock');if(r&&r.s&&el)el.textContent=hms(Date.now()-r.s)}
