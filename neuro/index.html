@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Личный пульс</title>
+<link rel="stylesheet" href="neuro.css">
+</head>
+<body>
+<div class="nr" id="nr">
+  <div class="nr-head"><button class="nr-back" id="back">← Назад</button><div class="nr-title">🧠 Личный пульс</div><div class="nr-pill" id="pill"></div></div>
+  <div class="nr-main" id="main"></div>
+  <div class="nr-tabs" id="tabs">
+    <button data-t="now" class="on"><b>🧠</b>Сегодня</button>
+    <button data-t="proj"><b>🗂</b>Проекты</button>
+    <button data-t="chart"><b>📈</b>График</button>
+    <button data-t="fc"><b>🔮</b>5 лет</button>
+    <button data-t="plan"><b>🧭</b>План</button>
+  </div>
+</div>
+<script src="model.js"></script>
+<script src="link.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

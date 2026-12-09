@@ -119,3 +119,24 @@ path:{v:1,on,start,phases[4]{n,name,from,to,kind,label,target},days{'ГГГГ-М
 
 ## Добавить новую «Вселенную» (на примере этапа 7: animeneon)
 Пять мест: запись в `UNIVERSES`, id в `MVIDS`, CSS-токены `body[data-theme=…]`, набор `K[id]` и (если нужна своя анимация) сцена `SCN[…]` в блоке `rsT7Js`; плюс скин сферы в `core-src/skin.js` и звук в `core-src/skinsnd.js` (затем `python3 core-src/build.py`). Подробности: `docs/STAGE7-ANIME.md`.
+
+---
+
+## Нейро («Личный пульс»): `neuro/`
+
+Слой-страница в iframe поверх главной (как Компас). Открывается кнопкой «🧠 Нейро» в меню «Ещё», командой в палитре или хэшем `#neuro`; `window.openNeuro()` / `window.closeNeuro()`.
+
+| Файл | Роль |
+|---|---|
+| `index.html` | оболочка слоя, порядок скриптов (`model.js`, `link.js`, `app.js`) |
+| `model.js` | модель факторов, дневной баланс, прогноз, оптимизатор (без DOM) |
+| `link.js` | связка с миссиями: проекты = группы `state.quests`, типы нагрузки, фокус недели, `dayFocus`, `autoFactors` (без DOM) |
+| `app.js` | интерфейс: Сегодня, Проекты, График, 5 лет, План |
+| `neuro.css` | стили слоя (цвета из CSS-переменных основного приложения) |
+| `launcher.js/css` | кнопка, слой, история `#neuro`, команда в палитре; вставляются в `index.html` блоком `RSNEURO` скриптом `build.py` |
+
+Данные: `state.neuro = {v, log:{дата:{фактор:значение}}, cfg:{budget}, types:{m,g}, fp, week, opt}`; общий ключ состояния, поэтому синхронизация, история версий и профили работают без отдельного кода. Связи с приложением: `rsCompass.state/persist`, `rsTomorrow.get/setTasks`, `toggleSubtask`, `toggleQuest`. Подробнее: `docs/HANDOFF-neuro.md`, `docs/NEURO_GUIDE.md`.
+
+Совместимость с оболочкой (этап 2 слияния): цвета тем читаются с `body` (`body[data-theme]`), слой `#rsNeuro` имеет `z-index:100060` (как Компас), автономный режим учитывает профиль (`rs_profiles`, префикс `p:<id>:`).
+
+Тест Нейро: `tests/neuro-browser.py` (части `1` и `2`, как у профилей); запускать по одному, не параллельно с другими браузерными тестами.

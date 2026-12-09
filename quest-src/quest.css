@@ -1,0 +1,41 @@
+/* 🌅 Утренний квест: окно-блокировка и редактор */
+.mq-ov{position:fixed;top:0;left:0;right:0;bottom:0;height:100vh;height:100dvh;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;overflow:auto;
+  background:radial-gradient(1200px 700px at 50% -10%,rgba(56,189,248,.14),transparent 60%),radial-gradient(900px 600px at 90% 110%,rgba(168,85,247,.14),transparent 60%),#060912;color:var(--text-main,#e5e7eb);font-family:inherit;-webkit-user-select:none;user-select:none}
+.mq-box{width:min(520px,100%);background:var(--bg-card,#10141d);border:1px solid var(--border-glow,#334155);border-radius:20px;padding:22px 20px;box-shadow:0 24px 80px rgba(0,0,0,.65);box-sizing:border-box}
+.mq-box h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+.mq-sub{margin:0 0 14px;font-size:13px;line-height:1.45;color:var(--text-muted,#94a3b8)}
+.mq-prog{height:6px;border-radius:99px;background:rgba(148,163,184,.18);overflow:hidden;margin:0 0 14px}
+.mq-prog i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a78bfa);border-radius:99px;transition:width .4s}
+.mq-list{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px}
+.mq-it{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.2);background:rgba(15,23,42,.45);font-size:15px}
+.mq-it .ic{width:24px;text-align:center;flex:none}
+.mq-it .tt{flex:1;min-width:0}
+.mq-it .mn{font-size:12px;color:var(--text-muted,#94a3b8);flex:none}
+.mq-it.run{border-color:#22d3ee;box-shadow:0 0 0 1px rgba(34,211,238,.35) inset}
+.mq-it.pause{border-color:#f59e0b}
+.mq-it.done{opacity:.6}.mq-it.done .tt{text-decoration:line-through}
+.mq-it.next{border-color:rgba(167,139,250,.7)}
+.mq-act{text-align:center}
+.mq-now{font-size:13px;color:var(--text-muted,#94a3b8);margin:0 0 4px}
+.mq-clock{font-size:64px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0 12px}
+.mq-clock.p{color:#f59e0b}
+.mq-msg{font-size:13.5px;line-height:1.5;margin:0 0 12px;color:var(--text-main,#e5e7eb)}
+.mq-btn{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;padding:14px 18px;font-size:16px;font-weight:700;cursor:pointer;color:#06121c;background:linear-gradient(90deg,#22d3ee,#a78bfa);width:100%;box-sizing:border-box;font-family:inherit}
+.mq-btn.sec{background:rgba(148,163,184,.18);color:var(--text-main,#e5e7eb);font-weight:600}
+.mq-btn.pz{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.mq-btn:active{transform:scale(.985)}
+.mq-lock{margin-top:12px;font-size:11.5px;color:var(--text-muted,#94a3b8);text-align:center}
+/* редактор */
+.mq-ed{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483100;background:rgba(5,7,12,.82);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mq-ed .mq-box{max-height:92vh;max-height:92dvh;overflow:auto;-webkit-user-select:auto;user-select:auto}
+.mq-row{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+.mq-row input[type=text]{flex:1;min-width:0}
+.mq-row input[type=number]{width:62px}
+.mq-ed input[type=text],.mq-ed input[type=number],.mq-ed select{background:rgba(15,23,42,.7);color:var(--text-main,#e5e7eb);border:1px solid var(--border-glow,#334155);border-radius:10px;padding:9px 10px;font-size:14px;font-family:inherit;box-sizing:border-box}
+.mq-ib{appearance:none;-webkit-appearance:none;border:1px solid var(--border-glow,#334155);background:rgba(148,163,184,.12);color:var(--text-main,#e5e7eb);border-radius:9px;width:34px;height:36px;cursor:pointer;font-size:14px;flex:none}
+.mq-ed label.mq-l{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 10px}
+.mq-ed .mq-h{font-size:11px;color:var(--text-muted,#94a3b8);margin:12px 0 6px}
+.mq-ed .mq-foot{display:flex;gap:8px;margin-top:14px}
+.mq-ed .mq-foot .mq-btn{padding:12px 14px;font-size:15px}
+@media (max-width:520px){.mq-clock{font-size:54px}.mq-box{padding:18px 14px}}
+@media (prefers-reduced-motion:reduce){.mq-prog i{transition:none}}
