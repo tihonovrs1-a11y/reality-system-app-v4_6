@@ -9001,10 +9001,10 @@ function profileNow(){
 
 /* ---------- реестр блоков ---------- */
 const REG={},KEYS=[];
-const TITLES={block_campaign:'👑 Активный босс кампании',block_rank:'🏅 Ранг сегодняшнего дня',block_timer:'⏱ Таймер Фокуса / Pomodoro',block_quick:'⚡ Быстрые задачи',card_quests:'⚔️ Активные миссии и подзадачи',card_buffs:'✨ Баффы и пассивки',wsCard:'🧱 Подходы (рабочая сессия)',rsResCard:'🔋 Ресурс и шкала выгорания',rsFxCard:'💱 Курс рубля к донгу',dayEditorCard:'📝 Редактор дня сезона',block_shop_add:'✨ Создать награду',block_claimed_rewards:'🏆 Полка полученных наград',block_bosses_section:'👑 Боссы разломов',block_trophy_shelf:'🏆 Полка трофеев',block_skill_tree:'🌳 Дерево навыков и смыслов',shopList:'🎁 Награды лавки (витрина)',kpis:'📊 Показатели (KPI)'};
+const TITLES={block_campaign:'👑 Активный босс кампании',block_rank:'🏅 Ранг сегодняшнего дня',block_timer:'⏱ Таймер Фокуса / Pomodoro',block_quick:'⚡ Быстрые задачи',card_quests:'⚔️ Активные миссии и подзадачи',card_buffs:'✨ Баффы и пассивки',wsCard:'🧱 Подходы (рабочая сессия)',rsResCard:'🔋 Ресурс и шкала выгорания',rsFxCard:'💱 Курс рубля к донгу',rsTabCard:'🪟 Вкладка: индикатор таймеров',rsSweetCard:'🍬 Воздержание от сладкого',dayEditorCard:'📝 Редактор дня сезона',block_shop_add:'✨ Создать награду',block_claimed_rewards:'🏆 Полка полученных наград',block_bosses_section:'👑 Боссы разломов',block_trophy_shelf:'🏆 Полка трофеев',block_skill_tree:'🌳 Дерево навыков и смыслов',shopList:'🎁 Награды лавки (витрина)',kpis:'📊 Показатели (KPI)'};
 const HINTS=[['seasonGrid90','🗓 Календарь 90 дней'],['weeklyAuditBox','🔍 Еженедельный разбор'],['chronicleList','📜 Хроника событий'],['chartDays','📈 XP за 14 дней'],['chartRadar','🕸 Профиль охотника']];
 const CLS_TITLES={'shop-hero-banner':'🛍 Лавка: шапка и золото','season-header-card':'📅 Сезон: шапка и итоги','legend-bar':'🔖 Легенда сезона','rewards-grid':'🎁 Награды лавки (витрина)'};
-const SHORT={block_campaign:'Босс',block_rank:'Ранг дня',block_timer:'Таймер',block_quick:'Быстрые',card_quests:'Миссии',card_buffs:'Баффы',wsCard:'Подходы',rsResCard:'Ресурс',rsFxCard:'Курс',mini_stats:'Статус',mini_timer:'Таймер',mini_daily:'Ежедневные',mini_quick:'Быстрые',mini_active:'Активные',notes_board:'Заметки',hunter_profile:'Профиль',hunter_xp:'Уровень',hunter_attrs:'Статы',hunter_perks:'Бонусы',hunter_currency:'Золото',hunter_recharge:'Заряд'};
+const SHORT={block_campaign:'Босс',block_rank:'Ранг дня',block_timer:'Таймер',block_quick:'Быстрые',card_quests:'Миссии',card_buffs:'Баффы',wsCard:'Подходы',rsResCard:'Ресурс',rsFxCard:'Курс',rsTabCard:'Вкладка',rsSweetCard:'Сладкое',mini_stats:'Статус',mini_timer:'Таймер',mini_daily:'Ежедневные',mini_quick:'Быстрые',mini_active:'Активные',notes_board:'Заметки',hunter_profile:'Профиль',hunter_xp:'Уровень',hunter_attrs:'Статы',hunter_perks:'Бонусы',hunter_currency:'Золото',hunter_recharge:'Заряд'};
 const shortTitle=(k,t)=>SHORT[k]||(t.replace(/^[^\wА-Яа-яЁё]+/,'').length>14?t.replace(/^[^\wА-Яа-яЁё]+/,'').slice(0,13)+'…':t.replace(/^[^\wА-Яа-яЁё]+/,''));
 const VIEW_NAME={missions:'⚔️ Миссии',shop:'🎁 Лавка',season90:'📅 Сезон',skills:'🌳 Навыки',chronicle:'📜 Хроника',insights:'📈 Аналитика'};
 const SECT=[['virtual','⭐ Мини-виджеты (компактные)'],['notes','🗒 Заметки-стикеры'],['hunter','🧙 Карточка охотника'],['missions','⚔️ Миссии и быстрые задачи'],['shop','🎁 Лавка наград'],['season90','📅 Сезон 90 дней'],['skills','🌳 Навыки и боссы'],['chronicle','📜 Хроника и разбор'],['insights','📈 Аналитика и достижения']];
@@ -9350,6 +9350,11 @@ function L(){
       /* «Ресурс» и «Курс» — самостоятельные блоки: по умолчанию после «Подходов» (в той же колонке), дальше убираются/добавляются в конструкторе */
       const put2=(k,after)=>{if(slotOf(P,k)!=='off')return;const ci=colOf(P,after),c=P.cols[ci>=0?ci:P.cols.length-1],i=c.indexOf(after);if(i>=0)c.splice(i+1,0,k);else c.push(k)};
       put2('rsResCard','wsCard');put2('rsFxCard','rsResCard');
+    }
+    if(!P.tabSwAdded){P.tabSwAdded=true;
+      /* «🪟 Вкладка» и «🍬 Воздержание» — самостоятельные блоки: один раз ставятся после «Курса» (или «Ресурса»), дальше убираются/добавляются в конструкторе */
+      const put3=(k,afters)=>{if(slotOf(P,k)!=='off')return;let a=afters.find(x=>colOf(P,x)>=0),ci=a?colOf(P,a):P.cols.length-1,c=P.cols[ci],i=a?c.indexOf(a):-1;if(i>=0)c.splice(i+1,0,k);else c.push(k)};
+      put3('rsTabCard',['rsFxCard','rsResCard','wsCard']);put3('rsSweetCard',['rsTabCard','rsFxCard','rsResCard','wsCard']);
     }
   });
   return l;
@@ -16239,7 +16244,8 @@ function render(){
   var key=JSON.stringify([s.items.map(function(x){return x.st}),s.idx,s.paused,s.complete,showDone,s.next]);
   if(key!==lastKey){lastKey=key;OV.firstChild.innerHTML=html(s)}
   var c=OV.querySelector('#mqClock');if(c){c.textContent=fmt(s.left)}
-  try{if(s.idx>=0){if(title0===null)title0=doc.title;doc.title=(s.paused?'⏸ ':'⏳ ')+fmt(s.left)+' · Квест'}else if(title0!==null){doc.title=title0;title0=null}}catch(e){}
+  try{var own=!!(window.rsTab&&rsTab.cfg().on&&rsTab.cfg().title&&rsTab.cfg().blocks.quest!==false); /* заголовком занимается индикатор вкладки (tab-src) */
+  if(s.idx>=0&&!own){if(title0===null)title0=doc.title;doc.title=(s.paused?'⏸ ':'⏳ ')+fmt(s.left)+' · Квест'}else if(title0!==null){doc.title=title0;title0=null}}catch(e){}
 }
 window.addEventListener('rsmq',function(ev){
   var t=ev&&ev.detail&&ev.detail.type;
@@ -16298,6 +16304,889 @@ loop();
 }catch(e){console.warn("Утренний квест: интерфейс не запустился",e);}
 </script>
 <!--RSMQ:END-->
+<!--RSTAB:BEGIN-->
+<style id="rsTabCss">
+.rs-tab .rs-tab-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.rs-tab label{font-size:12.5px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.rs-tab .rs-tab-note{font-size:11.5px;opacity:.75;line-height:1.45;margin:4px 0}
+.rs-tab .rs-tab-now{font-size:13px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.06);margin:6px 0;word-break:break-word}
+.rs-tab .rs-tab-row{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}
+.rs-tab .rs-tab-sub{font-size:12px;opacity:.85;margin:8px 0 2px;font-weight:600}
+.rs-tab .rs-tab-blocks{display:grid;gap:5px}
+
+</style>
+<script id="rsTabJs">
+try{
+/* 🪟 Индикатор во вкладке (этапы 2–3 пакета v9.9.37).
+   Что делает: пока идёт таймер, в заголовке вкладки виден обратный отсчёт и режим (⏱ подход / ☕ перерыв / ⏸ пауза),
+   а favicon превращается в цветную плитку с цифрами и кольцом прогресса (видно и у закреплённой вкладки).
+   Когда ничего не идёт, возвращаются исходные заголовок и иконка.
+   Источники: «Таймер подходов» (state.workRun), «Главный таймер» (timerRunning / timerEnd / fcSeq),
+   «Утренний квест» (rsMQ.status), «До подхода по плану» (ожидание / просрочка), «Ежедневные миссии» и «Напоминания».
+   Миссии и напоминания — «вспомогательные» (aux): сами вкладку не занимают, только дополняют идущий таймер;
+   напоминание показывается за 10 минут до срока и занимает вкладку само.
+   Несколько активных блоков → заголовок «⏱ 24:13 · Подход 3 │ 🌅 7:10» и мозаика в favicon (2–4 клетки).
+   Карточка «🪟 Вкладка» — настройки (общий выключатель, заголовок/иконка/бейдж, какие блоки).
+   Фон: тик из Web Worker (rsPulse) срабатывает, когда вкладка скрыта или без фокуса; время считается из абсолютных меток
+   (end / timerEnd), поэтому опоздавший тик ошибку не копит.
+   Хранение: rs_tab_cfg = {v,on,title,icon,badge,blocks:{sets,main,quest,gap,daily,remind}} (ключ rs_* префиксуется профилем автоматически).
+   API: window.rsTab = {register, unregister, refresh, state, cfg, setCfg, colors}. */
+(function(root){
+'use strict';
+if(root.rsTab) return;
+var KC='rs_tab_cfg';
+var COL={work:'#ef4444', rest:'#10b981', pause:'#f59e0b', wait:'#3b82f6', late:'#dc2626', quest:'#8b5cf6', info:'#8b5cf6'};
+var GLYPH={work:'⏱', rest:'☕', pause:'⏸', wait:'⏳', late:'⚠️', quest:'🌅', info:'●'};
+var DEFAULT={v:1,on:true,title:true,icon:true,badge:true,blocks:{sets:true,main:true,quest:true,gap:true,daily:false,remind:true}};
+var BLOCKS=[['sets','⏱ Таймер подходов'],['main','🎯 Главный таймер'],['quest','🌅 Утренний квест'],['gap','⏳ До подхода по плану'],['daily','📌 Ежедневные миссии n/m (дополнение, по умолчанию выкл.)'],['remind','🔔 Напоминания (за 10 минут)']];
+var doc=root.document;
+function ls(){ try{ return root.localStorage; }catch(e){ return null; } }
+function js(k,d){ try{ var v=JSON.parse(ls().getItem(k)); return v==null?d:v; }catch(e){ return d; } }
+function jset(k,v){ try{ ls().setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+function p2(n){ return n<10?'0'+n:''+n; }
+function isoOf(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+
+/* ---------- настройки ---------- */
+var CFG=null;
+function cfgClean(c){
+  var o={v:1,on:true,title:true,icon:true,badge:true,blocks:{}}, b, k;
+  c=c&&typeof c==='object'?c:{};
+  if(c.on===false) o.on=false; if(c.title===false) o.title=false; if(c.icon===false) o.icon=false; if(c.badge===false) o.badge=false;
+  b=c.blocks&&typeof c.blocks==='object'?c.blocks:{};
+  for(k in DEFAULT.blocks) o.blocks[k]=k in b?b[k]!==false:DEFAULT.blocks[k]; /* «Миссии» по умолчанию выключены: иначе любая иконка превращалась бы в мозаику */
+  for(k in b) if(!(k in o.blocks)) o.blocks[k]=b[k]!==false;
+  return o;
+}
+function cfg(){ if(!CFG) CFG=cfgClean(js(KC,null)); return CFG; }
+function setCfg(p){
+  var c=cfg(), k;
+  if(p&&typeof p==='object'){
+    if('on' in p) c.on=!!p.on; if('title' in p) c.title=!!p.title; if('icon' in p) c.icon=!!p.icon; if('badge' in p) c.badge=!!p.badge;
+    if(p.blocks) for(k in p.blocks) c.blocks[k]=!!p.blocks[k];
+  }
+  CFG=cfgClean(c); jset(KC,CFG); update(true); return CFG;
+}
+
+/* ---------- чистые функции (проверяются в node) ---------- */
+/* время для заголовка: M:SS, от часа H:MM:SS; секунды округляем вверх, как таймеры приложения */
+function fmt(ms){
+  var neg=ms<0, s=Math.ceil(Math.abs(ms)/1000), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+  var r=h>0?(h+':'+p2(m)+':'+p2(x)):(m+':'+p2(x));
+  return (neg?'−':'')+r;
+}
+/* крупное число для иконки: минуты (вверх), а в последнюю минуту — секунды */
+function iconDigits(ms){
+  var s=Math.max(0,Math.ceil(ms/1000));
+  return s>=60?{t:String(Math.ceil(s/60)),sec:false}:{t:String(s),sec:true};
+}
+function glyphOf(p){ return p.glyph||GLYPH[p.mode]||GLYPH.info; }
+function titleOf(items){
+  if(!items.length) return null;
+  var p=items[0], g=glyphOf(p), t=g+' '+(p.left==null?'':fmt(p.left)+' ')+(p.label?(p.left==null?'':'· ')+p.label:'');
+  t=t.replace(/\s+$/,'');
+  for(var i=1;i<items.length&&i<4;i++){
+    var q=items[i], v=q.left!=null?fmt(q.left):(q.short||'');
+    t+=' │ '+glyphOf(q)+(v?' '+v:'');
+  }
+  return t;
+}
+
+/* ---------- источники ---------- */
+var SRC=[];
+function register(s){
+  if(!s||!s.id||typeof s.get!=='function') return false;
+  for(var i=0;i<SRC.length;i++) if(SRC[i].id===s.id){ SRC[i]=s; return true; }
+  SRC.push(s); SRC.sort(function(a,b){ return (a.prio||50)-(b.prio||50); }); return true;
+}
+function unregister(id){ SRC=SRC.filter(function(s){ return s.id!==id; }); }
+/* глобальные let/const приложения видны по имени, но не как свойства window */
+function G(f,d){ try{ return f(); }catch(e){ return d; } }
+
+function srcSets(now){
+  var st=G(function(){ return state; },null), r=st&&st.workRun; if(!r) return null;
+  var paused=!!r.paused, left=paused?r.paused:(r.end-now), total=(r.total||1)*1000, label, mode;
+  if(r.phase==='break'){ mode='rest'; label=r.warm?'Разминка':'Перерыв'; }
+  else{
+    var n=G(function(){ var l=st.work&&st.work.log&&st.work.log[isoOf(new Date(now))]; return (l?l.length:0)+1; },1);
+    mode='work'; label=r.ret?'Возврат':'Подход '+n;
+  }
+  if(paused){ mode='pause'; label=(r.phase==='break'?'Перерыв':'Подход')+' · пауза'; }
+  return {mode:mode,label:label,left:Math.max(0,left),total:total};
+}
+function srcMain(now){
+  var st=G(function(){ return state; },null); if(!st||st.workRun) return null;
+  var run=G(function(){ return timerRunning; },false), rem=G(function(){ return timerRemaining; },0), tot=G(function(){ return fcTotal; },0);
+  var end=G(function(){ return timerEnd; },0), left=run?Math.max(0,end-now):rem*1000;
+  var paused=!run&&rem>0&&tot>0&&rem<tot;
+  if(!run&&!paused) return null;
+  var tm=st.timerMode, seq=G(function(){ return fcSeq; },null), mode='work', label='Таймер';
+  if(tm==='seq'&&seq){
+    var S=G(function(){ return fcSets[fcSetI]; },null);
+    mode=seq.ph==='work'?'work':'rest';
+    label=(seq.ph==='work'?'Фокус':seq.ph==='long'?'Длинный перерыв':'Перерыв')+(S?' '+seq.round+'/'+S.rounds:'');
+  }else if(tm==='pomo'){ label='Помодоро'; }
+  else if(tm==='hook'){ label='Зацепка'; }
+  else if(tm==='break'){ mode='rest'; label='Отдых'; }
+  if(paused){ mode='pause'; label=label+' · пауза'; }
+  return {mode:mode,label:label,left:left,total:Math.max(1,tot*1000)};
+}
+/* 🌅 Утренний квест: идущий пункт (или пауза); между пунктами — «n из m» без времени */
+function srcQuest(now){
+  var q=G(function(){ return root.rsMQ&&root.rsMQ.status(now); },null);
+  if(!q||!q.required) return null;
+  if(q.idx>=0){
+    var it=q.items[q.idx], mins=Math.max(1,it.min||1), name=it.title||'Квест';
+    return {mode:q.paused?'pause':'quest',glyph:q.paused?'⏸':'🌅',label:'Квест: '+name+(q.paused?' · пауза':''),left:q.left,total:mins*60000,short:q.done+'/'+q.total};
+  }
+  if(q.done>0) return {mode:'quest',label:'Квест: '+q.done+' из '+q.total,left:null,total:0,short:q.done+'/'+q.total};
+  return null;
+}
+/* плановое время следующего подхода (минуты от полуночи) из плана дня rsSets.day.dayPlan(); кэш на 3 с, как у gapNext */
+var gapC={k:'',t:null};
+function gapNext(done,now){
+  var k=done+'|'+Math.floor(now/3000);
+  if(gapC.k!==k){ gapC={k:k,t:G(function(){ var sl=root.rsSets.day.dayPlan()[done]; return sl?sl.t:null; },null)}; }
+  return gapC.t;
+}
+/* ⏳ До подхода по плану: зеркало gapPaint() (ожидание → просрочка); пока идёт подход, не показываем */
+function srcGap(now){
+  var st=G(function(){ return state; },null); if(!st) return null;
+  var r=st.workRun; if(r&&r.phase!=='break') return null;
+  var log=G(function(){ return st.work.log[isoOf(new Date(now))]||[]; },null); if(!log) return null;
+  var last=0, done=log.length; log.forEach(function(x){ if(!x.man&&x.t>last) last=x.t; });
+  if(!last||last>now) return null;
+  var nt=gapNext(done,now); if(nt==null) return null;
+  var d0=new Date(now); d0.setHours(0,0,0,0);
+  var tgt=d0.getTime()+nt*60000, left=tgt-now, n=done+1;
+  if(left<-60*60000) return null; /* просрочка больше часа — вкладку не мозолим */
+  if(left>=0) return {mode:'wait',label:'До подхода '+n,left:left,total:Math.max(1,tgt-last),short:'⏳'};
+  return {mode:'late',label:'Подход '+n+' · просрочка',left:left,total:0,short:'⚠'};
+}
+/* 📌 Ежедневные миссии (дополнение): n из m */
+function srcDaily(now){
+  var st=G(function(){ return state; },null); if(!st||!Array.isArray(st.quests)) return null;
+  var d=st.quests.filter(function(q){ return /ежедневн|дня/i.test(q.group||''); });
+  if(!d.length) return null;
+  var done=d.filter(function(q){ return (st.completedToday||[]).indexOf(q.id)>=0; }).length;
+  if(done>=d.length) return null;
+  return {mode:'info',glyph:'📌',label:'Миссии '+done+'/'+d.length,left:null,total:0,short:done+'/'+d.length,aux:true};
+}
+/* 🔔 Напоминания: ближайшее, только за 10 минут до срока (самостоятельный блок) */
+function srcRemind(now){
+  var a=G(function(){ return root.rsRemind&&root.rsRemind.next(); },null); if(!a||!a.length) return null;
+  var left=a[0][0]-now; if(left<0||left>10*60000) return null;
+  var tx=String(a[0][1]||'Напоминание'); if(tx.length>18) tx=tx.slice(0,17)+'…';
+  return {mode:'info',glyph:'🔔',label:tx,left:left,total:10*60000,short:'🔔'};
+}
+register({id:'sets',prio:10,get:srcSets});
+register({id:'main',prio:20,get:srcMain});
+register({id:'quest',prio:30,get:srcQuest});
+register({id:'gap',prio:40,get:srcGap});
+register({id:'daily',prio:60,get:srcDaily});
+register({id:'remind',prio:70,get:srcRemind});
+
+/* ---------- сбор активных блоков ---------- */
+function collect(now){
+  var c=cfg(), out=[], i, v;
+  for(i=0;i<SRC.length;i++){
+    if(c.blocks[SRC[i].id]===false) continue;
+    try{ v=SRC[i].get(now); }catch(e){ v=null; }
+    if(v){ v.id=SRC[i].id; out.push(v); }
+  }
+  /* вспомогательные блоки (миссии, дальние напоминания) сами вкладку не занимают */
+  if(!out.some(function(x){ return !x.aux; })) return [];
+  return out.filter(function(x){ return !x.aux; }).concat(out.filter(function(x){ return x.aux; }));
+}
+
+/* ---------- favicon ---------- */
+var SZ=64, cv=null, cx=null, iconLink=null, origLinks=null, lastKey='', lastTitle=null, origTitle=null, active=false, lastBadge=null;
+function canvas(){
+  if(cx) return cx;
+  try{ cv=doc.createElement('canvas'); cv.width=cv.height=SZ; cx=cv.getContext('2d'); }catch(e){ cx=null; }
+  return cx;
+}
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function fracOf(p){ return p.total>0&&p.left!=null?Math.max(0,Math.min(1,p.left/p.total)):1; }
+/* что писать в клетке: цифры (минуты / секунды последней минуты; для просрочки — сколько прошло) или короткий текст */
+function cellText(p,blink){
+  if(p.mode==='pause'&&blink) return {t:'II',sec:false,pause:true};
+  if(p.left!=null){ var d=iconDigits(Math.abs(p.left)); return d; }
+  return {t:p.short||'',sec:false};
+}
+function tileColor(p,blink){ return p.mode==='late'&&blink?'#7f1d1d':(COL[p.mode]||COL.info); }
+/* картинка для одного блока: плитка цвета режима, кольцо прогресса, крупные цифры; пауза мигает цифрами и «II», просрочка — цветом */
+function drawIcon(p,blink){
+  var c=canvas(); if(!c) return null;
+  var frac=fracOf(p);
+  c.clearRect(0,0,SZ,SZ);
+  rr(c,0,0,SZ,SZ,14); c.fillStyle=tileColor(p,blink); c.fill();
+  c.lineWidth=6; c.lineCap='round';
+  c.strokeStyle='rgba(0,0,0,.28)'; c.beginPath(); c.arc(SZ/2,SZ/2,25,0,Math.PI*2); c.stroke();
+  if(frac>0){ c.strokeStyle='rgba(255,255,255,.95)'; c.beginPath(); c.arc(SZ/2,SZ/2,25,-Math.PI/2,-Math.PI/2+Math.PI*2*frac); c.stroke(); }
+  var d=cellText(p,blink);
+  if(d.pause){
+    c.fillStyle='#fff'; c.fillRect(22,19,7,26); c.fillRect(35,19,7,26);
+  }else if(d.t){
+    var n=d.t.length, fs=n<=1?40:n===2?34:n===3?26:20;
+    if(d.sec){ c.fillStyle='rgba(0,0,0,.38)'; c.beginPath(); c.arc(SZ/2,SZ/2,20,0,Math.PI*2); c.fill(); } /* последняя минута: цифры на тёмном диске */
+    c.font='bold '+fs+'px system-ui,Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.lineJoin='round'; c.lineWidth=5; c.strokeStyle='rgba(0,0,0,.40)'; c.strokeText(d.t,SZ/2,SZ/2+2);
+    c.fillStyle='#fff'; c.fillText(d.t,SZ/2,SZ/2+2);
+  }
+  try{ return cv.toDataURL('image/png'); }catch(e){ return null; }
+}
+/* раскладка мозаики: главная клетка больше. 2 — две строки; 3 — сверху главная, снизу две; 4 — 2×2 */
+function cells(n){
+  if(n===2) return [[0,0,64,38],[0,38,64,26]];
+  if(n===3) return [[0,0,64,34],[0,34,32,30],[32,34,32,30]];
+  return [[0,0,32,32],[32,0,32,32],[0,32,32,32],[32,32,32,32]];
+}
+function drawMosaic(items,blink){
+  var c=canvas(); if(!c) return null;
+  var L=cells(Math.min(4,items.length)), i, p, r, d, x, y, w, h, fs, pad=1.5;
+  c.clearRect(0,0,SZ,SZ);
+  for(i=0;i<L.length;i++){
+    p=items[i]; r=L[i]; x=r[0]+pad; y=r[1]+pad; w=r[2]-pad*2; h=r[3]-pad*2;
+    rr(c,x,y,w,h,7); c.fillStyle=tileColor(p,blink); c.fill();
+    var fr=fracOf(p);
+    if(p.left!=null&&p.total>0){ /* полоска прогресса по нижнему краю клетки */
+      c.fillStyle='rgba(0,0,0,.30)'; c.fillRect(x+4,y+h-5,w-8,3);
+      c.fillStyle='rgba(255,255,255,.95)'; c.fillRect(x+4,y+h-5,(w-8)*fr,3);
+    }
+    d=cellText(p,blink);
+    c.textAlign='center'; c.textBaseline='middle'; c.lineJoin='round';
+    if(d.pause){ var s=Math.min(h*0.5,16), bw=Math.max(3,s*0.3); c.fillStyle='#fff'; c.fillRect(x+w/2-bw*1.6,y+h/2-s/2-1,bw,s); c.fillRect(x+w/2+bw*0.6,y+h/2-s/2-1,bw,s); }
+    else if(d.t){
+      fs=Math.floor(Math.min(h*(i===0?0.78:0.74),(w-5)/(d.t.length*0.6)));
+      c.font='bold '+fs+'px system-ui,Arial,sans-serif'; c.lineWidth=Math.max(2,fs/7); c.strokeStyle='rgba(0,0,0,.40)';
+      c.strokeText(d.t,x+w/2,y+h/2-1); c.fillStyle='#fff'; c.fillText(d.t,x+w/2,y+h/2-1);
+    }
+  }
+  try{ return cv.toDataURL('image/png'); }catch(e){ return null; }
+}
+function iconLinks(){ return Array.prototype.slice.call(doc.querySelectorAll('link[rel~="icon"]')).filter(function(l){ return l.id!=='rsTabIcon'; }); }
+function applyIcon(url){
+  if(!doc||!doc.head) return;
+  if(!iconLink){
+    origLinks=iconLinks(); origLinks.forEach(function(l){ if(l.parentNode) l.parentNode.removeChild(l); });
+    iconLink=doc.createElement('link'); iconLink.rel='icon'; iconLink.type='image/png'; iconLink.id='rsTabIcon'; doc.head.appendChild(iconLink);
+  }
+  iconLink.href=url;
+}
+function restoreIcon(){
+  if(!iconLink) return;
+  if(iconLink.parentNode) iconLink.parentNode.removeChild(iconLink);
+  iconLink=null;
+  (origLinks||[]).forEach(function(l){ doc.head.appendChild(l); }); origLinks=null;
+}
+/* бейдж установленного PWA: минуты главного блока */
+function setBadge(n){
+  if(n===lastBadge) return; lastBadge=n;
+  try{
+    var nv=root.navigator; if(!nv) return;
+    if(n==null){ if(nv.clearAppBadge) nv.clearAppBadge().catch(function(){}); }
+    else if(nv.setAppBadge) nv.setAppBadge(n).catch(function(){});
+  }catch(e){}
+}
+/* ключ картинки: перерисовываем только при изменении */
+function iconKey(items,blink){
+  return items.slice(0,4).map(function(p){
+    var d=cellText(p,blink), fr=p.total>0&&p.left!=null?Math.round(fracOf(p)*(items.length>1?16:48)):'';
+    return p.mode+(p.mode==='late'&&blink?'!':'')+'|'+d.t+'|'+fr;
+  }).join(';')+'#'+Math.min(4,items.length);
+}
+
+/* ---------- главный цикл ---------- */
+function update(force){
+  if(!doc) return;
+  var c=cfg(), now=Date.now(), items=c.on?collect(now):[];
+  if(origTitle==null) origTitle=doc.title;
+  if(!items.length){
+    if(active||force){
+      if(doc.title!==origTitle&&lastTitle!==null) doc.title=origTitle;
+      restoreIcon(); setBadge(null); active=false; lastKey=''; lastTitle=null;
+    }
+    paintCard(items);
+    return;
+  }
+  active=true;
+  var p=items[0];
+  if(c.title){
+    var t=titleOf(items);
+    if(t!==lastTitle){ lastTitle=t; doc.title=t; }
+  }else if(lastTitle!==null){ doc.title=origTitle; lastTitle=null; }
+  if(c.icon){
+    var blink=Math.floor(now/1000)%2===0;
+    var key=iconKey(items,blink);
+    if(key!==lastKey||force){ var u=items.length>1?drawMosaic(items,blink):drawIcon(p,blink); if(u){ lastKey=key; applyIcon(u); } }
+  }else if(iconLink){ restoreIcon(); lastKey=''; }
+  setBadge(c.badge&&p.left!=null&&p.left>0?Math.ceil(p.left/60000):null);
+  paintCard(items);
+}
+function state_(){ var items=cfg().on?collect(Date.now()):[]; return {on:cfg().on,active:active,items:items,title:titleOf(items),iconKey:lastKey,iconHref:iconLink?iconLink.href:null,origTitle:origTitle,badge:lastBadge}; }
+
+/* ---------- карточка настроек «🪟 Вкладка» ---------- */
+var card=null, cardPrev=null, cardSig='';
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function cardHtml(){
+  var c=cfg(), h='<div class="rs-tab-h"><b>🪟 Вкладка</b><label class="rs-tab-sw"><input type="checkbox" data-k="on"'+(c.on?' checked':'')+'> индикатор включён</label></div>'
+   +'<div class="rs-tab-note">Пока идёт таймер, в заголовке и значке вкладки виден отсчёт. Видно и у свёрнутой или закреплённой вкладки.</div>'
+   +'<div class="rs-tab-now" id="rsTabNow"></div>'
+   +'<div class="rs-tab-row"><label><input type="checkbox" data-k="title"'+(c.title?' checked':'')+'> заголовок</label><label><input type="checkbox" data-k="icon"'+(c.icon?' checked':'')+'> значок (favicon)</label><label><input type="checkbox" data-k="badge"'+(c.badge?' checked':'')+'> бейдж приложения</label></div>'
+   +'<div class="rs-tab-sub">Что показывать</div><div class="rs-tab-blocks">';
+  BLOCKS.forEach(function(b){ h+='<label><input type="checkbox" data-b="'+b[0]+'"'+(c.blocks[b[0]]!==false?' checked':'')+'> '+esc(b[1])+'</label>'; });
+  return h+'</div><div class="rs-tab-note">Миссии n/m — только дополнение к идущему таймеру (по умолчанию выключены); напоминание появляется за 10 минут до срока. Safari не меняет значок на лету — там работает заголовок.</div>';
+}
+function paintCard(items){
+  if(!card||!card.isConnected) return;
+  var el=doc.getElementById('rsTabNow'); if(!el) return;
+  var t=items&&items.length?titleOf(items):'ничего не идёт — вкладка в обычном виде';
+  if(el.textContent!==t) el.textContent='Сейчас: '+t;
+}
+function renderCard(){
+  if(!card) return;
+  var sig=JSON.stringify(cfg()); if(sig===cardSig) return; cardSig=sig;
+  card.innerHTML=cardHtml(); paintCard(state_().items);
+}
+function buildCard(){
+  if(card||!doc) return;
+  card=doc.createElement('div'); card.id='rsTabCard'; card.className='card rs-tab';
+  card.addEventListener('change',function(e){
+    var t=e.target; if(!t||t.tagName!=='INPUT') return;
+    if(t.dataset.k){ var o={}; o[t.dataset.k]=t.checked; setCfg(o); }
+    else if(t.dataset.b){ var bb={}; bb[t.dataset.b]=t.checked; setCfg({blocks:bb}); }
+    cardSig=''; renderCard();
+  });
+}
+function mountCard(){
+  if(!card) buildCard();
+  if(card.isConnected) return true;
+  try{ if(root.RSLayout&&root.RSLayout.register&&root.RSLayout.register('rsTabCard',card,'🪟 Вкладка: индикатор таймеров')) return card.isConnected; }catch(e){}
+  var h=doc.getElementById('rsResCard')||doc.getElementById('wsCard');
+  if(h&&h.parentNode){ h.insertAdjacentElement('afterend',card); return true; }
+  return false;
+}
+
+function start(){
+  if(!doc||!doc.addEventListener) return;
+  origTitle=doc.title;
+  if(typeof root.setInterval==='function') root.setInterval(function(){ update(); },500);
+  try{ if(root.rsPulse&&root.rsPulse.add) root.rsPulse.add(function(){ update(); }); }catch(e){}
+  doc.addEventListener('visibilitychange',function(){ update(); });
+  try{ root.addEventListener('focus',function(){ update(); }); root.addEventListener('pageshow',function(){ update(); }); }catch(e){}
+  try{ root.addEventListener('rsmq',function(){ update(); }); doc.addEventListener('rsmq',function(){ update(); }); }catch(e){}
+  var tries=0; (function boot(){ if(mountCard()){ renderCard(); update(true); } else if(tries++<40) root.setTimeout(boot,500); })();
+  update();
+}
+root.rsTab={register:register,unregister:unregister,refresh:function(){ update(true); },state:state_,cfg:cfg,setCfg:setCfg,colors:COL,card:function(){ return card; },
+  _pure:{fmt:fmt,iconDigits:iconDigits,titleOf:titleOf,cfgClean:cfgClean,cells:cells,cellText:cellText}};
+if(doc&&doc.readyState==='loading') doc.addEventListener('DOMContentLoaded',start); else start();
+})(typeof window!=='undefined'?window:this);
+
+}catch(e){console.warn("Индикатор вкладки: не запустился",e);}
+</script>
+<!--RSTAB:END-->
+<!--RSSW:BEGIN-->
+<style id="rsSweetCss">
+.rs-sw .sw-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.rs-sw .sw-sub{font-size:11.5px;opacity:.7}
+.rs-sw .sw-big{font-size:18px;font-weight:700;padding:10px 12px;border-radius:12px;margin:6px 0}
+.rs-sw .sw-no{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.45)}
+.rs-sw .sw-yes{background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.5)}
+.rs-sw .sw-line{font-size:13px;margin:4px 0;line-height:1.45}
+.rs-sw .sw-sel{font-size:12.5px;margin:10px 0 4px;opacity:.9}
+.rs-sw .sw-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.rs-sw .sw-row label{font-size:12.5px;display:flex;gap:6px;align-items:center}
+.rs-sw .sw-row input[type=number]{width:64px}
+.rs-sw .sw-btn.sw-on{outline:2px solid #8b5cf6;background:rgba(139,92,246,.25)}
+.rs-sw .sw-pend{font-size:12.5px;margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,.14)}
+.rs-sw .sw-pend a{color:inherit;text-decoration:underline}
+.rs-sw .sw-note{font-size:11.5px;opacity:.72;line-height:1.45;margin:6px 0}
+.rs-sw .sw-tot{opacity:.9}
+.rs-sw .sw-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+.rs-sw .sw-cell{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-items:center;justify-items:center;padding:3px 2px;border-radius:8px;font-size:11px;line-height:1.15;min-height:46px;border:1px solid transparent;background:rgba(255,255,255,.05)}
+.rs-sw .sw-cell i{font-style:normal;opacity:.6;font-size:10px;grid-column:1/2}
+.rs-sw .sw-cell b{grid-column:2/3;font-size:12px}
+.rs-sw .sw-cell span{grid-column:1/2;font-size:13px}
+.rs-sw .sw-cell em{grid-column:2/3;font-style:normal;font-weight:700}
+.rs-sw .sw-ab{background:rgba(239,68,68,.10)}
+.rs-sw .sw-al{background:rgba(16,185,129,.16)}
+.rs-sw .sw-fut{opacity:.55}
+.rs-sw .sw-pre{background:transparent;border:1px dashed rgba(255,255,255,.08)}
+.rs-sw .sw-today{border-color:#8b5cf6}
+.rs-sw .sw-edit{cursor:pointer}
+.rs-sw .sw-sel-c{outline:2px solid #fbbf24}
+.rs-sw .sw-brk em{color:#f87171}
+.rs-sw .sw-set{margin-top:8px;font-size:12.5px}
+.rs-sw .sw-set summary{cursor:pointer;opacity:.85}
+
+.rs-sw .sw-rw{margin:10px 0;padding:8px 10px;border-radius:10px;background:rgba(139,92,246,.10);border:1px solid rgba(139,92,246,.3)}
+.rs-sw .sw-rh{font-weight:700;font-size:13px;margin-bottom:4px}
+.rs-sw .sw-frz{margin:6px 0;padding:6px 8px;border-radius:8px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.45);font-size:12.5px}
+.rs-sw .sw-paid{opacity:.95}
+.rs-sw .sw-scg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;margin:8px 0}
+.rs-sw .sw-scg label{display:flex;flex-direction:column;gap:2px;font-size:11.5px}
+.rs-sw .sw-scg input{width:100%;box-sizing:border-box}
+
+</style>
+<script id="rsSweetJs">
+try{
+/* 🍬 Трекер воздержания от сладкого — движок (этап 4 пакета v9.9.37).
+   График А: цикл n = 1, 2, 3 …  —  n дней воздержания, затем 1 день «разрешено».  🚫🍬  🚫🚫🍬  🚫🚫🚫🍬 …
+   Потолок Nmax (по умолчанию 14): после цикла n = Nmax график не растёт — «привычка» (воздержание, раз в Nmax+1 дней один день «разрешено»).
+   График НЕ хранится списком: он вычисляется «проигрыванием» дней от даты старта с учётом отметок.
+   Срыв в день воздержания → блок воздержания начинается заново со следующего дня; номер цикла n не откатывается.
+   Не отмеченный день график не ломает: календарь идёт дальше.
+   Хранение (ключи rs_* профиль префиксует сам):
+     rs_sw_cfg = {v,on,start:'YYYY-MM-DD'|null,nmax,win}      win — сколько дней показывать в календаре (14 или 28)
+     rs_sw_log = { 'YYYY-MM-DD': 'held'|'broke'|'ate'|'none' }
+        день воздержания: held — «Держусь», broke — «Сорвался»;  день «разрешено»: ate — «Поел(а)», none — «Не стал(а)».
+   Отметка: только за сегодня и за 2 дня назад. Будущее и старше 2 дней — нельзя.
+   API: window.rsSweet = {cfg,setCfg,log,today,day,plan,status,mark,start,reset,_pure}; событие 'rssweet' на window.
+   Награды, серии, щиты и штрафы — sweet-score.js (поверх этого движка). Во вкладку браузера сладкое не выводится. */
+(function(root){
+'use strict';
+if(root.rsSweet) return;
+var KC='rs_sw_cfg', KL='rs_sw_log';
+var BACK=2;            /* сколько дней назад можно отметить задним числом */
+var CAP=20000;         /* защита от бесконечного цикла */
+var doc=root.document;
+function ls(){ try{ return root.localStorage; }catch(e){ return null; } }
+function js(k,d){ try{ var v=JSON.parse(ls().getItem(k)); return v==null?d:v; }catch(e){ return d; } }
+function jset(k,v){ try{ ls().setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+function p2(n){ return n<10?'0'+n:''+n; }
+
+/* ---------- даты: считаем в «номерах дней» (UTC), чтобы переход на летнее время ничего не сдвигал ---------- */
+function dnum(iso){ var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(iso)); if(!m) return NaN; var t=Date.UTC(+m[1],+m[2]-1,+m[3]); var d=new Date(t);
+  if(d.getUTCFullYear()!==+m[1]||d.getUTCMonth()!==+m[2]-1||d.getUTCDate()!==+m[3]) return NaN; return Math.round(t/864e5); }
+function isoD(n){ var d=new Date(n*864e5); return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate()); }
+function addDays(iso,k){ var n=dnum(iso); return isNaN(n)?null:isoD(n+k); }
+function diffDays(a,b){ return dnum(b)-dnum(a); }
+function todayIso(){ var d=new Date(Date.now()); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+
+/* ---------- чистые функции ---------- */
+/* настройки наград (этап 5): [по умолчанию, мин, макс] */
+var SCD={xpBase:[10,0,200],xpStep:[2,0,50],xpCap:[40,0,500],xpNone:[5,0,100],goldPen:[20,0,1000],shieldEvery:[7,2,60],shieldMax:[2,0,5],freezeDays:[3,0,14],w1:[7,2,30],n1:[2,1,10],w2:[14,2,60],n2:[3,1,20]};
+function scClean(x){
+  var o={}, k, v; x=x&&typeof x==='object'?x:{};
+  for(k in SCD){ v=Math.round(+x[k]); if(!isFinite(v)||x[k]===''||x[k]==null) v=SCD[k][0]; o[k]=Math.min(SCD[k][2],Math.max(SCD[k][1],v)); }
+  return o;
+}
+function cfgClean(c){
+  var o={v:1,on:true,start:null,nmax:14,win:14,link:true,appShield:true,sc:null};
+  c=c&&typeof c==='object'?c:{};
+  o.sc=scClean(c.sc);
+  if(c.link===false) o.link=false;
+  if(c.appShield===false) o.appShield=false;
+  if(c.on===false) o.on=false;
+  if(typeof c.start==='string'&&!isNaN(dnum(c.start))) o.start=c.start;
+  var n=Math.round(+c.nmax); if(isFinite(n)&&n>=1) o.nmax=Math.min(60,n);
+  o.win=+c.win===28?28:14;
+  return o;
+}
+function logClean(l){
+  var o={}, k, v; if(!l||typeof l!=='object') return o;
+  for(k in l){ v=l[k]; if(!isNaN(dnum(k))&&(v==='held'||v==='broke'||v==='ate'||v==='none')) o[k]=v; }
+  return o;
+}
+/* Проигрываем дни от старта до endIso включительно. Возвращает массив {iso,i,cyc,n,pos,type,mark,eff}.
+   type: 'abstain' | 'allowed';  pos: номер дня внутри цикла (1…n — воздержание, n+1 — «разрешено»);
+   eff — как отметка влияет на график: abstain → 'held'|'broke'|null ; allowed → 'ate'|'none'|null. */
+function walk(cfg,log,endIso){
+  var out=[]; if(!cfg||!cfg.start) return out;
+  var s=dnum(cfg.start), e=dnum(endIso); if(isNaN(s)||isNaN(e)||e<s) return out;
+  if(e-s>CAP) e=s+CAP;
+  var nmax=Math.max(1,cfg.nmax|0||14), cyc=1, pos=1, i, iso, n, allowed, raw, eff, d;
+  for(i=0;s+i<=e;i++){
+    iso=isoD(s+i); n=Math.min(cyc,nmax); allowed=(pos===n+1); raw=log&&log[iso]||null;
+    if(allowed){
+      eff=raw==='ate'?'ate':(raw==='none'?'none':null);
+      d={iso:iso,i:i,cyc:cyc,n:n,pos:pos,type:'allowed',mark:raw,eff:eff};
+      cyc++; pos=1;
+    }else{
+      eff=(raw==='broke'||raw==='ate')?'broke':(raw==='held'?'held':null);
+      d={iso:iso,i:i,cyc:cyc,n:n,pos:pos,type:'abstain',mark:raw,eff:eff};
+      if(eff==='broke') pos=1; else pos++;
+    }
+    out.push(d);
+  }
+  return out;
+}
+function dayAt(cfg,log,iso){
+  if(!cfg||!cfg.start) return null; var a=walk(cfg,log,iso); var d=a[a.length-1];
+  return d&&d.iso===iso?d:null;
+}
+/* Сводка на день todayIso. */
+function statusOf(cfg,log,today){
+  var st={started:!!(cfg&&cfg.start),today:today};
+  if(!st.started) return st;
+  if(diffDays(today,cfg.start)>0){ st.before=true; st.daysToStart=diffDays(today,cfg.start); return st; }
+  var ahead=Math.max(cfg.win||14,28)+Math.max(cfg.nmax|0,14)+2;
+  var days=walk(cfg,log,addDays(today,ahead)), ti=diffDays(cfg.start,today), t=days[ti], k, d;
+  st.type=t.type; st.n=t.n; st.pos=t.pos; st.cyc=t.cyc; st.mark=t.mark; st.eff=t.eff;
+  st.habit=t.cyc>cfg.nmax; st.dayNo=ti+1;
+  st.left=t.type==='abstain'?t.n-t.pos:0;                  /* сколько дней воздержания ещё после сегодняшнего */
+  st.nextN=Math.min(t.cyc+1,cfg.nmax);                      /* длина следующего блока воздержания (после «разрешено») */
+  if(t.type==='abstain'){
+    for(k=ti+1;k<days.length;k++){ if(days[k].type==='allowed'){ st.nextAllowed=days[k].iso; st.daysToAllowed=k-ti; break; } }
+  }else{ st.nextAllowed=today; st.daysToAllowed=0; }
+  /* не отмеченные вчера/позавчера (в границах старта) — предложить внести задним числом */
+  st.pending=[];
+  for(k=BACK;k>=1;k--){ if(ti-k>=0){ d=days[ti-k]; if(!d.mark) st.pending.push(d.iso); } }
+  st.totals={held:0,broke:0,ate:0,none:0,days:ti+1};
+  for(k=0;k<=ti;k++){ d=days[k]; if(d.eff==='held') st.totals.held++; else if(d.eff==='broke') st.totals.broke++; else if(d.eff==='ate') st.totals.ate++; else if(d.eff==='none') st.totals.none++; }
+  return st;
+}
+/* Окно календаря: pastDays дней до сегодня и далее вперёд до общей длины win. */
+function windowOf(cfg,log,today,win,pastDays){
+  var out=[], st, days, k, ti, from, d;
+  if(!cfg||!cfg.start) return out;
+  win=win||14; pastDays=pastDays==null?6:pastDays;
+  from=addDays(today,-pastDays); days=walk(cfg,log,addDays(from,win-1)); /* walk считает от старта; нужное окно берём срезом */
+  var s=dnum(cfg.start);
+  for(k=0;k<win;k++){
+    var n=dnum(from)+k; var d0=days[n-s];
+    out.push(d0?{iso:d0.iso,type:d0.type,n:d0.n,pos:d0.pos,mark:d0.mark,eff:d0.eff,today:d0.iso===today,future:n>dnum(today),editable:n<=dnum(today)&&dnum(today)-n<=BACK}
+            :{iso:isoD(n),type:null,today:isoD(n)===today,future:n>dnum(today),editable:false,beforeStart:true});
+  }
+  return out;
+}
+/* Допустимая отметка для типа дня. */
+function allowedMarks(type){ return type==='allowed'?['ate','none']:['held','broke']; }
+/* Проверка и применение отметки. Возвращает {ok,reason?}. m=null — снять отметку. Чистая: log меняется на месте. */
+function applyMark(cfg,log,iso,m,today){
+  if(!cfg||!cfg.start) return {ok:false,reason:'nostart'};
+  if(isNaN(dnum(iso))) return {ok:false,reason:'bad'};
+  if(diffDays(today,iso)>0) return {ok:false,reason:'future'};
+  if(diffDays(iso,today)>BACK) return {ok:false,reason:'old'};
+  if(diffDays(cfg.start,iso)<0) return {ok:false,reason:'before-start'};
+  if(m==null){ delete log[iso]; return {ok:true,cleared:true}; }
+  var d=dayAt(cfg,log,iso); if(!d) return {ok:false,reason:'bad'};
+  if(allowedMarks(d.type).indexOf(m)<0) return {ok:false,reason:'type',type:d.type};
+  log[iso]=m; return {ok:true,type:d.type};
+}
+
+/* ---------- состояние в localStorage ---------- */
+var CFG=null, LOG=null;
+function cfg(){ if(!CFG) CFG=cfgClean(js(KC,null)); return CFG; }
+function log(){ if(!LOG) LOG=logClean(js(KL,null)); return LOG; }
+function emit(what){ try{ var ev=new root.CustomEvent('rssweet',{detail:{what:what}}); root.dispatchEvent(ev); }catch(e){} }
+function setCfg(p){ var c=cfg(), k; p=p&&typeof p==='object'?p:{}; var o={}; for(k in c) o[k]=c[k]; for(k in p) o[k]=p[k]; CFG=cfgClean(o); jset(KC,CFG); emit('cfg'); return CFG; }
+function status(){ return statusOf(cfg(),log(),todayIso()); }
+function plan(days){ return windowOf(cfg(),log(),todayIso(),days||cfg().win,6); }
+function day(iso){ return dayAt(cfg(),log(),iso||todayIso()); }
+function mark(m,iso){
+  iso=iso||todayIso(); var l=log(), prev=l[iso]; var r=applyMark(cfg(),l,iso,m,todayIso());
+  if(r.ok){ jset(KL,l); emit('mark'); } else if(prev===undefined) delete l[iso];
+  return r;
+}
+function start(iso){ iso=iso||todayIso(); if(isNaN(dnum(iso))) return {ok:false,reason:'bad'}; if(diffDays(iso,todayIso())<0) return {ok:false,reason:'future'}; setCfg({start:iso}); return {ok:true,start:iso}; }
+function reset(){ LOG={}; jset(KL,LOG); setCfg({start:null}); emit('reset'); return true; }
+
+root.rsSweet={cfg:cfg,setCfg:setCfg,log:log,today:todayIso,day:day,plan:plan,status:status,mark:mark,start:start,reset:reset,BACK:BACK,
+  SCD:SCD,_pure:{scClean:scClean,dnum:dnum,isoD:isoD,addDays:addDays,diffDays:diffDays,cfgClean:cfgClean,logClean:logClean,walk:walk,dayAt:dayAt,statusOf:statusOf,windowOf:windowOf,applyMark:applyMark,allowedMarks:allowedMarks}};
+})(typeof window!=='undefined'?window:this);
+
+}catch(e){console.warn("Трекер сладкого: не запустился",e);}
+</script>
+<script id="rsSweetScoreJs">
+try{
+/* 🍬 Награды трекера воздержания (этап 5 пакета v9.9.37): серия воздержания, щиты, штрафы, заморозка начислений
+   и выплата в экономику приложения (XP, золото, сундуки, «Щит чит-дня»).
+   Правила (числа настраиваются в карточке, дефолты — cfg.sc):
+   • день воздержания «Держусь»: серия +1; XP = min(xpCap, xpBase + xpStep·(серия−1)); золото приходит само через applyDelta;
+   • день «можно» + «Не стал(а)»: +xpNone XP, серию не трогает; «Поел(а)» — нейтрально;
+   • каждые shieldEvery дней серии: +1 свой щит (не больше shieldMax) и +1 «Щит чит-дня» приложения (если appShield; запас приложения не выше 2);
+   • вехи серии 3/7/14/30/60/100: один раз за всё время +1 сундук;
+   • «Сорвался»: есть щит → щит тратится, серия цела; нет щита → серия 0 и золото −goldPen (не ниже 0). XP не отбирается;
+   • частые срывы (≥n1 за w1 дней или ≥n2 за w2 дней, считая и спасённые щитом) → заморозка на freezeDays дней: серия растёт, но XP, щиты и вехи не начисляются;
+   • не отмеченный день серию не меняет и не ломает.
+   Серию дней приложения (state.streak) и XP дня (getTodayXp) модуль не трогает.
+   Выплата идемпотентна: журнал выплат лежит в state.swAward (едет вместе с золотом и XP при экспорте/синхронизации) и хранит выплаченное за каждый день;
+   при правке отметки задним числом платится только разница (доплата или откат). Сброс трекера журнал стирает без отката: заработанное остаётся.
+   Выключатель cfg.link: выкл — выплаты стоят, прежнее не отбирается; при включении недоплаченное догоняется. */
+(function(root){
+'use strict';
+var S=root.rsSweet; if(!S||S.score) return;
+var P=S._pure;
+var MILE=[3,7,14,30,60,100];
+var ZERO={xp:0,gold:0,chests:0,cheat:0};
+var APP_SHIELD_MAX=2;
+
+function score(cfg,log,today){
+  var res={days:{},streak:0,best:0,shields:0,freezeUntil:null,frozenNow:false,breaks:0,saved:0,held:0,frozenDays:0,reached:{},
+    totals:{xp:0,gold:0,chests:0,cheat:0},nextShieldIn:null,nextMile:null};
+  if(!cfg||!cfg.start||P.diffDays(today,cfg.start)>0) return res;
+  var sc=P.scClean(cfg.sc), days=P.walk(cfg,log,today), ti=days.length-1;
+  var streak=0,best=0,shields=0,frozenTo=-1,brk=[],i,d,a,frozen,k,cnt;
+  for(i=0;i<days.length;i++){
+    d=days[i]; a={xp:0,gold:0,chests:0,cheat:0,tag:null}; frozen=i<=frozenTo;
+    if(d.type==='abstain'&&d.eff==='held'){
+      streak++; res.held++; if(streak>best) best=streak;
+      if(frozen){ a.tag='frozen'; res.frozenDays++; }
+      else{
+        a.xp=Math.min(sc.xpCap,sc.xpBase+sc.xpStep*(streak-1)); a.tag='held';
+        if(streak%sc.shieldEvery===0){ if(shields<sc.shieldMax){ shields++; a.tag='shield'; } if(cfg.appShield!==false) a.cheat=1; }
+        if(MILE.indexOf(streak)>=0&&!res.reached[streak]){ res.reached[streak]=d.iso; a.chests=1; a.tag=a.tag==='shield'?'shield':'mile'; }
+      }
+    }else if(d.type==='abstain'&&d.eff==='broke'){
+      res.breaks++; brk.push(i);
+      if(shields>0){ shields--; res.saved++; a.tag='saved'; }
+      else{ streak=0; a.gold=-sc.goldPen; a.tag='broke'; }
+      cnt=0; for(k=0;k<brk.length;k++) if(i-brk[k]<sc.w1) cnt++;
+      var c2=0; for(k=0;k<brk.length;k++) if(i-brk[k]<sc.w2) c2++;
+      if(sc.freezeDays>0&&(cnt>=sc.n1||c2>=sc.n2)){ frozenTo=Math.max(frozenTo,i+sc.freezeDays); a.freeze=true; }
+    }else if(d.type==='allowed'&&d.eff==='none'){
+      if(frozen){ a.tag='frozen'; } else if(sc.xpNone>0){ a.xp=sc.xpNone; a.tag='none'; }
+    }
+    if(a.xp||a.gold||a.chests||a.cheat||a.tag){ res.days[d.iso]=a; }
+    res.totals.xp+=a.xp; res.totals.gold+=a.gold; res.totals.chests+=a.chests; res.totals.cheat+=a.cheat;
+  }
+  res.streak=streak; res.best=best; res.shields=shields;
+  res.frozenNow=frozenTo>=ti;
+  res.freezeUntil=frozenTo>=ti?days[ti]&&P.addDays(days[ti].iso,frozenTo-ti):null;
+  res.nextShieldIn=sc.shieldEvery-(streak%sc.shieldEvery);
+  for(k=0;k<MILE.length;k++) if(MILE[k]>streak&&!res.reached[MILE[k]]){ res.nextMile=MILE[k]; break; }
+  return res;
+}
+/* Что нужно выплатить, чтобы журнал выплат совпал с расчётом: массив {iso,xp,gold,chests,cheat} (разница). Чистая. */
+function diffAwards(want,had){
+  var out=[], keys={}, k, w, h, d;
+  for(k in want) keys[k]=1; for(k in had) keys[k]=1;
+  for(k in keys){
+    w=want[k]||ZERO; h=had[k]||ZERO;
+    d={iso:k,xp:(w.xp||0)-(h.xp||0),gold:(w.gold||0)-(h.gold||0),chests:(w.chests||0)-(h.chests||0),cheat:(w.cheat||0)-(h.cheat||0)};
+    if(d.xp||d.gold||d.chests||d.cheat) out.push(d);
+  }
+  return out.sort(function(x,y){ return x.iso<y.iso?-1:1; });
+}
+function getEnv(){
+  if(S._env) return S._env;
+  try{
+    if(typeof state!=='undefined'&&state&&typeof applyDelta==='function')
+      return {state:state,applyDelta:applyDelta,getLevel:typeof getLevel==='function'?getLevel:null,checkLevelUp:typeof checkLevelUp==='function'?checkLevelUp:null,
+        save:function(){ try{ if(typeof persistAll==='function') persistAll(); else if(typeof saveState==='function') saveState(); }catch(e){} },
+        refresh:function(){ try{ if(typeof refreshAll==='function') refreshAll(); }catch(e){} }};
+  }catch(e){}
+  return null;
+}
+function emit(what,detail){ try{ var ev=new root.CustomEvent('rssweet',{detail:{what:what,sum:detail}}); root.dispatchEvent(ev); }catch(e){} }
+var busy=false;
+function pay(){
+  var env=getEnv(), cfg=S.cfg();
+  if(!env||!env.state) return {ok:false,reason:'noenv'};
+  if(!cfg.on||!cfg.link||!cfg.start) return {ok:false,reason:'off'};
+  if(busy) return {ok:false,reason:'busy'};
+  busy=true;
+  try{
+    var st=env.state, r=score(cfg,S.log(),S.today()), L=st.swAward;
+    if(!L||typeof L!=='object') L=st.swAward={};
+    var dl=diffAwards(r.days,L), sum={xp:0,gold:0,chests:0,cheat:0}, i, d, lvl, cur, w;
+    for(i=0;i<dl.length;i++){
+      d=dl[i];
+      if(d.xp){ lvl=env.getLevel?env.getLevel():null; try{ env.applyDelta('STR','Воздержание',d.xp); }catch(e){} if(d.xp>0&&env.checkLevelUp&&lvl!=null){ try{ env.checkLevelUp(lvl); }catch(e){} } }
+      if(d.gold) st.gold=Math.max(0,(+st.gold||0)+d.gold);
+      if(d.chests) st.chests=Math.max(0,(+st.chests||0)+d.chests);
+      if(d.cheat){ cur=+st.cheatDays||0; st.cheatDays=d.cheat>0?Math.min(cur+d.cheat,Math.max(cur,APP_SHIELD_MAX)):Math.max(0,cur+d.cheat); }
+      sum.xp+=d.xp; sum.gold+=d.gold; sum.chests+=d.chests; sum.cheat+=d.cheat;
+      w=r.days[d.iso]; if(w&&(w.xp||w.gold||w.chests||w.cheat)) L[d.iso]={xp:w.xp,gold:w.gold,chests:w.chests,cheat:w.cheat}; else delete L[d.iso];
+    }
+    if(dl.length){ if(env.save) env.save(); if(env.refresh) env.refresh(); }
+    busy=false;
+    if(dl.length) emit('pay',sum);
+    return {ok:true,paid:dl.length,sum:sum};
+  }catch(e){ busy=false; return {ok:false,reason:'error',error:String(e)}; }
+}
+/* Сброс трекера: журнал выплат стирается, награды остаются. */
+function clearLedger(){ var env=getEnv(); if(env&&env.state){ env.state.swAward={}; if(env.save) env.save(); } }
+function view(){ return score(S.cfg(),S.log(),S.today()); }
+function paidTotals(){
+  var env=getEnv(), L=env&&env.state&&env.state.swAward||{}, t={xp:0,gold:0,chests:0,cheat:0}, k;
+  for(k in L){ t.xp+=L[k].xp||0; t.gold+=L[k].gold||0; t.chests+=L[k].chests||0; t.cheat+=L[k].cheat||0; }
+  return t;
+}
+S.score=view; S.pay=pay; S.paidTotals=paidTotals; S.clearLedger=clearLedger; S.MILE=MILE;
+S._pure.score=score; S._pure.diffAwards=diffAwards;
+/* автовыплата: при любой отметке/настройке, при загрузке и при смене суток */
+try{
+  root.addEventListener('rssweet',function(e){
+    var w=e&&e.detail&&e.detail.what;
+    if(w==='pay') return;
+    if(w==='reset'){ clearLedger(); return; }
+    pay();
+  });
+  var tries=0; (function boot(){ if(getEnv()){ pay(); } else if(tries++<40) root.setTimeout(boot,500); })();
+  var last=S.today(); root.setInterval(function(){ var t=S.today(); if(t!==last){ last=t; pay(); } },30000);
+}catch(e){}
+})(typeof window!=='undefined'?window:this);
+
+}catch(e){console.warn("Награды сладкого: не запустились",e);}
+</script>
+<script id="rsSweetUiJs">
+try{
+/* 🍬 Карточка «Воздержание» (этап 4 пакета v9.9.37): сегодняшний тип дня, «день k из n», ближайший день «разрешено»,
+   кнопки отметки, календарь 14/28 дней (нажми на день — внести отметку задним числом, до 2 дней), настройки.
+   Работает поверх window.rsSweet (sweet.js). Во вкладку браузера ничего не выводит. */
+(function(root){
+'use strict';
+var doc=root.document, S=root.rsSweet;
+if(!doc||!S||root.__rsSweetUi) return;
+root.__rsSweetUi=true;
+var card=null, sel=null, sig='', confirmReset=false, lastDay='';
+var WD=['вс','пн','вт','ср','чт','пт','сб'];
+var MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function plural(n,a,b,c){ n=Math.abs(n)%100; var m=n%10; return n>10&&n<20?c:m>1&&m<5?b:m===1?a:c; }
+function parts(iso){ var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(iso); return m?{y:+m[1],m:+m[2],d:+m[3]}:null; }
+function wdOf(iso){ var p=parts(iso); return WD[new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay()]; }
+function human(iso,today){
+  var k=S._pure.diffDays(today,iso), p=parts(iso);
+  if(k===0) return 'сегодня'; if(k===1) return 'завтра'; if(k===-1) return 'вчера'; if(k===-2) return 'позавчера';
+  return p.d+' '+MON[p.m-1]+' ('+wdOf(iso)+')';
+}
+var MARK_ICON={held:'✓',broke:'✗',ate:'🍬',none:'–'};
+var MARK_TXT={held:'держусь ✓',broke:'срыв',ate:'поел(а)',none:'не стал(а) ✓'};
+
+function body(){
+  var c=S.cfg(), today=S.today(), st=S.status(), h='';
+  h+='<div class="sw-h"><b>🍬 Воздержание</b><span class="sw-sub">без сладкого: n дней, потом 1 день «можно»</span></div>';
+  if(!c.on) return h+'<div class="sw-note">Трекер выключен.</div><div class="sw-row"><button class="btn" type="button" data-sw="on">Включить</button></div>';
+  if(!st.started){
+    return h+'<div class="sw-note">График: 🚫🍬 · 🚫🚫🍬 · 🚫🚫🚫🍬 … Каждый раз воздерживаешься на день дольше, а потом один день можно. Срыв — блок воздержания начинается заново.</div>'
+     +'<div class="sw-row"><label>Старт: <input type="date" id="swStart" value="'+today+'" max="'+today+'"></label><button class="btn" type="button" data-sw="start">Начать</button></div>';
+  }
+  if(st.before){
+    return h+'<div class="sw-big">⏳ Старт через '+st.daysToStart+' '+plural(st.daysToStart,'день','дня','дней')+'</div>'+settings(c,true);
+  }
+  var abst=st.type==='abstain';
+  h+='<div class="sw-big '+(abst?'sw-no':'sw-yes')+'" data-sw-type="'+st.type+'">'+(abst?'🚫 Сегодня без сладкого':'🍬 Сегодня можно сладкое')+'</div>';
+  if(abst){
+    h+='<div class="sw-line">День <b>'+st.pos+'</b> из <b>'+st.n+'</b> · блок №'+st.cyc+(st.habit?' · режим «привычка»':'')+'</div>';
+    h+='<div class="sw-line">Сладкое можно: <b>'+(st.daysToAllowed===1?'завтра':'через '+st.daysToAllowed+' '+plural(st.daysToAllowed,'день','дня','дней'))+'</b> ('+human(st.nextAllowed,today)+')</div>';
+  }else{
+    h+='<div class="sw-line">Награда за '+st.n+' '+plural(st.n,'день','дня','дней')+' воздержания. Завтра начинается блок из <b>'+st.nextN+'</b> '+plural(st.nextN,'дня','дней','дней')+'.</div>';
+  }
+  /* отметка выбранного дня */
+  var selIso=sel||today, d=S.day(selIso), editable=false, k;
+  var W=S.plan(c.win); for(k=0;k<W.length;k++) if(W[k].iso===selIso) editable=W[k].editable;
+  if(d&&editable){
+    var isAbs=d.type==='abstain';
+    h+='<div class="sw-sel">Отметка: <b>'+human(selIso,today)+'</b> — '+(isAbs?'день воздержания':'день «можно»')+(d.mark?' · сейчас: <b>'+MARK_TXT[d.mark]+'</b>':'')+'</div>';
+    h+='<div class="sw-row">';
+    (isAbs?[['held','Держусь ✓'],['broke','Сорвался']]:[['ate','Поел(а) 🍬'],['none','Не стал(а)']]).forEach(function(b){
+      h+='<button class="btn sw-btn'+(d.mark===b[0]?' sw-on':'')+'" type="button" data-sw="mark" data-m="'+b[0]+'">'+b[1]+'</button>'; });
+    if(d.mark) h+='<button class="btn sw-btn" type="button" data-sw="clear">Снять</button>';
+    h+='</div>';
+  }
+  if(st.pending&&st.pending.length&&(!sel||sel===today)){
+    h+='<div class="sw-pend">Не отмечено: '+st.pending.map(function(i){ return '<a href="#" data-sw="pick" data-iso="'+i+'">'+human(i,today)+'</a>'; }).join(', ')+' — нажми, чтобы внести.</div>';
+  }
+  /* календарь */
+  h+='<div class="sw-cal" role="grid">';
+  W.forEach(function(w){
+    if(w.beforeStart){ h+='<div class="sw-cell sw-pre" aria-hidden="true"></div>'; return; }
+    var cls='sw-cell '+(w.type==='allowed'?'sw-al':'sw-ab')+(w.today?' sw-today':'')+(w.future?' sw-fut':'')+(w.editable?' sw-edit':'')+(w.iso===selIso?' sw-sel-c':'')+(w.eff==='broke'?' sw-brk':'');
+    var p=parts(w.iso), icon=w.future?'':(w.mark?MARK_ICON[w.mark]:'·');
+    h+='<div class="'+cls+'" data-iso="'+w.iso+'" data-type="'+w.type+'" data-mark="'+(w.mark||'')+'"'+(w.editable?' data-sw="pick" tabindex="0"':'')+' title="'+esc(human(w.iso,today))+'">'
+      +'<i>'+wdOf(w.iso)+'</i><b>'+p.d+'</b><span>'+(w.type==='allowed'?'🍬':'🚫')+'</span><em>'+icon+'</em></div>';
+  });
+  h+='</div><div class="sw-note">🚫 воздержание · 🍬 можно · ✓ держусь · ✗ срыв · дальше по календарю — план без срывов. Править можно сегодня и 2 дня назад.</div>';
+  h+='<div class="sw-line sw-tot">Всего: держался <b>'+st.totals.held+'</b> · срывов <b>'+st.totals.broke+'</b> · дней в графике <b>'+st.totals.days+'</b></div>';
+  return h+rewards(c,today)+settings(c,false);
+}
+function rewards(c,today){
+  var r=S.score?S.score():null, h='<div class="sw-rw" id="swRewards"><div class="sw-rh">🏆 Серия и награды</div>';
+  if(!r) return '';
+  h+='<div class="sw-line">🔥 Серия воздержания: <b>'+r.streak+'</b> '+plural(r.streak,'день','дня','дней')+' · лучшая <b>'+r.best+'</b></div>';
+  h+='<div class="sw-line">🛡️ Щиты воздержания: <b>'+r.shields+'</b> из '+c.sc.shieldMax+' · следующий через <b>'+r.nextShieldIn+'</b> '+plural(r.nextShieldIn,'день','дня','дней')+' серии'+(r.nextMile?' · веха «'+r.nextMile+'» — сундук':'')+'</div>';
+  if(r.frozenNow) h+='<div class="sw-frz">🧊 Заморозка начислений до <b>'+human(r.freezeUntil,today)+'</b>: из-за частых срывов XP, щиты и вехи не выдаются (серия идёт).</div>';
+  var p=S.paidTotals?S.paidTotals():{xp:0,gold:0,chests:0,cheat:0};
+  if(!c.link) h+='<div class="sw-note">Выплаты в приложение выключены: награды считаются, но не начисляются.</div>';
+  else h+='<div class="sw-line sw-paid">Начислено в приложение: <b>+'+p.xp+' XP</b> (золото идёт вместе с XP)'+(p.gold<0?' · штрафы <b>'+p.gold+' 🪙</b>':'')+(p.chests?' · сундуки <b>+'+p.chests+'</b>':'')+(p.cheat?' · щиты чит-дня <b>+'+p.cheat+'</b>':'')+'</div>';
+  return h+'<div class="sw-note">Серия дней приложения и XP дня не меняются: сладкое награждается отдельно. Срыв без щита обнуляет серию воздержания и берёт золото, XP не отбирается.</div></div>';
+}
+var SCL={xpBase:'XP за день',xpStep:'+XP за день серии',xpCap:'потолок XP',xpNone:'XP за «Не стал(а)»',goldPen:'штраф золотом',shieldEvery:'щит каждые (дней)',shieldMax:'щитов в запасе',freezeDays:'дней заморозки',w1:'окно срывов 1 (дней)',n1:'срывов в окне 1',w2:'окно срывов 2 (дней)',n2:'срывов в окне 2'};
+function scFields(c){
+  var k, h='<div class="sw-scg">';
+  for(k in SCL) h+='<label>'+SCL[k]+'<input type="number" data-sc="'+k+'" id="swSc_'+k+'" min="'+S.SCD[k][1]+'" max="'+S.SCD[k][2]+'" value="'+c.sc[k]+'"></label>';
+  return h+'</div>';
+}
+function settings(c,minimal){
+  var h='<details class="sw-set"><summary>Настройки</summary><div class="sw-row">'
+   +'<label>Потолок блока (дней): <input type="number" id="swNmax" min="1" max="60" value="'+c.nmax+'"></label>'
+   +'<label>Календарь: <select id="swWin"><option value="14"'+(c.win===14?' selected':'')+'>14 дней</option><option value="28"'+(c.win===28?' selected':'')+'>28 дней</option></select></label></div>'
+   +'<div class="sw-note">Дойдя до потолка, блок больше не растёт: воздержание постоянно, один день «можно» раз в потолок+1 дней.</div>'
+   +'<div class="sw-row"><label><input type="checkbox" id="swLink"'+(c.link?' checked':'')+'> Начислять награды в приложение (XP, золото, сундуки)</label></div>'
+   +'<div class="sw-row"><label><input type="checkbox" id="swApp"'+(c.appShield?' checked':'')+'> За каждые 7 дней серии давать «Щит чит-дня» приложения</label></div>'
+   +scFields(c)+'<div class="sw-row"><button class="btn" type="button" data-sw="scdef">Числа наград — по умолчанию</button></div>'
+   +'<div class="sw-row"><button class="btn" type="button" data-sw="reset">'+(confirmReset?'Точно начать заново? Журнал сотрётся, начисленные награды останутся':'Начать заново')+'</button>'+(confirmReset?'<button class="btn" type="button" data-sw="cancel">Отмена</button>':'')
+   +'<button class="btn" type="button" data-sw="off">Выключить</button></div></details>';
+  return h;
+}
+function render(force){
+  if(!card) return;
+  var c=S.cfg(), st=S.status(), today=S.today();
+  var s=JSON.stringify([c,S.log(),today,sel,confirmReset,st.pending,S.paidTotals&&S.paidTotals()]);
+  if(!force&&s===sig) return;
+  var ae=doc.activeElement, keep=ae&&card.contains(ae)&&ae.id?ae.id:null, open=card.querySelector('.sw-set')&&card.querySelector('.sw-set').open;
+  sig=s; card.innerHTML=body();
+  if(open){ var d=card.querySelector('.sw-set'); if(d) d.open=true; }
+  if(keep){ var el=doc.getElementById(keep); if(el&&el.focus) try{ el.focus(); }catch(e){} }
+}
+function build(){
+  if(card) return;
+  card=doc.createElement('div'); card.id='rsSweetCard'; card.className='card rs-sw';
+  card.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-sw]'):null; if(!t||!card.contains(t)) return;
+    var a=t.getAttribute('data-sw');
+    if(a==='pick'){ e.preventDefault(); var iso=t.getAttribute('data-iso'); sel=iso===S.today()?null:iso; render(true); return; }
+    if(a==='mark'){ S.mark(t.getAttribute('data-m'),sel||S.today()); }
+    else if(a==='clear'){ S.mark(null,sel||S.today()); }
+    else if(a==='start'){ var v=doc.getElementById('swStart'); S.start(v&&v.value||S.today()); }
+    else if(a==='reset'){ if(!confirmReset){ confirmReset=true; } else { confirmReset=false; sel=null; S.reset(); } }
+    else if(a==='cancel'){ confirmReset=false; }
+    else if(a==='scdef'){ S.setCfg({sc:{}}); }
+    else if(a==='off'){ S.setCfg({on:false}); }
+    else if(a==='on'){ S.setCfg({on:true}); }
+    render(true);
+  });
+  card.addEventListener('change',function(e){
+    var t=e.target; if(!t) return;
+    if(t.id==='swNmax'){ var n=Math.round(+t.value); if(isFinite(n)&&n>=1) S.setCfg({nmax:n}); }
+    else if(t.id==='swWin'){ S.setCfg({win:+t.value}); }
+    else if(t.id==='swLink'){ S.setCfg({link:!!t.checked}); }
+    else if(t.id==='swApp'){ S.setCfg({appShield:!!t.checked}); }
+    else if(t.getAttribute&&t.getAttribute('data-sc')){ var sc={},k; for(k in S.cfg().sc) sc[k]=S.cfg().sc[k]; sc[t.getAttribute('data-sc')]=t.value; S.setCfg({sc:sc}); }
+    render(true);
+  });
+  card.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('data-sw')==='pick'){ e.preventDefault(); e.target.click(); } });
+}
+function mount(){
+  if(!card) build();
+  if(card.isConnected) return true;
+  try{ if(root.RSLayout&&root.RSLayout.register&&root.RSLayout.register('rsSweetCard',card,'🍬 Воздержание от сладкого')) return card.isConnected; }catch(e){}
+  var h=doc.getElementById('rsTabCard')||doc.getElementById('rsResCard')||doc.getElementById('wsCard');
+  if(h&&h.parentNode){ h.insertAdjacentElement('afterend',card); return true; }
+  return false;
+}
+function tick(){
+  var t=S.today(); if(t!==lastDay){ lastDay=t; if(sel&&S.status().started&&S._pure.diffDays(sel,t)>S.BACK) sel=null; }
+  render(false);
+}
+function boot(){
+  var tries=0;
+  (function go(){ if(mount()){ lastDay=S.today(); render(true); } else if(tries++<40) root.setTimeout(go,500); })();
+  root.setInterval(function(){ if(card&&card.isConnected) tick(); },15000);
+  try{ root.addEventListener('rssweet',function(){ render(false); }); root.addEventListener('focus',tick); doc.addEventListener('visibilitychange',function(){ if(!doc.hidden) tick(); }); }catch(e){}
+}
+root.rsSweet.card=function(){ return card; };
+root.rsSweet.render=function(){ render(true); };
+if(doc.readyState==='loading') doc.addEventListener('DOMContentLoaded',boot); else boot();
+})(typeof window!=='undefined'?window:this);
+
+}catch(e){console.warn("Карточка сладкого: не запустилась",e);}
+</script>
+<!--RSSW:END-->
 <!--RSACK:BEGIN-->
 <style id="rsAckCss">
 .ack-box{margin-top:12px;padding:10px 12px;border:1px solid rgba(245,158,11,.35);border-radius:12px;background:rgba(245,158,11,.06)}
