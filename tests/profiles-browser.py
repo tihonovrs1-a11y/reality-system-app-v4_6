@@ -1,6 +1,11 @@
 import asyncio, json, hashlib, sys
 PART=sys.argv[1] if len(sys.argv)>1 else 'all'  # 1 = A–G, 2 = H–I (весь прогон не влезает в 300 с)
 from playwright.async_api import async_playwright
+
+async def QCTX(b,*a,**k):
+    c=await b.new_context(*a,**k)
+    await c.add_init_script("try{localStorage.rs_mq_cfg=JSON.stringify({v:1,on:false,hour:9,items:[]})}catch(e){}")
+    return c
 URL='file:///home/claude/app/index.html'
 ok=0; fails=[]
 def check(name, cond, extra=''):
@@ -23,7 +28,7 @@ async def boot(pg, wait=3500):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--no-sandbox','--use-gl=swiftshader'])
-        ctx=await b.new_context(viewport={'width':1100,'height':1000})
+        ctx=await QCTX(b,viewport={'width':1100,'height':1000})
         pg=await ctx.new_page(); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await route(pg)
@@ -123,7 +128,7 @@ async def main():
         if PART in ('2','all'):
             # ===== H. «демо» и «у меня уже есть данные» на новом устройстве
             for act,label in (('demo','H1 «Демо»'),('cloud','H2 «У меня уже есть данные»')):
-                c2=await b.new_context(viewport={'width':1100,'height':900}); p2=await c2.new_page(); await route(p2)
+                c2=await QCTX(b,viewport={'width':1100,'height':900}); p2=await c2.new_page(); await route(p2)
                 await p2.goto(URL); await p2.wait_for_timeout(3500)
                 await p2.click(f'.rsp-ov [data-a={act}]'); await p2.wait_for_timeout(800)
                 reg=json.loads(await raw(p2,'rs_profiles'))
@@ -132,7 +137,7 @@ async def main():
                 check(label+': после перезагрузки приветствия нет', await p2.evaluate("!document.querySelector('.rsp-ov')"))
                 await c2.close()
             # ===== I. существующий владелец без реестра: ничего не должно мигрировать
-            c3=await b.new_context(viewport={'width':1100,'height':900}); p3=await c3.new_page(); await route(p3)
+            c3=await QCTX(b,viewport={'width':1100,'height':900}); p3=await c3.new_page(); await route(p3)
             await p3.goto(URL); await p3.wait_for_timeout(3000)
             await p3.evaluate("document.querySelectorAll('.rsp-ov').forEach(e=>e.remove())")
             await p3.click('body'); 

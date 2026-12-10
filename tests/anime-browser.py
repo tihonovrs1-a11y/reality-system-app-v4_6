@@ -1,5 +1,10 @@
 import asyncio
 from playwright.async_api import async_playwright
+
+async def QCTX(b,*a,**k):
+    c=await b.new_context(*a,**k)
+    await c.add_init_script("try{localStorage.rs_mq_cfg=JSON.stringify({v:1,on:false,hour:9,items:[]})}catch(e){}")
+    return c
 URL='file:///home/claude/app/index.html'
 ok=0
 def check(name, cond, extra=''):
@@ -11,7 +16,7 @@ PIX="""()=>{const c=document.getElementById('rsScene');if(!c)return -1;const x=c
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--no-sandbox','--use-gl=swiftshader'])
-        ctx=await b.new_context(viewport={'width':1100,'height':900})
+        ctx=await QCTX(b,viewport={'width':1100,'height':900})
         pg=await ctx.new_page(); errs=[]
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route('https://w.dev/**', lambda r: r.fulfill(status=200,content_type='application/json',headers={'access-control-allow-origin':'*'},body='{"ok":true}'))
@@ -59,7 +64,7 @@ async def main():
         bad=[e for e in errs if 'Failed to fetch' not in e]
         check('ошибок страницы нет', not bad, bad[:3])
         # 8. reduced motion
-        ctx2=await b.new_context(viewport={'width':1100,'height':900}, reduced_motion='reduce')
+        ctx2=await QCTX(b,viewport={'width':1100,'height':900}, reduced_motion='reduce')
         p2=await ctx2.new_page(); await p2.route('https://w.dev/**', lambda r: r.fulfill(status=200,content_type='application/json',body='{"ok":true}'))
         await p2.goto(URL); await p2.wait_for_timeout(3500)
         await p2.evaluate("document.querySelectorAll('.rsp-ov').forEach(e=>e.remove())")

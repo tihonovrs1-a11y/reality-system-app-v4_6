@@ -1,5 +1,10 @@
 import asyncio, json, re, datetime
 from playwright.async_api import async_playwright
+
+async def QCTX(b,*a,**k):
+    c=await b.new_context(*a,**k)
+    await c.add_init_script("try{localStorage.rs_mq_cfg=JSON.stringify({v:1,on:false,hour:9,items:[]})}catch(e){}")
+    return c
 URL='file:///home/claude/app/index.html'
 TODAY=datetime.date.today().isoformat()
 ok=0
@@ -11,7 +16,7 @@ def check(name, cond, extra=''):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--no-sandbox','--use-gl=swiftshader'])
-        ctx=await b.new_context(viewport={'width':1100,'height':1000})
+        ctx=await QCTX(b,viewport={'width':1100,'height':1000})
         pg=await ctx.new_page(); errs=[]; fxreq=[]; posts=[]
         net={'down':False}; cloud={'fx':None,'bad':False}
         pg.on('pageerror', lambda e: errs.append(str(e)))

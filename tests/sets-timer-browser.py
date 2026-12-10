@@ -19,7 +19,7 @@ async def tap(pg,sel):
     # координатный тап без прокрутки: встроенная «защита от случайных нажатий» гасит клик в течение 100 мс после scroll
     b=await pg.locator(sel).bounding_box(); await pg.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']/2)
 async def boot(b,vp,**kw):
-    ctx=await b.new_context(viewport=vp,**kw); pg=await ctx.new_page(); errs=[]
+    ctx=await b.new_context(viewport=vp,**kw); await ctx.add_init_script("try{localStorage.rs_mq_cfg=JSON.stringify({v:1,on:false,hour:9,items:[]})}catch(e){}"); pg=await ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.goto(URL); await pg.wait_for_timeout(3500); await pg.evaluate(CLEAN)
     await pg.evaluate("document.getElementById('wsCard').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(300)

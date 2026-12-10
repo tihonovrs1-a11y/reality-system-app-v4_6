@@ -72,7 +72,8 @@ function render(){
   var key=JSON.stringify([s.items.map(function(x){return x.st}),s.idx,s.paused,s.complete,showDone,s.next]);
   if(key!==lastKey){lastKey=key;OV.firstChild.innerHTML=html(s)}
   var c=OV.querySelector('#mqClock');if(c){c.textContent=fmt(s.left)}
-  try{if(s.idx>=0){if(title0===null)title0=doc.title;doc.title=(s.paused?'⏸ ':'⏳ ')+fmt(s.left)+' · Квест'}else if(title0!==null){doc.title=title0;title0=null}}catch(e){}
+  try{var own=!!(window.rsTab&&rsTab.cfg().on&&rsTab.cfg().title&&rsTab.cfg().blocks.quest!==false); /* заголовком занимается индикатор вкладки (tab-src) */
+  if(s.idx>=0&&!own){if(title0===null)title0=doc.title;doc.title=(s.paused?'⏸ ':'⏳ ')+fmt(s.left)+' · Квест'}else if(title0!==null){doc.title=title0;title0=null}}catch(e){}
 }
 window.addEventListener('rsmq',function(ev){
   var t=ev&&ev.detail&&ev.detail.type;
