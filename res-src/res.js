@@ -10,6 +10,11 @@
      восстановление −4 в сутки; день без работы −20 (для сегодняшнего дня не применяется, пока он не закончился); ресурс −25·(минуты/restMin), максимум −40
      зоны: <40 свежий · 40–70 норма · 70–100 пора наполняться · >100 перегруз.
      «Переработка»: B ≥ 70 и за 14 суток не было ни одного ресурсного дня (или B > 100). Нужно дней ресурса: ceil((B−39)/49), минимум 1.
+   (v9.9.38, этап 7) Очки ресурса: время ресурса дополнительно начисляет state.resourcePoints (тот же счётчик, что в шапке «Ресурс» и в
+     «Режиме подзарядки»): resCfg.pts очков за resCfg.blk минут (по умолчанию 4 за 15), пропорционально, не больше DAYMAX минут в сутки. XP не даёт.
+     Журнал выплат state.resPay = {init, d:{iso:очки}} (едет с состоянием): каждый пересчёт сравнивает «положено» и «выплачено» по каждым суткам
+     последних 60 дней и начисляет только разницу — правка/удаление интервала и остановка таймера «раньше» корректно пересчитываются, двойного
+     начисления нет. Первый запуск прошлое задним числом не оплачивает. Дни сезона «rest» очков не дают (нет реальных минут).
    Дни, помеченные в сезоне как «rest» (старый «Режим Наполнения»), считаются ресурсными. */
 (function(){
 'use strict';
@@ -25,7 +30,8 @@ function hms(ms){ms=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(ms/3600
 function dur(min){min=Math.round(min);return min>=60?Math.floor(min/60)+' ч '+p2(min%60)+' мин':min+' мин'}
 function save(){try{persist()}catch(e){}}
 function toast(m,c){try{showToast(m,c||'#34d399')}catch(e){}}
-function C(){var c=state.resCfg=state.resCfg||{};if(!(c.restMin>=60))c.restMin=240;if(!(c.tasksNorm>=TT_MIN))c.tasksNorm=5;return c}
+var DAYMAX=480,PAYWIN=60;
+function C(){var c=state.resCfg=state.resCfg||{};if(!(c.restMin>=60))c.restMin=240;if(!(c.tasksNorm>=TT_MIN))c.tasksNorm=5;if(!(c.pts>=0&&c.pts<=100))c.pts=4;if(!(c.blk>=5&&c.blk<=240))c.blk=15;return c}
 function LG(){return Array.isArray(state.resLog)?state.resLog:(state.resLog=[])}
 function DY(){return state.resDays&&typeof state.resDays==='object'?state.resDays:(state.resDays={})}
 function liveTasks(){return (state.completedToday||[]).length+(state.quickTasks||[]).filter(function(q){return q&&q.done}).length}
@@ -56,6 +62,29 @@ function dayList(now){var cfg=C(),iv=merged(now),t=new Date(now),y=t.getFullYear
  return out}
 function model(now){now=now||Date.now();var days=dayList(now),W=state.work||{};return Object.assign(calc(days,C(),W.target||4),{days:days})}
 
+
+/* ---------- очки ресурса: журнал выплат ---------- */
+function pointsFor(min,cfg){cfg=cfg||C();if(cfg.ptsOn===false||!(min>0))return 0;return Math.floor(Math.min(min,DAYMAX)*cfg.pts/cfg.blk+1e-9)}
+function rawMinutes(now){var iv=merged(now),t=new Date(now),y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),out={};
+ for(var i=PAYWIN-1;i>=0;i--){var a=mid(y,m,d-i),b=mid(y,m,d-i+1),v=minutesIn(iv,a,b);if(v>0)out[isoOf(new Date(a))]=v}return out}
+function PAY(){var p=state.resPay;if(!p||typeof p!=='object'||!p.d||typeof p.d!=='object')p=state.resPay={init:0,d:{}};return p}
+/* пересчитать и начислить разницу; возвращает начисленное (может быть отрицательным) */
+var paying=false;
+function syncPoints(now){if(paying)return 0;paying=true;try{return syncPts(now)}finally{paying=false}}
+function syncPts(now){now=now||Date.now();if(!state)return 0;var cfg=C(),pay=PAY(),mins=rawMinutes(now),keys={},delta=0,ch=false;
+ if(cfg.ptsOn===false)return 0;
+ if(!pay.init){Object.keys(mins).forEach(function(k){pay.d[k]=pointsFor(mins[k],cfg)});pay.init=now;save();return 0}
+ Object.keys(mins).forEach(function(k){keys[k]=1});
+ var cut=isoOf(new Date(now-PAYWIN*DAY));
+ Object.keys(pay.d).forEach(function(k){if(k>=cut)keys[k]=1});
+ Object.keys(keys).forEach(function(k){var t=pointsFor(mins[k]||0,cfg),p=pay.d[k]||0;if(t!==p){delta+=t-p;if(t>0)pay.d[k]=t;else delete pay.d[k];ch=true}});
+ var old=isoOf(new Date(now-(PAYWIN+30)*DAY));Object.keys(pay.d).forEach(function(k){if(k<old){delete pay.d[k];ch=true}});
+ if(delta!==0){try{addResourcePoints(delta)}catch(e){state.resourcePoints=Math.max(0,(state.resourcePoints||0)+delta)}}
+ if(ch){save();try{if(delta!==0&&typeof window.render==='function')window.render()}catch(e){}}
+ return delta}
+function todayInfo(now){now=now||Date.now();var cfg=C(),k=isoOf(new Date(now)),mins=rawMinutes(now)[k]||0,all=model(now).days,t=all[all.length-1];
+ return{min:mins,pts:pointsFor(mins,cfg),burn:Math.round(Math.min(40,t.res/cfg.restMin*25)),on:cfg.ptsOn!==false,total:state.resourcePoints||0}}
+
 /* ---------- действия ---------- */
 function start(){if(state.resRun&&state.resRun.s)return false;state.resRun={s:Date.now()};save();render();toast('🔋 Ресурс пошёл. Можно закрыть вкладку — время считается по часам.');return true}
 function stop(endHHMM){var r=state.resRun;if(!r||!r.s)return false;var now=Date.now(),e=now;
@@ -84,11 +113,13 @@ function housekeeping(){var k=isoOf(new Date()),h=state.work&&state.work.rh,ch=f
  if(ch)save()}
 
 /* ---------- интерфейс ---------- */
+function todayRow(){var i=todayInfo();if(!i.on)return '<div class="rs-note">Очки за время ресурса выключены.</div>';
+ var c=C();return '<div class="rs-note rs-pts">Сегодня: '+dur(i.min)+' → <b>+'+i.pts+' оч. ресурса</b> ('+c.pts+' за '+c.blk+' мин) · выгорание <b>−'+i.burn+'%</b> · всего очков: '+i.total+'</div>'}
 var COL={fresh:'#34d399',norm:'#a3e635',full:'#f59e0b',over:'#ef4444'},ZN={fresh:'свежий',norm:'в норме',full:'пора наполняться',over:'перегруз'};
 var card=document.createElement('div');card.id='rsResCard';card.className='card rs-res';
 function spark(m){var s=m.series.slice(-14),w=14*16,h=36;return '<svg viewBox="0 0 '+w+' '+h+'" class="rs-sp" preserveAspectRatio="none">'+s.map(function(x,i){var v=Math.min(100,x.B),hh=Math.max(1,v/100*h),z=x.B>100?'over':x.B>=70?'full':x.B>=40?'norm':'fresh';
   return '<rect x="'+(i*16+2)+'" y="'+(h-hh)+'" width="12" height="'+hh+'" fill="'+COL[z]+'" opacity="'+(i===s.length-1?1:.6)+'"><title>'+x.d+': '+x.B+'%'+(x.res?' · ресурс '+dur(x.res):'')+'</title></rect>'}).join('')+'</svg>'}
-function render(){if(!state)return;var now=Date.now(),m=model(now),c=C(),run=state.resRun&&state.resRun.s?state.resRun:null,today=m.days[m.days.length-1],box=card,
+function render(){if(!state)return;var now=Date.now();syncPoints(now);var m=model(now),c=C(),run=state.resRun&&state.resRun.s?state.resRun:null,today=m.days[m.days.length-1],box=card,
  pl=todayPlan(),open=box.dataset.open||'';
  var msg=m.zone==='fresh'?'Свежий: можно нагружаться.':m.zone==='norm'?'В норме'+(m.streak>1?'. Подряд рабочих дней: '+m.streak+' — не забудь дать себе паузу.':'.'):
   m.zone==='full'?'Пора наполняться: нужно ещё около '+m.need+' ресурсн. '+(m.need===1?'дня':'дн.')+'.':'Перегруз! Нужно минимум '+m.need+' ресурсн. '+(m.need<5?'дня':'дн.')+' подряд.';
@@ -99,17 +130,21 @@ function render(){if(!state)return;var now=Date.now(),m=model(now),c=C(),run=sta
  box.innerHTML='<div class="card-title"><span>🔋 Ресурс и выгорание</span><span class="rs-pct" style="color:'+COL[m.zone]+'">'+m.B+'%</span></div>'
   +'<div class="rs-gauge"><i style="width:'+Math.min(100,m.B)+'%;background:'+COL[m.zone]+'"></i><s style="left:40%"></s><s style="left:70%"></s></div>'
   +'<div class="rs-st" style="color:'+COL[m.zone]+'"><b>'+ZN[m.zone]+'</b>'+(m.overwork?' · <b>⚠ переработка</b>':'')+'</div><div class="rs-note">'+msg+(m.overwork&&m.zone!=='over'?' За последние 14 дней не было ни одного ресурсного дня (≥ '+dur(c.restMin)+').':'')+'</div>'
-  +spark(m)+runRow
+  +spark(m)+runRow+todayRow()
   +'<details data-k="add"'+(open==='add'?' open':'')+'><summary>＋ Добавить интервал (в том числе задним числом)</summary><div class="rs-f"><input type="date" id="rsResD" value="'+isoOf(new Date())+'"><input type="time" id="rsResA" value="'+p2(Math.floor(Math.max(0,nowM-60)/60))+':'+p2(Math.max(0,nowM-60)%60)+'"> — <input type="time" id="rsResB" value="'+p2(Math.floor(nowM/60))+':'+p2(nowM%60)+'"><button class="btn-mini rs-go" data-r="add">Добавить</button></div></details>'
   +'<details data-k="plan"'+(open==='plan'?' open':'')+'><summary>🗓 Окно ресурса в плане дня'+(pl?' · '+p2(Math.floor(pl.s/60))+':'+p2(pl.s%60)+'–'+p2(Math.floor(pl.e/60))+':'+p2(pl.e%60):'')+'</summary><div class="rs-f"><input type="time" id="rsResPA" value="'+p2(Math.floor(f/60))+':'+p2(f%60)+'"> — <input type="time" id="rsResPB" value="'+p2(Math.floor(Math.min(1439,f+60)/60))+':'+p2(Math.min(1439,f+60)%60)+'"><button class="btn-mini rs-go" data-r="plan">В план</button>'+(pl?'<button class="btn-mini" data-r="unplan">Убрать</button>':'')+'</div><div class="rs-note">Подходы в это время не планируются, Telegram напомнит о начале и конце.</div></details>'
   +'<details data-k="hist"'+(open==='hist'?' open':'')+'><summary>🗂 Интервалы и настройки</summary>'+hist
   +'<div class="rs-f"><label>«Ресурсный день» от <input type="number" id="rsResRest" min="60" max="720" step="30" value="'+c.restMin+'"> мин</label><label>Норма задач в день <input type="number" id="rsResTn" min="1" max="30" value="'+c.tasksNorm+'"></label></div>'
+  +'<div class="rs-f"><label><input type="checkbox" id="rsResPtsOn"'+(c.ptsOn===false?'':' checked')+'> Очки ресурса за время</label><label><input type="number" id="rsResPts" min="0" max="100" value="'+c.pts+'"> оч. за <input type="number" id="rsResBlk" min="5" max="240" step="5" value="'+c.blk+'"> мин</label></div>'
   +'<div class="rs-note">Выгорание растёт от выполненных подходов и задач, и тем сильнее, чем больше рабочих дней подряд; снижается днями без работы и временем ресурса. XP ресурсный режим не даёт.</div></details>'}
 card.addEventListener('toggle',function(e){var d=e.target;if(d&&d.tagName==='DETAILS'){if(d.open)card.dataset.open=d.dataset.k;else if(card.dataset.open===d.dataset.k)card.dataset.open=''}},true);
 card.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.r)return;var a=b.dataset.r,v=function(id){var el=$(id);return el?el.value:''};
  if(a==='start')start();else if(a==='stop')stop(v('rsResEnd'));else if(a==='add')add(v('rsResD'),v('rsResA'),v('rsResB'));else if(a==='del')del(b.dataset.id);
  else if(a==='plan')planWindow(v('rsResPA'),v('rsResPB'));else if(a==='unplan')unplan()});
-card.addEventListener('change',function(e){var t=e.target,c=C();if(t.id==='rsResRest'){c.restMin=Math.max(60,Math.min(720,+t.value||240));save();render()}else if(t.id==='rsResTn'){c.tasksNorm=Math.max(1,Math.min(30,+t.value||5));save();render()}});
+card.addEventListener('change',function(e){var t=e.target,c=C();if(t.id==='rsResRest'){c.restMin=Math.max(60,Math.min(720,+t.value||240));save();render()}else if(t.id==='rsResTn'){c.tasksNorm=Math.max(1,Math.min(30,+t.value||5));save();render()}
+ else if(t.id==='rsResPtsOn'){c.ptsOn=!!t.checked;if(c.ptsOn)PAY().init=0;save();render()}
+ else if(t.id==='rsResPts'){c.pts=Math.max(0,Math.min(100,+t.value||0));PAY().init=0;save();render()}
+ else if(t.id==='rsResBlk'){c.blk=Math.max(5,Math.min(240,+t.value||15));PAY().init=0;save();render()}});
 
 function mount(){if(card.isConnected)return true;
  if(window.RSLayout&&RSLayout.register&&RSLayout.register('rsResCard',card,'🔋 Ресурс и шкала выгорания'))return card.isConnected;
@@ -120,5 +155,5 @@ function tickClock(){var r=state.resRun;var el=$('rsResClock');if(r&&r.s&&el)el.
 var tries=0;(function boot(){if(mount()){housekeeping();render()}else if(tries++<40)setTimeout(boot,500)})();
 setInterval(tickClock,1000);setInterval(function(){housekeeping();var a=document.activeElement;if(card.contains(a)&&/INPUT/.test(a.tagName))return;render()},30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){housekeeping();render()}});
-window.rsRes={model:model,calc:calc,start:start,stop:stop,add:add,del:del,planWindow:planWindow,unplan:unplan,render:render,housekeeping:housekeeping,cfg:C};
+window.rsRes={pointsFor:pointsFor,syncPoints:syncPoints,todayInfo:todayInfo,model:model,calc:calc,start:start,stop:stop,add:add,del:del,planWindow:planWindow,unplan:unplan,render:render,housekeeping:housekeeping,cfg:C};
 })();

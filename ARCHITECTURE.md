@@ -154,3 +154,19 @@ path:{v:1,on,start,phases[4]{n,name,from,to,kind,label,target},days{'ГГГГ-М
 Во вкладку браузера сладкое не выводится. Карточки «🪟 Вкладка» и «🍬 Воздержание» ставятся на главный экран один раз (флаг `tabSwAdded` в раскладке, после «Курса»).
 
 Тесты: `tests/tab-core.test.mjs`, `tests/tab-browser.py`, `tests/tab-mosaic-browser.py`, `tests/sweet-core.test.mjs`, `tests/sweet-score.test.mjs`, `tests/sweet-ui-browser.py`, `tests/sweet-pay-browser.py`.
+
+
+## v9.9.38: квест, автозавершение дня, синхронизация квеста, очки ресурса
+
+Подробности и правила слияния: `SPEC-v9938.md`. Модули собираются своими `build.py` и вставляются в `index.html` между маркерами; повторный запуск заменяет блок.
+
+| Каталог | Блок | Роль |
+|---|---|---|
+| `quest-src/` | `RSMQ` | `quest.js` — ядро квеста (расписание, долг, `why()`, слияние `syncPack`/`syncMerge`, метки `u`/`ut`); `quest-ui.js` + `quest.css` — окно, редактор, иконка синхронизации `.mq-sy` и панель |
+| `mqsync-src/` | `RSMQSYNC` (перед `RSDC`) | синхронизация квеста через отдельный файл `reality-system-mq.json` в том же Gist; доступ через `window.rsSyncAuth()`; API `window.rsMQSync` (`info`, `run`), событие `rsmqsync` |
+| `dayclose-src/` | `RSDC` | рабочий день до 5:00 (`state.dayClose`), автозавершение `finishDay({auto,dayIso})`, плашка «День не завершён», отсрочка `deferManual`, напоминания `nagTick` |
+| `res-src/` | `RSRES` | к прежнему ресурсу добавлены очки: `pointsFor`, `syncPoints`, `todayInfo`, журнал выплат `state.resPay`, настройки `state.resCfg.pts/blk` |
+
+Порядок сборки: `quest-src` → `mqsync-src` → `dayclose-src` → `res-src` (затем остальные, как раньше). В блок основной синхронизации добавлена одна строка `window.rsSyncAuth`; основной файл `reality-system.json` и его логика не менялись. Часы квеста — абсолютные метки, расхождение часов устройств сдвигает отсчёт на ту же величину; замер идёт по `updated_at` ответа GitHub на запись.
+
+Тесты v9.9.38 (`tests/`): `mq-core.test.mjs`, `mq-sync-core.test.mjs`, `dayclose-core.test.mjs` (чистая логика, node); `mq-ui-browser.py`, `mq-debt-browser.py`, `mq-sync-browser.py` (поддельный Gist), `mq-sy-browser.py`, `dayclose-browser.py`, `dayclose-nag-browser.py`, `res-points-browser.py` (Playwright). Браузерные тесты используют путь `file:///home/claude/app/app/index.html` (в пакете символическая ссылка `app -> .` не лежит: создай её командой `ln -sfn . app` в корне распакованного пакета) и запускаются по одному; часть из них зависит от часов контейнера (`dayclose-browser.py` ≥ 5:00, `mq-ui-browser.py` ≥ 9:00 по времени страницы).

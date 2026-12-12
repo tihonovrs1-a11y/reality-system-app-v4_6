@@ -3895,7 +3895,8 @@ html.rl-pcforce body{min-width:1280px}
   }
 
   /* ---------- FINISH DAY ---------- */
-  function finishDay() {
+  function finishDay(opts) {
+    opts = (opts && typeof opts === 'object' && !opts.target) ? opts : {}; /* {auto,dayIso} — тихое закрытие от rsDC (dayclose-src) */
     const todayXp = getTodayXp();
     let msg = '', icon = '🌙';
     if (todayXp >= 30) { addSkillAndCampaignXp('STR', 'Режим и восстановление', 10); addResourcePoints(20); }
@@ -3907,7 +3908,7 @@ html.rl-pcforce body{min-width:1280px}
 
     const season = getActiveSeason();
     if (season) {
-      const todayIso = localIso();
+      const todayIso = opts.dayIso || localIso();
       const targetDay = season.days.find(d => d.isoStr === todayIso) || season.days.find(d => d.dayNum === state.selectedSeasonDay);
       if (targetDay) {
         const hadReels = isQuestDone('q_reels_prod') || isQuestDone('q_big_prod');
@@ -3939,7 +3940,7 @@ html.rl-pcforce body{min-width:1280px}
       msg = `Набрано ${todayXp} XP (Ранг E). Уровень, Навыки и Золото сохранены!`;
     }
 
-    logChronicle(`Завершён день (${todayXp} XP, Ранг ${getRankInfo(todayXp).letter})`);
+    logChronicle(`${opts.auto ? 'Автоматически завершён день' : 'Завершён день'} (${todayXp} XP, Ранг ${getRankInfo(todayXp).letter})`);
     const rsGone = window.rsLifeSweep ? window.rsLifeSweep() : 0;
     if (rsGone) { const gn = (window.rsLifeGoneNames || []).slice(0, 8); msg += `\n\n🧹 Выполненное с истёкшим сроком жизни исчезло: ${rsGone}.` + (gn.length ? '\n' + gn.map(x => '• ' + x).join('\n') : ''); if (gn.length) logChronicle('Разовые миссии выполнены и убраны: ' + gn.join('; ')); }
     state.completedToday = [];
@@ -3950,6 +3951,8 @@ html.rl-pcforce body{min-width:1280px}
     state.quests.forEach(q => { (q.subtasks || []).forEach(s => { s.done = false; }); });
     if (window.rsLifeRestore) window.rsLifeRestore();
     state.multiplier = 1;
+    try { if (window.rsDC) window.rsDC.mark(opts, todayXp, icon, msg); } catch (_) {}
+    if (opts.auto) { saveState(); try { showToast('🌙 День закрыт автоматически: ' + todayXp + ' XP', '#06b6d4'); } catch (_) {} return; }
     playSound('levelup');
     saveState();
     openModal(icon, 'Итоги дня зафиксированы', msg);
@@ -6651,7 +6654,7 @@ const _render=window.render; window.render=function(){ ensure(state); if(state!=
 const _sw=window.switchTab; window.switchTab=function(t){_sw(t);playSound('tab');renderIns()};
 const _sb=window.strikeBoss; window.strikeBoss=function(id,e){const g=state.gold;_sb(id,e);if(state.gold<g){playSound('hit');document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');burst(innerWidth/2,innerHeight/3,40,['#ef4444','#f97316','#fbbf24'])}};
 const _om=window.openModal; window.openModal=function(i,t,d){_om(i,t,d);if(['🎁','🪙','👑','⚡'].includes(i)){playSound('chest');burst(innerWidth/2,innerHeight/2,90)}};
-const _fd=window.finishDay; window.finishDay=function(){const t=getTodayXp(),k=localIso();state.xpHistory[k]=Math.max(state.xpHistory[k]||0,t);prevXp=0;_fd();prevXp=state.totalXp;if(t>=100)rain()};
+const _fd=window.finishDay; window.finishDay=function(o){const t=getTodayXp(),k=(o&&o.dayIso)||localIso();state.xpHistory[k]=Math.max(state.xpHistory[k]||0,t);prevXp=0;_fd(o);prevXp=state.totalXp;if(t>=100&&!(o&&o.auto))rain()};
 const _dd=window.doDefeatBoss; if(_dd)window.doDefeatBoss=function(a,b){_dd(a,b);rain();playSound('levelup')};
 setInterval(()=>{const r=typeof timerRunning!=='undefined'&&timerRunning;document.body.classList.toggle('focus-run',r);
   if(r&&timerRemaining<=5&&timerRemaining>0)SFX.tick&&state.sfx.on&&SFX.tick()},1000);
@@ -6712,8 +6715,8 @@ function markRest(n){const s=getActiveSeason();if(!s)return;const t=new Date();f
  if(day&&['empty','red'].includes(day.status)){day.status='rest';day.note=(day.note?day.note+' / ':'')+'Ресурсонаполнение: заряжал батарейку'}}}
 const _crs=window.completeRechargeSession;window.completeRechargeSession=function(){const p=state.resourcePoints,n=state.rechargeDaysSelected||1;_crs();if(state.resourcePoints<p){markRest(n);fxRain();playSound('rest');saveState()}};
 const _trm=window.toggleRechargeMode;window.toggleRechargeMode=function(){_trm();if(document.body.classList.contains('recharge-active'))playSound('rest')};
-const _fd=window.finishDay;window.finishDay=function(){const s=getActiveSeason(),d=s&&s.days.find(x=>x.isoStr===iso()),rest=d&&d.status==='rest';
- if(rest&&getTodayXp()<30&&!state.cheatDays)state.cheatDays=1; _fd(); if(rest){const dd=getActiveSeason().days.find(x=>x.isoStr===iso());if(dd)dd.status='rest';saveState()}};
+const _fd=window.finishDay;window.finishDay=function(o){const di=(o&&o.dayIso)||iso(),s=getActiveSeason(),d=s&&s.days.find(x=>x.isoStr===di),rest=d&&d.status==='rest';
+ if(rest&&getTodayXp()<30&&!state.cheatDays)state.cheatDays=1; _fd(o); if(rest){const dd=getActiveSeason().days.find(x=>x.isoStr===di);if(dd)dd.status='rest';saveState()}};
 const _sde=window.saveDayEditor;window.saveDayEditor=function(){const s=getActiveSeason(),d=s&&s.days.find(x=>x.dayNum===state.selectedSeasonDay),o=d&&d.status;_sde();const n=d&&d.status;
  if(o!==n){const el=document.querySelector('.day-tile.selected'),r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0},x=r.left+r.width/2,y=r.top+r.height/2;
   if(n==='glove'){playSound('levelup');fxBurst(x,y,80)}else if(n==='purple'){playSound('ach');fxBurst(x,y,40,['#8b5cf6','#c084fc'])}else if(n==='green'){playSound('xp');fxBurst(x,y,30,['#10b981','#34d399'])}else if(n==='rest'){playSound('rest');fxBurst(x,y,30,['#2dd4bf','#a7f3d0'])}else if(n==='red')playSound('err')}};
@@ -6903,6 +6906,8 @@ async function sync(manual,force,fpush){if(busy||!cfg.token)return;busy=true;set
  catch(e){setSt('⚠ ошибка ('+e.message+')');if(manual)showToast('Ошибка синхронизации: '+e.message,'var(--accent-red)')}
  finally{busy=false}}
 window.syncNow=()=>sync(true);
+window.rsSyncStatus=()=>({on:!!cfg.token,last:cfg.last||0,busy:busy,ro:!!cfg.ro,base:cfg.base||0,rt:cfg.rt||0});
+window.rsSyncAuth=()=>({token:cfg.token||'',gist:cfg.gist||'',ro:!!cfg.ro});/* для синхронизации квеста (mqsync-src): доступ к тому же Gist */
 window.syncForce=()=>{if(!cfg.token||!cfg.gist)return showToast('Сначала подключите синхронизацию','var(--accent-red)');
  askConfirm('Принудительно загрузить данные из облака? Данные этого устройства будут заменены (копия сохранится в истории версий).',()=>{sync(true,true)},'Загрузить из облака')};
 window.syncConnect=()=>{const t=$('syTok').value.trim(),g=$('syGist').value.trim();if(!t)return showToast('Вставьте токен GitHub','var(--accent-red)');
@@ -6939,9 +6944,15 @@ const vc={};
 function restoreObj(o,label){const s=sumOf(o);askConfirm(`Восстановить версию «${label}»?\nXP ${s.xp} · золото ${s.gold} · серия ${s.streak} · миссий ${s.q}.\nТекущие данные сохранятся в истории, а эта версия станет основной на всех устройствах.`,()=>{applyState(o,'Перед откатом');state.updatedAt=Date.now();saveState();lastSig=sig();if(cfg.token)sync(true,false,true);showToast('⏪ Версия восстановлена','#10b981');setTimeout(syHist,400)},'Восстановить')}
 window.syHist=async()=>{const box=$('syHist');if(!box)return;box.innerHTML='<div class="hs">Загрузка…</div>';
  const loc=await snapList();let cloud=[],err='';
- if(cfg.token&&cfg.gist){try{cloud=await api('/gists/'+cfg.gist+'/commits?per_page=30')}catch(e){err=e.message}}
+ if(cfg.token&&cfg.gist){try{
+  /* (v9.9.38, этап 8) отправки утреннего квеста (файл reality-system-mq.json) — отдельные коммиты Gist без изменений основных данных: скрываем их, показываем только версии, где изменился reality-system.json */
+  const all=await api('/gists/'+cfg.gist+'/commits?per_page=100'),ms=(window.__rsMsig=window.__rsMsig||{}),N=Math.min(all.length,45),sg=new Array(N);
+  const mainSig=async sha=>{if(ms[sha]!==undefined)return ms[sha];const g=await api('/gists/'+cfg.gist+'/'+sha),f=g.files&&g.files[FN];let r='';if(f){if(!f.truncated&&typeof f.content==='string'){let h=0;for(let i=0;i<f.content.length;i++)h=(h*31+f.content.charCodeAt(i))|0;r=f.content.length+':'+h}else r=f.size+':'+f.raw_url}ms[sha]=r;return r};
+  for(let i=0;i<N;i+=6){box.innerHTML='<div class="hs">Загрузка… проверяю версии '+Math.min(i+6,N)+' из '+N+'</div>';await Promise.all(all.slice(i,i+6).map(async(c,j)=>{try{sg[i+j]=await mainSig(c.version)}catch(e){sg[i+j]=null}}))}
+  cloud=all.filter((c,i)=>i>=N||i===N-1||sg[i]===null||sg[i]!==sg[i+1]).slice(0,30)
+ }catch(e){err=e.message}}
  const row=(d,h,b)=>`<div class="hrow"><span class="hd">${d}</span><span class="hs">${h}</span>${b}</div>`;
- box.innerHTML=`<div class="hh">☁️ Версии в облаке (GitHub)</div>${cfg.token?(err?`<div class="hs">Не удалось загрузить: ${esc(err)}</div>`:cloud.length?cloud.map(c=>row(fmt(c.committed_at),`<span data-hs="${c.version}">…</span>`,`<button class="btn-mini" data-cv="${c.version}">⏪ Восстановить</button>`)).join(''):'<div class="hs">Пока нет версий</div>'):'<div class="hs">Подключите синхронизацию, чтобы видеть версии облака.</div>'}
+ box.innerHTML=`<div class="hh">☁️ Версии в облаке (GitHub)</div>${cfg.token&&!err?'<div class="hs">Отправки утреннего квеста скрыты: показаны версии, где менялись основные данные.</div>':''}${cfg.token?(err?`<div class="hs">Не удалось загрузить: ${esc(err)}</div>`:cloud.length?cloud.map(c=>row(fmt(c.committed_at),`<span data-hs="${c.version}">…</span>`,`<button class="btn-mini" data-cv="${c.version}">⏪ Восстановить</button>`)).join(''):'<div class="hs">Пока нет версий</div>'):'<div class="hs">Подключите синхронизацию, чтобы видеть версии облака.</div>'}
   <div class="hh">💾 Копии на этом устройстве</div>${loc.length?loc.map(r=>row(fmt(r.t),esc(r.why)+` · XP ${r.sum.xp} · 🪙${r.sum.gold} · 🔥${r.sum.streak}`,`<button class="btn-mini" data-ls="${r.id}">⏪ Восстановить</button>`)).join(''):'<div class="hs">Копий пока нет — они создаются перед каждой загрузкой из облака и раз в сутки.</div>'}`;
  box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cv){const sha=b.dataset.cv;b.disabled=true;try{const o=vc[sha]||(vc[sha]=await readGist(await api('/gists/'+cfg.gist+'/'+sha)));restoreObj(o,fmt(cloud.find(c=>c.version===sha).committed_at))}catch(er){showToast('Не удалось загрузить версию: '+er.message,'var(--accent-red)')}b.disabled=false}
@@ -15499,6 +15510,11 @@ try{
      восстановление −4 в сутки; день без работы −20 (для сегодняшнего дня не применяется, пока он не закончился); ресурс −25·(минуты/restMin), максимум −40
      зоны: <40 свежий · 40–70 норма · 70–100 пора наполняться · >100 перегруз.
      «Переработка»: B ≥ 70 и за 14 суток не было ни одного ресурсного дня (или B > 100). Нужно дней ресурса: ceil((B−39)/49), минимум 1.
+   (v9.9.38, этап 7) Очки ресурса: время ресурса дополнительно начисляет state.resourcePoints (тот же счётчик, что в шапке «Ресурс» и в
+     «Режиме подзарядки»): resCfg.pts очков за resCfg.blk минут (по умолчанию 4 за 15), пропорционально, не больше DAYMAX минут в сутки. XP не даёт.
+     Журнал выплат state.resPay = {init, d:{iso:очки}} (едет с состоянием): каждый пересчёт сравнивает «положено» и «выплачено» по каждым суткам
+     последних 60 дней и начисляет только разницу — правка/удаление интервала и остановка таймера «раньше» корректно пересчитываются, двойного
+     начисления нет. Первый запуск прошлое задним числом не оплачивает. Дни сезона «rest» очков не дают (нет реальных минут).
    Дни, помеченные в сезоне как «rest» (старый «Режим Наполнения»), считаются ресурсными. */
 (function(){
 'use strict';
@@ -15514,7 +15530,8 @@ function hms(ms){ms=Math.max(0,Math.floor(ms/1000));return p2(Math.floor(ms/3600
 function dur(min){min=Math.round(min);return min>=60?Math.floor(min/60)+' ч '+p2(min%60)+' мин':min+' мин'}
 function save(){try{persist()}catch(e){}}
 function toast(m,c){try{showToast(m,c||'#34d399')}catch(e){}}
-function C(){var c=state.resCfg=state.resCfg||{};if(!(c.restMin>=60))c.restMin=240;if(!(c.tasksNorm>=TT_MIN))c.tasksNorm=5;return c}
+var DAYMAX=480,PAYWIN=60;
+function C(){var c=state.resCfg=state.resCfg||{};if(!(c.restMin>=60))c.restMin=240;if(!(c.tasksNorm>=TT_MIN))c.tasksNorm=5;if(!(c.pts>=0&&c.pts<=100))c.pts=4;if(!(c.blk>=5&&c.blk<=240))c.blk=15;return c}
 function LG(){return Array.isArray(state.resLog)?state.resLog:(state.resLog=[])}
 function DY(){return state.resDays&&typeof state.resDays==='object'?state.resDays:(state.resDays={})}
 function liveTasks(){return (state.completedToday||[]).length+(state.quickTasks||[]).filter(function(q){return q&&q.done}).length}
@@ -15545,6 +15562,29 @@ function dayList(now){var cfg=C(),iv=merged(now),t=new Date(now),y=t.getFullYear
  return out}
 function model(now){now=now||Date.now();var days=dayList(now),W=state.work||{};return Object.assign(calc(days,C(),W.target||4),{days:days})}
 
+
+/* ---------- очки ресурса: журнал выплат ---------- */
+function pointsFor(min,cfg){cfg=cfg||C();if(cfg.ptsOn===false||!(min>0))return 0;return Math.floor(Math.min(min,DAYMAX)*cfg.pts/cfg.blk+1e-9)}
+function rawMinutes(now){var iv=merged(now),t=new Date(now),y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),out={};
+ for(var i=PAYWIN-1;i>=0;i--){var a=mid(y,m,d-i),b=mid(y,m,d-i+1),v=minutesIn(iv,a,b);if(v>0)out[isoOf(new Date(a))]=v}return out}
+function PAY(){var p=state.resPay;if(!p||typeof p!=='object'||!p.d||typeof p.d!=='object')p=state.resPay={init:0,d:{}};return p}
+/* пересчитать и начислить разницу; возвращает начисленное (может быть отрицательным) */
+var paying=false;
+function syncPoints(now){if(paying)return 0;paying=true;try{return syncPts(now)}finally{paying=false}}
+function syncPts(now){now=now||Date.now();if(!state)return 0;var cfg=C(),pay=PAY(),mins=rawMinutes(now),keys={},delta=0,ch=false;
+ if(cfg.ptsOn===false)return 0;
+ if(!pay.init){Object.keys(mins).forEach(function(k){pay.d[k]=pointsFor(mins[k],cfg)});pay.init=now;save();return 0}
+ Object.keys(mins).forEach(function(k){keys[k]=1});
+ var cut=isoOf(new Date(now-PAYWIN*DAY));
+ Object.keys(pay.d).forEach(function(k){if(k>=cut)keys[k]=1});
+ Object.keys(keys).forEach(function(k){var t=pointsFor(mins[k]||0,cfg),p=pay.d[k]||0;if(t!==p){delta+=t-p;if(t>0)pay.d[k]=t;else delete pay.d[k];ch=true}});
+ var old=isoOf(new Date(now-(PAYWIN+30)*DAY));Object.keys(pay.d).forEach(function(k){if(k<old){delete pay.d[k];ch=true}});
+ if(delta!==0){try{addResourcePoints(delta)}catch(e){state.resourcePoints=Math.max(0,(state.resourcePoints||0)+delta)}}
+ if(ch){save();try{if(delta!==0&&typeof window.render==='function')window.render()}catch(e){}}
+ return delta}
+function todayInfo(now){now=now||Date.now();var cfg=C(),k=isoOf(new Date(now)),mins=rawMinutes(now)[k]||0,all=model(now).days,t=all[all.length-1];
+ return{min:mins,pts:pointsFor(mins,cfg),burn:Math.round(Math.min(40,t.res/cfg.restMin*25)),on:cfg.ptsOn!==false,total:state.resourcePoints||0}}
+
 /* ---------- действия ---------- */
 function start(){if(state.resRun&&state.resRun.s)return false;state.resRun={s:Date.now()};save();render();toast('🔋 Ресурс пошёл. Можно закрыть вкладку — время считается по часам.');return true}
 function stop(endHHMM){var r=state.resRun;if(!r||!r.s)return false;var now=Date.now(),e=now;
@@ -15573,11 +15613,13 @@ function housekeeping(){var k=isoOf(new Date()),h=state.work&&state.work.rh,ch=f
  if(ch)save()}
 
 /* ---------- интерфейс ---------- */
+function todayRow(){var i=todayInfo();if(!i.on)return '<div class="rs-note">Очки за время ресурса выключены.</div>';
+ var c=C();return '<div class="rs-note rs-pts">Сегодня: '+dur(i.min)+' → <b>+'+i.pts+' оч. ресурса</b> ('+c.pts+' за '+c.blk+' мин) · выгорание <b>−'+i.burn+'%</b> · всего очков: '+i.total+'</div>'}
 var COL={fresh:'#34d399',norm:'#a3e635',full:'#f59e0b',over:'#ef4444'},ZN={fresh:'свежий',norm:'в норме',full:'пора наполняться',over:'перегруз'};
 var card=document.createElement('div');card.id='rsResCard';card.className='card rs-res';
 function spark(m){var s=m.series.slice(-14),w=14*16,h=36;return '<svg viewBox="0 0 '+w+' '+h+'" class="rs-sp" preserveAspectRatio="none">'+s.map(function(x,i){var v=Math.min(100,x.B),hh=Math.max(1,v/100*h),z=x.B>100?'over':x.B>=70?'full':x.B>=40?'norm':'fresh';
   return '<rect x="'+(i*16+2)+'" y="'+(h-hh)+'" width="12" height="'+hh+'" fill="'+COL[z]+'" opacity="'+(i===s.length-1?1:.6)+'"><title>'+x.d+': '+x.B+'%'+(x.res?' · ресурс '+dur(x.res):'')+'</title></rect>'}).join('')+'</svg>'}
-function render(){if(!state)return;var now=Date.now(),m=model(now),c=C(),run=state.resRun&&state.resRun.s?state.resRun:null,today=m.days[m.days.length-1],box=card,
+function render(){if(!state)return;var now=Date.now();syncPoints(now);var m=model(now),c=C(),run=state.resRun&&state.resRun.s?state.resRun:null,today=m.days[m.days.length-1],box=card,
  pl=todayPlan(),open=box.dataset.open||'';
  var msg=m.zone==='fresh'?'Свежий: можно нагружаться.':m.zone==='norm'?'В норме'+(m.streak>1?'. Подряд рабочих дней: '+m.streak+' — не забудь дать себе паузу.':'.'):
   m.zone==='full'?'Пора наполняться: нужно ещё около '+m.need+' ресурсн. '+(m.need===1?'дня':'дн.')+'.':'Перегруз! Нужно минимум '+m.need+' ресурсн. '+(m.need<5?'дня':'дн.')+' подряд.';
@@ -15588,17 +15630,21 @@ function render(){if(!state)return;var now=Date.now(),m=model(now),c=C(),run=sta
  box.innerHTML='<div class="card-title"><span>🔋 Ресурс и выгорание</span><span class="rs-pct" style="color:'+COL[m.zone]+'">'+m.B+'%</span></div>'
   +'<div class="rs-gauge"><i style="width:'+Math.min(100,m.B)+'%;background:'+COL[m.zone]+'"></i><s style="left:40%"></s><s style="left:70%"></s></div>'
   +'<div class="rs-st" style="color:'+COL[m.zone]+'"><b>'+ZN[m.zone]+'</b>'+(m.overwork?' · <b>⚠ переработка</b>':'')+'</div><div class="rs-note">'+msg+(m.overwork&&m.zone!=='over'?' За последние 14 дней не было ни одного ресурсного дня (≥ '+dur(c.restMin)+').':'')+'</div>'
-  +spark(m)+runRow
+  +spark(m)+runRow+todayRow()
   +'<details data-k="add"'+(open==='add'?' open':'')+'><summary>＋ Добавить интервал (в том числе задним числом)</summary><div class="rs-f"><input type="date" id="rsResD" value="'+isoOf(new Date())+'"><input type="time" id="rsResA" value="'+p2(Math.floor(Math.max(0,nowM-60)/60))+':'+p2(Math.max(0,nowM-60)%60)+'"> — <input type="time" id="rsResB" value="'+p2(Math.floor(nowM/60))+':'+p2(nowM%60)+'"><button class="btn-mini rs-go" data-r="add">Добавить</button></div></details>'
   +'<details data-k="plan"'+(open==='plan'?' open':'')+'><summary>🗓 Окно ресурса в плане дня'+(pl?' · '+p2(Math.floor(pl.s/60))+':'+p2(pl.s%60)+'–'+p2(Math.floor(pl.e/60))+':'+p2(pl.e%60):'')+'</summary><div class="rs-f"><input type="time" id="rsResPA" value="'+p2(Math.floor(f/60))+':'+p2(f%60)+'"> — <input type="time" id="rsResPB" value="'+p2(Math.floor(Math.min(1439,f+60)/60))+':'+p2(Math.min(1439,f+60)%60)+'"><button class="btn-mini rs-go" data-r="plan">В план</button>'+(pl?'<button class="btn-mini" data-r="unplan">Убрать</button>':'')+'</div><div class="rs-note">Подходы в это время не планируются, Telegram напомнит о начале и конце.</div></details>'
   +'<details data-k="hist"'+(open==='hist'?' open':'')+'><summary>🗂 Интервалы и настройки</summary>'+hist
   +'<div class="rs-f"><label>«Ресурсный день» от <input type="number" id="rsResRest" min="60" max="720" step="30" value="'+c.restMin+'"> мин</label><label>Норма задач в день <input type="number" id="rsResTn" min="1" max="30" value="'+c.tasksNorm+'"></label></div>'
+  +'<div class="rs-f"><label><input type="checkbox" id="rsResPtsOn"'+(c.ptsOn===false?'':' checked')+'> Очки ресурса за время</label><label><input type="number" id="rsResPts" min="0" max="100" value="'+c.pts+'"> оч. за <input type="number" id="rsResBlk" min="5" max="240" step="5" value="'+c.blk+'"> мин</label></div>'
   +'<div class="rs-note">Выгорание растёт от выполненных подходов и задач, и тем сильнее, чем больше рабочих дней подряд; снижается днями без работы и временем ресурса. XP ресурсный режим не даёт.</div></details>'}
 card.addEventListener('toggle',function(e){var d=e.target;if(d&&d.tagName==='DETAILS'){if(d.open)card.dataset.open=d.dataset.k;else if(card.dataset.open===d.dataset.k)card.dataset.open=''}},true);
 card.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.r)return;var a=b.dataset.r,v=function(id){var el=$(id);return el?el.value:''};
  if(a==='start')start();else if(a==='stop')stop(v('rsResEnd'));else if(a==='add')add(v('rsResD'),v('rsResA'),v('rsResB'));else if(a==='del')del(b.dataset.id);
  else if(a==='plan')planWindow(v('rsResPA'),v('rsResPB'));else if(a==='unplan')unplan()});
-card.addEventListener('change',function(e){var t=e.target,c=C();if(t.id==='rsResRest'){c.restMin=Math.max(60,Math.min(720,+t.value||240));save();render()}else if(t.id==='rsResTn'){c.tasksNorm=Math.max(1,Math.min(30,+t.value||5));save();render()}});
+card.addEventListener('change',function(e){var t=e.target,c=C();if(t.id==='rsResRest'){c.restMin=Math.max(60,Math.min(720,+t.value||240));save();render()}else if(t.id==='rsResTn'){c.tasksNorm=Math.max(1,Math.min(30,+t.value||5));save();render()}
+ else if(t.id==='rsResPtsOn'){c.ptsOn=!!t.checked;if(c.ptsOn)PAY().init=0;save();render()}
+ else if(t.id==='rsResPts'){c.pts=Math.max(0,Math.min(100,+t.value||0));PAY().init=0;save();render()}
+ else if(t.id==='rsResBlk'){c.blk=Math.max(5,Math.min(240,+t.value||15));PAY().init=0;save();render()}});
 
 function mount(){if(card.isConnected)return true;
  if(window.RSLayout&&RSLayout.register&&RSLayout.register('rsResCard',card,'🔋 Ресурс и шкала выгорания'))return card.isConnected;
@@ -15609,7 +15655,7 @@ function tickClock(){var r=state.resRun;var el=$('rsResClock');if(r&&r.s&&el)el.
 var tries=0;(function boot(){if(mount()){housekeeping();render()}else if(tries++<40)setTimeout(boot,500)})();
 setInterval(tickClock,1000);setInterval(function(){housekeeping();var a=document.activeElement;if(card.contains(a)&&/INPUT/.test(a.tagName))return;render()},30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){housekeeping();render()}});
-window.rsRes={model:model,calc:calc,start:start,stop:stop,add:add,del:del,planWindow:planWindow,unplan:unplan,render:render,housekeeping:housekeeping,cfg:C};
+window.rsRes={pointsFor:pointsFor,syncPoints:syncPoints,todayInfo:todayInfo,model:model,calc:calc,start:start,stop:stop,add:add,del:del,planWindow:planWindow,unplan:unplan,render:render,housekeeping:housekeeping,cfg:C};
 })();
 
 }catch(e){console.warn("Ресурс: не запустился",e);}
@@ -15986,6 +16032,22 @@ window.rsMake={parse:parse,handle:handle,undo:undo,pendingText:function(){return
 .mq-ed .mq-foot .mq-btn{padding:12px 14px;font-size:15px}
 @media (max-width:520px){.mq-clock{font-size:54px}.mq-box{padding:18px 14px}}
 @media (prefers-reduced-motion:reduce){.mq-prog i{transition:none}}
+/* иконка синхронизации (этап 6) */
+.mq-sy{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:50%;border:1px solid var(--border-glow,#334155);background:rgba(15,23,42,.85);color:var(--text-main,#e5e7eb);font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mq-sy.ok{border-color:rgba(16,185,129,.6)}.mq-sy.bad{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.25)}.mq-sy.off{opacity:.7}
+.mq-sy.busy span{display:inline-block;animation:mqSpin 1.2s linear infinite}
+@keyframes mqSpin{to{transform:rotate(360deg)}}
+.mq-syp{position:fixed;top:calc(max(12px,env(safe-area-inset-top,0px)) + 52px);right:max(12px,env(safe-area-inset-right,0px));width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;box-sizing:border-box;background:var(--bg-card,#10141d);border:1px solid var(--border-glow,#334155);border-radius:16px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6);z-index:3;font-size:13px}
+.mq-syp[hidden]{display:none}
+.mq-syp .syh{font-weight:700;font-size:15px;margin:0 0 6px}
+.mq-syp .syt{margin:0 0 10px;line-height:1.4}
+.mq-syp dl{margin:0 0 12px;display:grid;grid-template-columns:1fr;gap:2px}
+.mq-syp dt{font-size:11px;color:var(--text-muted,#94a3b8);margin-top:6px}
+.mq-syp dd{margin:0;font-variant-numeric:tabular-nums}
+.mq-syp .mq-btn{padding:10px 12px;font-size:14px}
+.mq-syp .mq-btn:disabled{opacity:.5}
+.mq-syp .syn{margin-top:10px;font-size:11.5px;color:var(--text-muted,#94a3b8);line-height:1.4}
+@media (prefers-reduced-motion:reduce){.mq-sy.busy span{animation:none}}
 
 </style>
 <script id="rsMqJs">
@@ -15994,6 +16056,9 @@ try{
    Правила:
    • В `hour`:00 (по умолчанию 9:00) нового календарного дня квест появляется сам — «Завершить день» нажимать не нужно.
    • Если приложение открыто позже 9:00, квест появляется при первом открытии (день определяется по локальной дате).
+   • (v9.9.38) Непройденный квест НЕ сгорает: он остаётся обязательным в любое время суток (в т.ч. до 9:00 нового дня), новый поверх него не
+     создаётся. Если непройденный квест прошлого дня пройден уже после наступления часа нового дня, он засчитывается и за новый день (`cov`).
+   • (v9.9.38) rsMQ.why() объясняет, почему квест сейчас есть/нет; проверка идёт и в скрытой вкладке (тик Web Worker `rsPulse`).
    • Квест — список пунктов; пункт засчитывается ТОЛЬКО когда его таймер (min минут) дошёл до конца.
    • Пункты идут строго по очереди: следующий можно запустить после окончания предыдущего; одновременно идёт один.
    • Следующий пункт НИКОГДА не стартует сам: только по нажатию. Идущий таймер можно поставить на паузу (st:'pause', rem — остаток).
@@ -16001,7 +16066,9 @@ try{
    • Пункты редактируемые, у каждого профиля свои (ключи localStorage получают префикс профиля из profile-src/loader.js).
      Профиль «main» получает набор по умолчанию (3 × 15 мин); у остальных профилей список пуст — квест выключен, пока человек
      сам не добавит пункты.
-   Хранение: rs_mq_cfg = {v,on,hour,items:[{id,title,min}]}; rs_mq_day = {iso,items:[{id,title,min,st,t0,t1}],doneAt}
+   Хранение: rs_mq_cfg = {v,on,hour,items:[{id,title,min}],u,ut}; rs_mq_day = {iso,items:[{id,title,min,st,t0,t1,rem,u}],doneAt,cov,ut}
+   (v9.9.38, этап 5) u — метка последней правки пункта (мс), ut — метка последней правки настроек/состава пунктов дня; по ним устройства
+   сливают данные (syncMerge): done необратим, иначе побеждает более поздняя правка, одновременно идёт один пункт (остаётся запущенный раньше).
    st: 'idle' | 'run' | 'pause' | 'done'. Публичный API: window.rsMQ (см. внизу). События: window 'rsmq' (detail:{type}). */
 (function(root){
 'use strict';
@@ -16037,15 +16104,19 @@ function cfg(){
   if(!c||c.v!==1){
     c={v:1,on:true,hour:9,items:isMain()?DEFAULT_ITEMS.map(function(x){return Object.assign({},x)}):[]};
     jset(KC,c);
+  } else if(isMain()&&!c.u&&!(Array.isArray(c.items)&&c.items.length)){
+    /* владелец ни разу не сохранял список, а он пуст (сбой/старая запись) — возвращаем набор по умолчанию, иначе квест молча «не включается» */
+    c.items=DEFAULT_ITEMS.map(function(x){return Object.assign({},x)}); jset(KC,c);
   }
   var h=Math.round(+c.hour); if(!(h>=0&&h<=23)) h=9;
-  return {v:1,on:c.on!==false,hour:h,items:clean(c.items)};
+  return {v:1,on:c.on!==false,hour:h,items:clean(c.items),u:!!c.u,ut:+c.ut||0};
 }
 function setCfg(p){
   var c=cfg(); p=p||{};
   if('on' in p) c.on=!!p.on;
   if('hour' in p){ var h=Math.round(+p.hour); if(h>=0&&h<=23) c.hour=h; }
   if('items' in p){
+    c.u=true;
     /* пункт без id (из редактора) узнаём по названию среди прежних, чтобы не терять пункт «в работе»/«выполнено» */
     var old=c.items.slice(), byTitle={};
     old.forEach(function(x){ byTitle[x.title]=x.id; });
@@ -16054,7 +16125,7 @@ function setCfg(p){
       return x; });
     c.items=clean(inc); syncToday(c.items);
   }
-  jset(KC,c); emit('cfg'); return c;
+  c.ut=Date.now(); jset(KC,c); emit('cfg'); return c;
 }
 /* ---------- квест текущего дня ---------- */
 function day(){ var d=js(KD,null); return (d&&d.iso&&Array.isArray(d.items))?d:null; }
@@ -16065,8 +16136,12 @@ function ensure(now){
   now=now==null?Date.now():now;
   var c=cfg(), iso=isoOf(new Date(now)), d=day();
   if(d&&d.iso===iso) return d;
+  /* непройденный квест прошлых дней остаётся обязательным; новый поверх него не добавляется */
+  if(d&&d.items.length&&!d.doneAt&&c.on) return d;
+  /* квест прошлого дня пройден уже после наступления часа нового дня — он засчитан и за сегодня */
+  if(d&&d.doneAt&&d.cov===iso) return d;
   if(!c.on||!c.items.length||!reached(now)) return null;
-  d={iso:iso,doneAt:0,items:c.items.map(function(x){return {id:x.id,title:x.title,min:x.min,st:'idle',t0:0,t1:0};})};
+  d={iso:iso,doneAt:0,ut:0,items:c.items.map(function(x){return {id:x.id,title:x.title,min:x.min,st:'idle',t0:0,t1:0,u:0};})};
   saveDay(d); emit('new'); return d;
 }
 /* правка списка в течение дня: пункты «в работе» и «выполнено» не трогаем, остальные пересобираем по новому списку */
@@ -16075,9 +16150,9 @@ function syncToday(items){
   if(d.doneAt) return; /* квест дня уже пройден — правки действуют со следующего дня */
   var keep=d.items.filter(function(x){return x.st!=='idle';}), ids={};
   keep.forEach(function(x){ids[x.id]=1;});
-  var rest=items.filter(function(x){return !ids[x.id];}).map(function(x){return {id:x.id,title:x.title,min:x.min,st:'idle',t0:0,t1:0};});
-  d.items=keep.concat(rest);
-  if(!d.items.length){ saveDay({iso:iso,doneAt:0,items:[]}); return; }
+  var rest=items.filter(function(x){return !ids[x.id];}).map(function(x){return {id:x.id,title:x.title,min:x.min,st:'idle',t0:0,t1:0,u:0};});
+  d.items=keep.concat(rest); d.ut=Date.now();
+  if(!d.items.length){ saveDay({iso:iso,doneAt:0,ut:Date.now(),items:[]}); return; }
   d.doneAt=d.items.every(function(x){return x.st==='done';})?(d.doneAt||Date.now()):0;
   saveDay(d);
 }
@@ -16086,8 +16161,11 @@ function tick(now){
   now=now==null?Date.now():now;
   var d=ensure(now); if(!d) return null;
   var ch=false, fin=false;
-  d.items.forEach(function(x){ if(x.st==='run'&&now>=x.t1){ x.st='done'; ch=true; fin=true; } });
-  if(d.items.length&&!d.doneAt&&d.items.every(function(x){return x.st==='done';})){ d.doneAt=now; ch=true; }
+  d.items.forEach(function(x){ if(x.st==='run'&&now>=x.t1){ x.st='done'; x.u=now; ch=true; fin=true; } });
+  if(d.items.length&&!d.doneAt&&d.items.every(function(x){return x.st==='done';})){
+    d.doneAt=now; ch=true;
+    var nowIso=isoOf(new Date(now)); if(d.iso!==nowIso&&reached(now)) d.cov=nowIso;
+  }
   if(ch){ saveDay(d); emit(d.doneAt?'complete':'item'); }
   return d;
 }
@@ -16114,7 +16192,7 @@ function start(i,now){
   if(active(d)>=0) return {ok:false,why:'busy'};
   var n=nextIdx(d);
   if(n<0||(i!=null&&i!==n)) return {ok:false,why:'order',next:n};
-  var it=d.items[n]; it.st='run'; it.t0=now; it.t1=now+it.min*60000; it.rem=0;
+  var it=d.items[n]; it.st='run'; it.t0=now; it.t1=now+it.min*60000; it.rem=0; it.u=now;
   saveDay(d); emit('start'); return {ok:true,idx:n,t1:it.t1};
 }
 /* пауза идущего таймера: остаток запоминается */
@@ -16122,7 +16200,7 @@ function pause(now){
   now=now==null?Date.now():now;
   var d=tick(now); if(!d) return {ok:false,why:'noquest'};
   var i=active(d); if(i<0||d.items[i].st!=='run') return {ok:false,why:'notrunning'};
-  var it=d.items[i]; it.rem=Math.max(1000,it.t1-now); it.st='pause';
+  var it=d.items[i]; it.rem=Math.max(1000,it.t1-now); it.st='pause'; it.u=now;
   saveDay(d); emit('pause'); return {ok:true,idx:i,rem:it.rem};
 }
 /* продолжить с паузы: отсчёт идёт с запомненного остатка */
@@ -16130,15 +16208,16 @@ function resume(now){
   now=now==null?Date.now():now;
   var d=tick(now); if(!d) return {ok:false,why:'noquest'};
   var i=active(d); if(i<0||d.items[i].st!=='pause') return {ok:false,why:'notpaused'};
-  var it=d.items[i]; it.st='run'; it.t1=now+(it.rem||it.min*60000); it.rem=0;
+  var it=d.items[i]; it.st='run'; it.t1=now+(it.rem||it.min*60000); it.rem=0; it.u=now;
   saveDay(d); emit('resume'); return {ok:true,idx:i,t1:it.t1};
 }
 /* сводка для интерфейса */
 function status(now){
   now=now==null?Date.now():now;
   var c=cfg(), d=tick(now);
-  var st={enabled:c.on&&c.items.length>0,hour:c.hour,has:!!d,required:false,complete:false,idx:-1,next:-1,left:0,paused:false,done:0,total:0,items:[]};
+  var st={enabled:c.on&&c.items.length>0,hour:c.hour,has:!!d,required:false,complete:false,idx:-1,next:-1,left:0,paused:false,done:0,total:0,items:[],late:false,iso:''};
   if(!d) return st;
+  st.iso=d.iso; st.late=!d.doneAt&&d.iso!==isoOf(new Date(now));
   st.total=d.items.length;
   st.items=d.items.map(function(x){
     var left=x.st==='run'?Math.max(0,x.t1-now):(x.st==='pause'?(x.rem||0):(x.st==='idle'?x.min*60000:0));
@@ -16149,6 +16228,17 @@ function status(now){
   if(st.idx>=0){ st.left=st.items[st.idx].left; st.paused=d.items[st.idx].st==='pause'; }
   return st;
 }
+/* почему квест сейчас есть / нет (для редактора и отладки) */
+function why(now){
+  now=now==null?Date.now():now;
+  var c=cfg(), d=tick(now), iso=isoOf(new Date(now)), h=p2(c.hour)+':00';
+  if(!c.on) return {code:'off',text:'Квест выключен: снята галочка «Квест включён».'};
+  if(!c.items.length) return {code:'noitems',text:'В списке нет пунктов — квесту нечего показывать.'};
+  if(d&&d.items.length&&!d.doneAt) return d.iso===iso?{code:'active',text:'Квест на сегодня создан и ещё не пройден.'}:{code:'debt',text:'Не пройден квест за '+d.iso+': он остаётся обязательным, новый поверх него не добавляется.'};
+  if(d&&d.doneAt&&(d.iso===iso||d.cov===iso)) return {code:'done',text:'Квест на сегодня пройден.'};
+  if(!reached(now)) return {code:'before',text:'Сейчас раньше '+h+': новый квест появится в '+h+' сам, закрывать день не нужно.'};
+  return {code:'none',text:'Квест должен был создаться ('+h+' уже наступило), но записи нет — открой приложение заново.'};
+}
 /* фоновый такт: 1 с, пока идёт таймер; иначе раз в 15 с (ловит наступление 9:00 и смену суток) */
 var timer=null;
 function loop(){
@@ -16157,10 +16247,99 @@ function loop(){
   clearTimeout(timer); timer=setTimeout(loop,fast?1000:15000);
 }
 function wake(){ try{ status(); }catch(e){} }
-try{ if(root.document&&root.addEventListener){ root.document.addEventListener('visibilitychange',function(){ if(!root.document.hidden) wake(); }); root.addEventListener('focus',wake); } }catch(e){}
+try{ if(root.document&&root.addEventListener){ root.document.addEventListener('visibilitychange',function(){ if(!root.document.hidden) wake(); }); root.document.addEventListener('resume',wake); root.addEventListener('focus',wake); root.addEventListener('pageshow',wake); root.addEventListener('online',wake); } }catch(e){}
+/* тик Web Worker приложения срабатывает и в скрытой/замороженной вкладке — в 9:00 квест создаётся без участия пользователя */
+try{ if(root.rsPulse&&root.rsPulse.add){ var lp=0; root.rsPulse.add(function(){ var n=Date.now(); if(n-lp>=3000){ lp=n; wake(); } }); } }catch(e){}
 if(typeof root.setTimeout==='function') loop();
+
+/* ================= синхронизация между устройствами (этап 5) =================
+   Склейка двух состояний квеста (локального и облачного). Правила (одинаковы на обеих сторонах, поэтому устройства сходятся):
+   • настройки (вкл/час/пункты): побеждает более поздняя правка (ut); ни разу не сохранённые (ut=0) не затирают сохранённые;
+   • день: разные даты — побеждает более новая, КРОМЕ случая «старый квест не пройден, а новый ещё не тронут» — тогда остаётся долг;
+     одна дата — слияние по пунктам: done необратим; иначе побеждает более поздняя правка пункта (u); равенство — более «продвинутый» статус;
+   • состав пунктов дня: если одно устройство правило список позже (ut) — его набор пунктов главный (но пункты в работе не теряются);
+   • одновременно идёт один пункт: при конфликте остаётся запущенный раньше, второй возвращается в «ожидает». */
+var RANK={idle:0,pause:1,run:2,done:3};
+function canonItem(x){
+  if(!x) return null; var id=String(x.id||'').replace(/[^a-z0-9_-]/gi,'').slice(0,24); if(!id) return null;
+  var m=Math.round(+x.min); if(!(m>=MINMIN)) m=15; if(m>MAXMIN) m=MAXMIN;
+  return {id:id,title:String(x.title==null?id:x.title).slice(0,80),min:m,st:RANK[x.st]!=null?x.st:'idle',t0:+x.t0||0,t1:+x.t1||0,rem:+x.rem||0,u:+x.u||0};
+}
+function canonDay(d){
+  if(!d||!d.iso||!Array.isArray(d.items)) return null;
+  var items=[], seen={}; d.items.forEach(function(x){ var c=canonItem(x); if(c&&!seen[c.id]){ seen[c.id]=1; items.push(c); } });
+  return {iso:String(d.iso),doneAt:+d.doneAt||0,cov:d.cov?String(d.cov):'',ut:+d.ut||0,items:items};
+}
+function canonCfg(c){
+  if(!c||typeof c!=='object') return null; var h=Math.round(+c.hour); if(!(h>=0&&h<=23)) h=9;
+  return {v:1,on:c.on!==false,hour:h,items:clean(c.items),u:!!c.u,ut:+c.ut||0};
+}
+function J(o){ return JSON.stringify(o); }
+function pickItem(a,b){
+  if(!a) return b; if(!b) return a;
+  var da=a.st==='done', db=b.st==='done';
+  if(da!==db) return da?a:b;
+  if(da&&db){ if(a.t1!==b.t1) return a.t1<b.t1?a:b; return J(a)<=J(b)?a:b; }
+  /* оба запускали пункт независимо (разные t0) — остаётся запущенный раньше; пауза/продолжение t0 не меняют */
+  if((a.st==='run'||a.st==='pause')&&(b.st==='run'||b.st==='pause')&&a.t0&&b.t0&&a.t0!==b.t0) return a.t0<b.t0?a:b;
+  if(a.u!==b.u) return a.u>b.u?a:b;
+  if(RANK[a.st]!==RANK[b.st]) return RANK[a.st]>RANK[b.st]?a:b;
+  return J(a)<=J(b)?a:b;
+}
+function mergeCfg(a,b){
+  if(!a) return b; if(!b) return a;
+  var w; if(a.ut!==b.ut) w=a.ut>b.ut?a:b; else w=J(a)<=J(b)?a:b;
+  var r=Object.assign({},w); r.u=!!(a.u||b.u); return r;
+}
+function resetItem(x,now){ x.st='idle'; x.t0=0; x.t1=0; x.rem=0; x.u=now; }
+function mergeDay(a,b,now){
+  if(!a) return b; if(!b) return a;
+  if(a.iso!==b.iso){
+    var nw=a.iso>b.iso?a:b, od=nw===a?b:a;
+    var untouched=nw.items.every(function(i){ return i.st==='idle'&&!i.u; });
+    if(!od.doneAt&&od.items.length&&untouched&&!nw.doneAt) return od;
+    return nw;
+  }
+  var ma={}, mb={}; a.items.forEach(function(x){ma[x.id]=x;}); b.items.forEach(function(x){mb[x.id]=x;});
+  var src; if(a.ut>b.ut) src=a.items; else if(b.ut>a.ut) src=b.items; else src=a.items.concat(b.items);
+  var order=[], seen={};
+  function add(x){ if(!seen[x.id]){ seen[x.id]=1; order.push(x.id); } }
+  src.forEach(add);
+  a.items.concat(b.items).forEach(function(x){ if(x.st!=='idle') add(x); });
+  var items=order.map(function(id){ return Object.assign({},pickItem(ma[id],mb[id])); });
+  var act=items.filter(function(x){ return x.st==='run'||x.st==='pause'; });
+  if(act.length>1){
+    act.sort(function(x,y){ return (x.t0-y.t0)||(x.id<y.id?-1:1); });
+    act.slice(1).forEach(function(x){ resetItem(x,now); });
+  }
+  var all=items.length>0&&items.every(function(x){return x.st==='done';}), doneAt=0;
+  if(all){ var ds=[a.doneAt,b.doneAt].filter(Boolean); doneAt=ds.length?Math.min.apply(null,ds):items.reduce(function(m,x){return Math.max(m,x.t1);},0)||now; }
+  return {iso:a.iso,doneAt:doneAt,cov:a.cov>b.cov?a.cov:b.cov,ut:Math.max(a.ut,b.ut),items:items};
+}
+function revOf(c,d){
+  var r=c?c.ut:0; if(d){ r=Math.max(r,d.ut||0,d.doneAt||0); d.items.forEach(function(x){ if(x.u>r) r=x.u; }); } return r;
+}
+/* что отправляем в облако */
+function syncPack(){
+  var c=canonCfg(cfg()), d=canonDay(day());
+  return {v:1,rev:revOf(c,d),cfg:c,day:d};
+}
+/* слить облачное состояние с локальным. Возвращает {changed — что-то поменялось здесь, push — облаку нужно наше слияние, rev} */
+function syncMerge(remote,now){
+  now=now==null?Date.now():now;
+  var lc=canonCfg(cfg()), ld=canonDay(day());
+  var rc=remote&&remote.v===1?canonCfg(remote.cfg):null, rd=remote&&remote.v===1?canonDay(remote.day):null;
+  var mc=mergeCfg(lc,rc), md=mergeDay(ld,rd,now);
+  var cc=J(mc)!==J(lc), dc=md&&J(md)!==J(ld);
+  if(cc) jset(KC,mc);
+  if(dc) saveDay(md);
+  var push=!remote||remote.v!==1||J(mc)!==J(rc)||J(md||null)!==J(rd||null);
+  if(cc||dc) emit('sync');
+  return {changed:!!(cc||dc),push:push,rev:revOf(mc,md)};
+}
 root.rsMQ={
-  DEFAULT_ITEMS:DEFAULT_ITEMS, cfg:cfg, setCfg:setCfg, status:status, required:required, start:start, pause:pause, resume:resume, tick:tick, ensure:ensure,
+  syncPack:syncPack, syncMerge:syncMerge, canonDay:canonDay,
+  DEFAULT_ITEMS:DEFAULT_ITEMS, cfg:cfg, setCfg:setCfg, status:status, why:why, required:required, start:start, pause:pause, resume:resume, tick:tick, ensure:ensure,
   /* для отладки/тестов: стереть квест сегодняшнего дня */
   _reset:function(){ try{ ls().removeItem(KD); }catch(e){} }
 };
@@ -16202,12 +16381,12 @@ function kb(e){if(!locked)return;if(OV&&OV.contains(e.target))return;if(ED&&ED.c
 function ensureOv(){
   if(OV&&OV.parentNode)return;
   OV=doc.createElement('div');OV.className='mq-ov';OV.id='rsMq';OV.setAttribute('role','dialog');OV.setAttribute('aria-modal','true');
-  OV.innerHTML='<div class="mq-box"></div>';doc.body.appendChild(OV);
+  OV.innerHTML='<div class="mq-box"></div><button class="mq-sy" data-mq="sy" type="button" aria-label="Синхронизация"><span></span></button><div class="mq-syp" hidden></div>';doc.body.appendChild(OV);
   OV.addEventListener('keydown',function(e){e.stopPropagation()});OV.addEventListener('keyup',function(e){e.stopPropagation()});
   OV.addEventListener('click',onClick);
   OV.addEventListener('contextmenu',function(e){e.preventDefault()});
 }
-function closeOv(){lock(false);if(OV&&OV.parentNode)OV.parentNode.removeChild(OV);OV=null;lastKey='';if(title0!==null){doc.title=title0;title0=null}}
+function closeOv(){syOpen=false;lock(false);if(OV&&OV.parentNode)OV.parentNode.removeChild(OV);OV=null;lastKey='';if(title0!==null){doc.title=title0;title0=null}}
 function iconOf(x,isNext){return x.st==='done'?'✅':x.st==='run'?'⏳':x.st==='pause'?'⏸':isNext?'▶':'⬜'}
 function html(s){
   if(showDone&&!s.required){
@@ -16216,7 +16395,8 @@ function html(s){
       +'<div class="mq-act"><button class="mq-btn" data-mq="open" type="button">🔓 Открыть приложение</button></div>';
   }
   var pct=s.total?Math.round(s.done/s.total*100):0, a=s.idx>=0?s.items[s.idx]:null, nx=s.next>=0?s.items[s.next]:null;
-  var h='<h2>🌅 Утренний квест</h2><p class="mq-sub">Пока квест не пройден, приложение закрыто. Пункты идут по очереди, каждый по таймеру — следующий запускаешь сам, когда готов.</p>'
+  var late=s.late?(s.iso.slice(8,10)+'.'+s.iso.slice(5,7)):'';
+  var h='<h2>🌅 Утренний квест'+(late?' · за '+late:'')+'</h2><p class="mq-sub">'+(late?'Квест за '+late+' не пройден — он остаётся обязательным, новый поверх не добавляется. ':'')+'Пока квест не пройден, приложение закрыто. Пункты идут по очереди, каждый по таймеру — следующий запускаешь сам, когда готов.</p>'
     +'<div class="mq-prog"><i style="width:'+pct+'%"></i></div>'
     +'<ul class="mq-list">'+s.items.map(function(x,i){return '<li class="mq-it '+x.st+(i===s.next?' next':'')+'"><span class="ic">'+iconOf(x,i===s.next)+'</span><span class="tt">'+esc(x.title)+'</span><span class="mn">'+x.min+' мин</span></li>'}).join('')+'</ul>'
     +'<div class="mq-act">';
@@ -16235,15 +16415,62 @@ function onClick(e){
   var a=b.getAttribute('data-mq'),r;
   if(a==='start')r=MQ.start();else if(a==='pause')r=MQ.pause();else if(a==='resume')r=MQ.resume();
   else if(a==='open'){showDone=false;render();return}
+  else if(a==='sy'){syOpen=!syOpen;renderSy(true);return}
+  else if(a==='syrun'){try{window.rsMQSync&&window.rsMQSync.run('manual').then(function(){renderSy()})}catch(er){}renderSy();return}
   render();
 }
+
+/* ---------- иконка синхронизации (этап 6): живёт вне перерисовываемого блока, чтобы тап не терялся ---------- */
+var syOpen=false, syBuilt=false;
+function fmtT(t){if(!t)return '—';var d=new Date(t);return d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function ago(t){if(!t)return '—';var s=Math.max(0,Math.round((Date.now()-t)/1000));if(s<5)return 'только что';if(s<60)return s+' с назад';var m=Math.floor(s/60);return m<60?m+' мин назад':fmtT(t)}
+function syState(i){
+  if(!i||!i.on)return{ic:'⏸',cls:'off',txt:'Синхронизация выключена'};
+  if(i.busy)return{ic:'🔄',cls:'busy',txt:'Идёт синхронизация…'};
+  if(!i.online)return{ic:'⚠',cls:'bad',txt:'Нет сети — квест работает на этом устройстве, данные уйдут, когда сеть вернётся'};
+  if(!i.ok)return{ic:'⚠',cls:'bad',txt:'Ошибка: '+(i.err||'нет связи')};
+  if(!i.last)return{ic:'🔄',cls:'busy',txt:'Ждёт первой синхронизации…'};
+  if(Date.now()-i.last>60000)return{ic:'⚠',cls:'bad',txt:'Давно не синхронизировалось ('+ago(i.last)+')'};
+  if(i.skewBad)return{ic:'⚠',cls:'bad',txt:'Часы устройств расходятся ~на '+Math.round(Math.abs(i.skew)/1000)+' с — таймер на другом устройстве сдвинут'};
+  if(i.ro)return{ic:'✅',cls:'ok',txt:'Только получение: это устройство ничего не отправляет'};
+  if(i.localRev>i.cloudRev)return{ic:'🔄',cls:'busy',txt:'Изменения ждут отправки'};
+  return{ic:'✅',cls:'ok',txt:'Синхронизировано'};
+}
+function renderSy(force){
+  if(!OV)return;
+  var btn=OV.querySelector('.mq-sy'),pan=OV.querySelector('.mq-syp');if(!btn||!pan)return;
+  var i=null;try{i=window.rsMQSync&&window.rsMQSync.info()}catch(e){}
+  var st=syState(i);
+  btn.firstChild.textContent=st.ic;btn.className='mq-sy '+st.cls;btn.title=st.txt;
+  pan.hidden=!syOpen;
+  if(!syOpen){syBuilt=false;return}
+  if(!syBuilt||force){
+    pan.innerHTML='<div class="syh">☁️ Синхронизация квеста</div><div class="syt" data-f="txt"></div>'
+      +'<dl><dt>Версия на этом устройстве</dt><dd data-f="loc"></dd><dt>Версия в облаке</dt><dd data-f="cl"></dd>'
+      +'<dt>Последняя синхронизация</dt><dd data-f="last"></dd><dt>Облако записало</dt><dd data-f="by"></dd><dt>Это устройство</dt><dd data-f="dev"></dd></dl>'
+      +'<button class="mq-btn sec" data-mq="syrun" type="button" data-f="btn">🔄 Синхронизировать сейчас</button>'
+      +'<div class="syn" data-f="note"></div>';
+    syBuilt=true;
+  }
+  function set(f,v){var e=pan.querySelector('[data-f="'+f+'"]');if(e&&e.textContent!==v)e.textContent=v}
+  set('txt',st.ic+' '+st.txt);
+  if(!i||!i.on){set('loc','—');set('cl','—');set('last','—');set('by','—');set('dev','—');set('note','Подключи облако в меню ☁️ после прохождения квеста: на втором устройстве введи тот же токен и ID Gist.');
+    var b0=pan.querySelector('[data-f="btn"]');if(b0)b0.disabled=true;return}
+  var b=pan.querySelector('[data-f="btn"]');if(b)b.disabled=!!i.busy;
+  set('loc',fmtT(i.localRev));set('cl',fmtT(i.cloudRev));set('last',i.last?fmtT(i.last)+' · '+ago(i.last):'ещё не было');
+  set('by',i.cloudBy?(i.cloudByMe?'это устройство':i.cloudBy)+(i.cloudAt?' · '+fmtT(i.cloudAt):''):'—');
+  set('dev',i.device+(i.ro?' · только получение':''));
+  set('note',i.skew==null?'Разница часов с сервером измеряется после первой отправки.':'Часы: '+(Math.abs(i.skew)<1000?'совпадают с серверными':(i.skew>0?'спешат':'отстают')+' на ~'+Math.round(Math.abs(i.skew)/1000)+' с')+'.');
+}
+window.addEventListener('rsmqsync',function(){renderSy()});
 function render(){
   var s;try{s=MQ.status()}catch(e){return}
   if(!s.required&&!showDone){if(OV||locked)closeOv();return}
   ensureOv();lock(true);
-  var key=JSON.stringify([s.items.map(function(x){return x.st}),s.idx,s.paused,s.complete,showDone,s.next]);
+  var key=JSON.stringify([s.items.map(function(x){return x.st}),s.idx,s.paused,s.complete,showDone,s.next,s.late]);
   if(key!==lastKey){lastKey=key;OV.firstChild.innerHTML=html(s)}
   var c=OV.querySelector('#mqClock');if(c){c.textContent=fmt(s.left)}
+  renderSy();
   try{var own=!!(window.rsTab&&rsTab.cfg().on&&rsTab.cfg().title&&rsTab.cfg().blocks.quest!==false); /* заголовком занимается индикатор вкладки (tab-src) */
   if(s.idx>=0&&!own){if(title0===null)title0=doc.title;doc.title=(s.paused?'⏸ ':'⏳ ')+fmt(s.left)+' · Квест'}else if(title0!==null){doc.title=title0;title0=null}}catch(e){}
 }
@@ -16263,6 +16490,7 @@ function openEditor(){
   var c=MQ.cfg(),hrs='',i;for(i=0;i<24;i++)hrs+='<option value="'+i+'"'+(i===c.hour?' selected':'')+'>'+p2(i)+':00</option>';
   ED=doc.createElement('div');ED.className='mq-ed';ED.id='rsMqEd';
   ED.innerHTML='<div class="mq-box"><h2>🌅 Утренний квест</h2><p class="mq-sub">Обязательные пункты, которые нужно пройти каждое утро, чтобы открылось приложение. У каждого аккаунта свой список.</p>'
+    +'<p class="mq-sub" id="mqWhy" style="opacity:.85">ℹ️ '+esc(MQ.why().text)+'</p>'
     +'<label class="mq-l"><input type="checkbox" id="mqOn"'+(c.on?' checked':'')+'> Квест включён</label>'
     +'<div class="mq-h">Во сколько появляется каждый день</div><select id="mqHour">'+hrs+'</select>'
     +'<div class="mq-h">Пункты по порядку (название · минут)</div><div id="mqRows">'+c.items.map(rowHtml).join('')+'</div>'
@@ -17187,6 +17415,282 @@ if(doc.readyState==='loading') doc.addEventListener('DOMContentLoaded',boot); el
 }catch(e){console.warn("Карточка сладкого: не запустилась",e);}
 </script>
 <!--RSSW:END-->
+<!--RSMQSYNC:BEGIN-->
+<script id="rsMqSyncJs">
+try{
+/* ☁️ Синхронизация утреннего квеста между устройствами (v9.9.38, этап 5).
+   Отдельный файл `reality-system-mq.json` в том же приватном Gist, что и основная синхронизация (доступ берём у неё: rsSyncAuth()).
+   Слияние по пунктам делает ядро квеста (rsMQ.syncMerge): done необратим, иначе побеждает более поздняя правка, идёт один пункт.
+   Отправка — сразу после любого действия с квестом (старт/пауза/продолжение/завершение пункта, правка настроек), приём — каждые 15 с,
+   при возвращении во вкладку, фокусе и появлении сети. Устройство «только получать» (ro) не отправляет.
+   Часы: таймер хранится абсолютными метками, поэтому расхождение часов устройств смещает отсчёт на ту же величину.
+   Разницу меряем по времени сервера в ответе на запись (updated_at) и предупреждаем, если она больше 5 с. */
+(function(root){
+'use strict';
+if(root.rsMQSync) return;
+var K='rs_mqsync_v1', FN='reality-system-mq.json', SKEW_WARN=5000;
+var busy=false, again=false, timer=0, warned=false;
+function devName(){
+  var u=(root.navigator&&root.navigator.userAgent)||'', p=(/iPhone|iPod/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'ПК · Windows':/Mac/.test(u)?'Mac':/Linux/.test(u)?'Linux':'устройство');
+  return p;
+}
+var S={}; try{ S=JSON.parse(root.localStorage.getItem(K)||'{}')||{}; }catch(e){ S={}; }
+if(!S.dev){ S.dev=Math.random().toString(36).slice(2,10); }
+function save(){ try{ root.localStorage.setItem(K,JSON.stringify(S)); }catch(e){} }
+function auth(){ try{ return root.rsSyncAuth?root.rsSyncAuth():null; }catch(e){ return null; } }
+function ready(){ var a=auth(); return !!(a&&a.token&&a.gist&&root.rsMQ&&root.rsMQ.syncMerge); }
+async function gh(path,opt,a){
+  var get=!opt||!opt.method||opt.method==='GET';
+  var r=await root.fetch('https://api.github.com'+path+(get?'?_='+Date.now():''),Object.assign({cache:'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+  if(!r.ok) throw new Error(r.status===401?'токен недействителен (401)':r.status===404?'Gist не найден (404)':r.status===403?'нет доступа или лимит (403)':'HTTP '+r.status);
+  return r.json();
+}
+function noteSkew(t1,t2,g){
+  try{
+    var srv=Date.parse(g&&g.updated_at); if(!srv||t2-t1>3000) return;
+    S.skew=Math.round((t1+t2)/2-(srv+500)); S.skewAt=Date.now();   /* updated_at — с точностью до секунды: +500 мс к середине */
+    if(Math.abs(S.skew)>SKEW_WARN&&!warned){ warned=true; try{ root.showToast('⏱ Часы этого устройства расходятся с серверным временем на ~'+Math.round(Math.abs(S.skew)/1000)+' с — таймер квеста на другом устройстве будет сдвинут на эту величину','#f59e0b'); }catch(e){} }
+  }catch(e){}
+}
+async function run(src){
+  if(!ready()) return false;
+  if(busy){ again=true; return false; }
+  busy=true;
+  var a=auth();
+  try{
+    var g=await gh('/gists/'+a.gist,null,a), f=g.files&&g.files[FN], remote=null;
+    if(f){ try{ remote=JSON.parse(f.truncated?await (await root.fetch(f.raw_url,{cache:'no-store'})).text():f.content); }catch(e){ remote=null; } }
+    var r=root.rsMQ.syncMerge(remote);
+    S.rt=(remote&&remote.rev)||0; S.rev=r.rev; S.pushed=false; S.by=(remote&&remote.by)||null;
+    if(r.push&&!a.ro){
+      var pack=root.rsMQ.syncPack(), files={}; pack.by={id:S.dev,name:devName()}; pack.at=Date.now(); files[FN]={content:JSON.stringify(pack)};
+      var t1=Date.now(), res=await gh('/gists/'+a.gist,{method:'PATCH',body:JSON.stringify({files:files})},a), t2=Date.now();
+      S.rt=pack.rev; S.rev=pack.rev; S.pushed=true; S.by=pack.by; S.byAt=pack.at; noteSkew(t1,t2,res);
+    }
+    if(!S.pushed) S.byAt=(remote&&remote.at)||0;
+    S.last=Date.now(); S.ok=true; S.err=''; S.ro=!!a.ro; S.src=src||'';
+  }catch(e){ S.ok=false; S.err=String(e&&e.message||e); }
+  finally{ busy=false; save(); try{ root.dispatchEvent(new root.CustomEvent('rsmqsync',{detail:info()})); }catch(e){} if(again){ again=false; setTimeout(function(){ run('again'); },300); } }
+  return !!S.ok;
+}
+function kick(ms){ clearTimeout(timer); timer=setTimeout(function(){ run('kick'); },ms==null?300:ms); }
+function info(){
+  var a=auth(), loc=0; try{ loc=root.rsMQ.syncPack().rev; }catch(e){}
+  return {on:!!(a&&a.token&&a.gist),ro:!!(a&&a.ro),busy:busy,ok:S.ok!==false,err:S.err||'',last:S.last||0,localRev:loc,cloudRev:S.rt||0,device:devName(),cloudBy:S.by?S.by.name:'',cloudByMe:!!(S.by&&S.by.id===S.dev),cloudAt:S.byAt||0,online:root.navigator.onLine!==false,skew:S.skew==null?null:S.skew,skewBad:S.skew!=null&&Math.abs(S.skew)>SKEW_WARN};
+}
+root.rsMQSync={run:run,kick:kick,info:info,FN:FN};
+if(root.document&&root.addEventListener){
+  root.addEventListener('rsmq',function(ev){ var t=ev&&ev.detail&&ev.detail.type; if(t==='sync') return; if(ready()) kick(300); });  /* свои же слияния не отправляем повторно */
+  root.setInterval(function(){ if(!root.document.hidden&&ready()) run('interval'); },15000);
+  root.document.addEventListener('visibilitychange',function(){ if(!root.document.hidden&&ready()) run('visible'); });
+  ['focus','online','pageshow'].forEach(function(e){ root.addEventListener(e,function(){ if(ready()) run(e); }); });
+  root.setTimeout(function(){ run('boot'); },3500);
+}
+})(typeof window!=='undefined'?window:this);
+
+}catch(e){console.warn("Синхронизация квеста: не запустилась",e);}
+</script>
+<!--RSMQSYNC:END-->
+<!--RSDC:BEGIN-->
+<script id="rsDcJs">
+try{
+/* 🌙 Автозавершение дня (v9.9.38, этап 3). Ядро: когда день считается незакрытым и когда его закрывать сам.
+   Правила:
+   • «Рабочий день» кончается в 5:00 (state.dayClose.h, по умолчанию 5): ночная работа 00:00–05:00 относится к уходящему дню.
+   • Если после 5:00 последний закрытый день старше вчерашнего рабочего — день закрывается САМ (тихий finishDay({auto:true}),
+     без окна и звука; итог пишется в хронику и показывается один раз при ближайшем открытии).
+   • Страница не работает, пока приложение закрыто (iOS): тогда закрытие происходит при первом открытии (догон). Пропущенные
+     дни, по которым данных нет, закрываются ОДНИМ вызовом (за последний рабочий день) — серию они не штрафуют повторно.
+   • Ручное «Завершить день» тоже отмечается здесь, поэтому авто-закрытие не дублирует его.
+   • Отсрочка (этап 4): state.dayClose.defer = метка времени; пока она не наступила, сам день не закрывается.
+   • Перед закрытием ждём первую синхронизацию (до 12 с) — иначе устаревшее устройство закрыло бы день «в одиночку».
+     Устройство «только получать» само день не закрывает.
+   Хранение (в state, едет с синхронизацией): state.dayClose = {v,on,h,last:'YYYY-MM-DD',mode:'auto'|'manual',at,defer,report}. */
+(function(root){
+'use strict';
+if(root.rsDC) return;
+var T0=Date.now(), busy=false, MINH=0, MAXH=11;
+function p2(n){ return n<10?'0'+n:''+n; }
+function isoOf(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function S(){ try{ return (typeof state!=='undefined'&&state&&state.quests)?state:null; }catch(e){ return null; } }
+function hourOf(c){ var h=Math.round(+(c&&c.h)); return (h>=MINH&&h<=MAXH)?h:5; }
+/* рабочий день, к которому относится момент now, и предыдущий рабочий день */
+function cur(now,h){ var d=new Date(now-(h==null?5:h)*36e5); return isoOf(d); }
+function prev(now,h){ var d=new Date(now-(h==null?5:h)*36e5); d.setDate(d.getDate()-1); return isoOf(d); }
+/* ближайшая граница 5:00 строго после now (метка времени) */
+function nextBoundary(now,h){ h=h==null?5:h; var d=new Date(now); d.setHours(h,0,0,0); if(d.getTime()<=now) d.setDate(d.getDate()+1); return d.getTime(); }
+function DC(){
+  var s=S(); if(!s) return null;
+  var c=s.dayClose;
+  if(!c||typeof c!=='object'){ c=s.dayClose={v:1,on:true,h:5,last:'',mode:'',at:0,defer:0,report:null}; }
+  if(c.on===undefined) c.on=true;
+  if(!c.last){ c.last=prev(Date.now(),hourOf(c)); c.mode=c.mode||'init'; } /* первый запуск: прошлое не закрываем задним числом */
+  return c;
+}
+/* нужно ли закрывать день: чистая функция */
+function pendingOf(c,now){ if(!c||!c.last) return false; return c.last<prev(now,hourOf(c)); }
+function pending(now){ now=now==null?Date.now():now; return pendingOf(DC(),now); }
+function deferred(c,now){ return !!(c&&c.defer&&now<c.defer); }
+function syncOk(now){
+  try{
+    var st=root.rsSyncStatus&&root.rsSyncStatus(); if(!st||!st.on) return true;
+    if(st.ro) return false;
+    if(st.busy) return false;
+    return st.last>=T0||now-T0>12000;
+  }catch(e){ return true; }
+}
+function mqBlocks(){ try{ return !!(root.rsMQ&&root.rsMQ.required&&root.rsMQ.required()); }catch(e){ return false; } }
+/* вызывается из finishDay: отметка «день закрыт» (ручной и авто) */
+function mark(opts,xp,icon,msg){
+  var c=DC(); if(!c) return; opts=opts||{};
+  var now=Date.now(), h=hourOf(c), p=pendingOf(c,now), day=opts.auto?prev(now,h):(p?prev(now,h):cur(now,h));
+  if(day>c.last) c.last=day;
+  c.mode=opts.auto?'auto':'manual'; c.at=now; c.defer=0;
+  if(opts.auto){
+    c.report={iso:opts.dayIso||day,xp:xp,icon:icon,msg:msg,at:now,seen:false};
+    try{ state.updatedAt=now; }catch(e){}
+  }
+  try{ root.dispatchEvent(new root.CustomEvent('rsdc',{detail:{type:opts.auto?'auto':'manual'}})); }catch(e){}
+}
+function closeNow(src){
+  var s=S(), c=DC(); if(!s||!c||busy) return false;
+  busy=true;
+  try{
+    var now=Date.now();
+    s.dayClose.defer=0;
+    root.finishDay({auto:true,dayIso:prev(now,hourOf(c)),src:src||'tick'});
+    return true;
+  }catch(e){ try{ console.warn('Автозавершение дня не удалось',e); }catch(_){} return false; }
+  finally{ busy=false; }
+}
+/* основной такт */
+function run(src,nowArg){
+  var now=nowArg==null?Date.now():nowArg, c=DC(); if(!c) return false;
+  if(typeof root.finishDay!=='function') return false;
+  if(c.on===false||!pendingOf(c,now)||deferred(c,now)) return false;
+  if(!syncOk(now)) return false;
+  return closeNow(src);
+}
+/* отчёт об автозакрытии показываем один раз, когда приложение открыто и квест не блокирует */
+function showReport(){
+  var c=DC(); if(!c||!c.report||c.report.seen) return;
+  if(document.hidden||mqBlocks()) return;
+  var r=c.report; r.seen=true;
+  try{ if(typeof root.persist==='function') root.persist(); }catch(e){}
+  try{ if(typeof root.openModal==='function') root.openModal(r.icon||'🌙','День закрыт автоматически',(r.msg||'')+'\n\nДень '+r.iso.slice(8,10)+'.'+r.iso.slice(5,7)+' завершён сам в '+p2(hourOf(c))+':00 — ты его не закрыл. Итог зафиксирован, как при ручном завершении.'); }catch(e){}
+}
+function tick(src){ try{ run(src); showReport(); }catch(e){} try{ root.rsDC&&root.rsDC.nagTick&&root.rsDC.nagTick(); }catch(e){} }
+function status(now){
+  now=now==null?Date.now():now; var c=DC(); if(!c) return null;
+  return {on:c.on!==false,hour:hourOf(c),last:c.last,mode:c.mode,pending:pendingOf(c,now),deferred:deferred(c,now),defer:c.defer||0,next:nextBoundary(now,hourOf(c)),report:c.report||null,nag:nagOn(c),nagFrom:nagFrom(c)};
+}
+function setOn(v){ var c=DC(); if(!c) return false; c.on=!!v; try{ state.updatedAt=Date.now(); root.persist&&root.persist(); }catch(e){} return true; }
+/* отсрочка: до ближайших 5:00 (низкоуровневая; интерфейс использует deferManual) */
+function deferToNext(now){ now=now==null?Date.now():now; var c=DC(); if(!c) return 0; c.defer=nextBoundary(now,hourOf(c)); try{ state.updatedAt=Date.now(); root.persist&&root.persist(); }catch(e){} return c.defer; }
+
+/* ===== Этап 4: уведомление «день не завершён» + отсрочка «завершу вручную после правок» =====
+   Когда напоминать (nagOf):
+   • «сегодня»: текущий рабочий день не закрыт, не раньше nagFrom (21:00) и не в тихие часы (rsAck: 23:00–08:00) — раз в час;
+   • «просрочен»: вчерашний день не закрыт, но ты взял отсрочку — раз в час весь день вне тихих часов, пока день не закрыт
+     (если отсрочки нет, день закрывается сам, напоминать нечего).
+   Отсрочка (deferManual): до 5:00 суток, СЛЕДУЮЩИХ за моментом авто-закрытия. Вечером 11-го авто-закрытие было бы в 05:00 12-го —
+   отсрочка до 05:00 13-го; если день уже просрочен — до ближайших 05:00. Повторное нажатие срок не продлевает (предел отсрочки). */
+function nagOn(c){ return !!c && c.on!==false && c.nag!==false; }
+function nagFrom(c){ var h=Math.round(+(c&&c.nagFrom)); return (h>=12&&h<=22)?h:21; }
+function quietAt(now){
+  try{ if(root.rsAck&&root.rsAck.quiet) return !!root.rsAck.quiet(undefined,now); }catch(e){}
+  var h=new Date(now).getHours(); return h>=23||h<8;
+}
+function nagOf(c,now){
+  if(!nagOn(c)||!c.last) return null;
+  var h=hourOf(c), cu=cur(now,h), pr=prev(now,h);
+  if(c.last>=cu) return null;                       /* текущий рабочий день уже закрыт */
+  if(quietAt(now)) return null;
+  var hr=new Date(now).getHours(), key=isoOf(new Date(now))+':'+hr;
+  if(pendingOf(c,now)){
+    if(!deferred(c,now)) return null;               /* без отсрочки день закроется сам */
+    return {kind:'overdue',iso:pr,key:key,until:c.defer};
+  }
+  if(hr<nagFrom(c)) return null;
+  return {kind:'today',iso:cu,key:key,until:deferred(c,now)?c.defer:nextBoundary(now,h)};
+}
+function deferManual(now){
+  now=now==null?Date.now():now; var c=DC(); if(!c) return 0; var h=hourOf(c);
+  if(c.defer&&c.defer>now) return c.defer;          /* уже отложено — не продлеваем */
+  if(!(c.last<cur(now,h))) return 0;                /* нечего откладывать */
+  var m=pendingOf(c,now)?now:nextBoundary(now,h);   /* момент, когда сработало бы авто-закрытие */
+  c.defer=nextBoundary(m,h);
+  try{ state.updatedAt=Date.now(); root.persist&&root.persist(); }catch(e){}
+  return c.defer;
+}
+function fmtDM(ms){ var d=new Date(ms); return p2(d.getDate())+'.'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes()); }
+function nagText(n){
+  var dm=n.iso.slice(8,10)+'.'+n.iso.slice(5,7);
+  return n.kind==='today'
+    ?'🌙 День '+dm+' ещё не завершён. Завершить сейчас или после правок? Если ничего не нажимать — закроется сам в '+fmtDM(n.until)+'.'
+    :'🌙 День '+dm+' не завершён. Отсрочка до '+fmtDM(n.until)+' — потом закроется сам. Завершить сейчас?';
+}
+function nagLoad(){ try{ return JSON.parse(localStorage.getItem('rs_dc_nag')||'{}')||{}; }catch(e){ return {}; } }
+function nagSave(o){ try{ localStorage.setItem('rs_dc_nag',JSON.stringify(o)); }catch(e){} }
+function nagHost(){ var d=root.document, h=d.getElementById('rsRemBan'); if(!h){ h=d.createElement('div'); h.id='rsRemBan'; d.body.appendChild(h); } return h; }
+function nagBanEl(){ try{ return root.document.querySelector('#rsRemBan [data-id="dc_nag"]'); }catch(e){ return null; } }
+function nagClose(el){ if(!el) return; el.classList.add('out'); root.setTimeout(function(){ try{ el.remove(); }catch(e){} },260); }
+function nagToast(m){ try{ root.showToast(m,'#06b6d4'); }catch(e){} }
+function nagShow(n){
+  var d=root.document; if(!d||!d.body) return;
+  var h=nagHost(), old=nagBanEl(); if(old) old.remove();
+  var el=d.createElement('div'); el.className='rr-ban'; el.dataset.id='dc_nag'; el.dataset.kind=n.kind;
+  var t=new Date();
+  el.innerHTML='<div class="t"><span class="bell">🌙</span>День не завершён<i>'+p2(t.getHours())+':'+p2(t.getMinutes())+'</i></div>'
+    +'<div class="x"></div><div class="b"><button class="p" data-a="now">✓ Завершить сразу</button><button data-a="manual">✍️ Завершу вручную после правок</button><button data-a="hide">Скрыть</button></div>';
+  el.querySelector('.x').textContent=nagText(n);
+  el.onclick=function(e){
+    var b=e.target.closest&&e.target.closest('button'); if(!b) return; var a=b.dataset.a;
+    if(a==='now'){ nagClose(el); try{ root.finishDay(); }catch(er){} }
+    else if(a==='manual'){
+      var until=deferManual(); nagClose(el);
+      nagToast(until?'🌙 Закрою сам не раньше '+fmtDM(until)+'. Напомню днём каждый час — закрой день вручную, когда закончишь правки':'🌙 День уже закрыт');
+    }
+    else if(a==='hide'){ nagClose(el); nagToast('🌙 Скрыто до следующего часа'); }
+  };
+  h.appendChild(el); while(h.children.length>4) h.firstChild.remove();
+  try{ root.playSound&&root.playSound('ach'); }catch(e){}
+  try{ if(root.rsNotify&&(d.hidden||(root.rsAway&&root.rsAway()))) root.rsNotify(nagText(n),'Reality System','dc-nag'); }catch(e){}
+  try{ var tg=root.rsTg; if(tg&&tg.mode&&tg.mode()==='direct'&&tg.send) tg.send(nagText(n)+'\n\nОткрой приложение: «Завершить сразу» или «Завершу вручную».').catch(function(){}); }catch(e){}
+}
+function nagTick(){
+  if(!root.document||!root.document.body) return false;
+  var c=DC(); if(!c) return false;
+  var n=nagOf(c,Date.now());
+  if(!n){ var o=nagBanEl(); if(o) nagClose(o); return false; }
+  if(mqBlocks()) return false;                      /* окно квеста блокирует остальное — покажем после него */
+  var st=nagLoad(); if(st.key===n.key) return false; /* в этот час уже напоминали */
+  nagSave({key:n.key,kind:n.kind,at:Date.now()}); nagShow(n); return true;
+}
+function setNag(v){ var c=DC(); if(!c) return false; c.nag=!!v; try{ state.updatedAt=Date.now(); root.persist&&root.persist(); }catch(e){} nagTick(); return true; }
+
+root.rsDC={cur:cur,prev:prev,nextBoundary:nextBoundary,pendingOf:pendingOf,pending:pending,status:status,run:run,tick:tick,mark:mark,setOn:setOn,deferToNext:deferToNext,showReport:showReport,
+  nagOf:nagOf,nagTick:nagTick,nagText:nagText,deferManual:deferManual,setNag:setNag,_DC:DC};
+
+if(root.document&&root.addEventListener){
+  root.document.addEventListener('visibilitychange',function(){ if(!root.document.hidden) tick('visible'); });
+  ['focus','pageshow','online'].forEach(function(e){ root.addEventListener(e,function(){ tick(e); }); });
+  try{ if(root.rsPulse&&root.rsPulse.add){ var lp=0; root.rsPulse.add(function(){ var n=Date.now(); if(n-lp>=10000){ lp=n; tick('pulse'); } }); } }catch(e){}
+  root.setInterval(function(){ tick('interval'); },30000);
+  root.setTimeout(function(){ tick('boot'); },2500);
+  root.setTimeout(function(){ tick('boot2'); },13500); /* повтор после окна ожидания синхронизации */
+  root.addEventListener('rsdc',function(){ try{ nagTick(); }catch(e){} });
+  try{ if(typeof CMDS!=='undefined'&&Array.isArray(CMDS)){
+    CMDS.push(['🌙 Напоминание «день не завершён»: включить/выключить','',function(){ var s=status(); if(!s) return; setNag(!s.nag); try{ showToast(s.nag?'🌙 Напоминания о закрытии дня выключены':'🌙 Напоминания о закрытии дня включены: с '+p2(s.nagFrom)+':00 каждый час','#06b6d4'); }catch(e){} }]);
+    CMDS.push(['🌙 Автозавершение дня: статус','',function(){ var s=status(); if(!s) return; var nx=new Date(s.next); try{ showToast('🌙 Авто-закрытие '+(s.on?'включено':'ВЫКЛЮЧЕНО')+' · в '+p2(s.hour)+':00 · последний закрытый день: '+s.last+(s.pending?' · СЕЙЧАС день не закрыт':''),'#06b6d4'); }catch(e){} }]);
+    CMDS.push(['🌙 Автозавершение дня: включить/выключить','',function(){ var s=status(); if(!s) return; setOn(!s.on); try{ showToast(s.on?'🌙 Автозавершение дня выключено':'🌙 Автозавершение дня включено','#06b6d4'); }catch(e){} }]);
+  } }catch(e){}
+}
+})(typeof window!=='undefined'?window:this);
+
+}catch(e){console.warn("Автозавершение дня: не запустилось",e);}
+</script>
+<!--RSDC:END-->
 <!--RSACK:BEGIN-->
 <style id="rsAckCss">
 .ack-box{margin-top:12px;padding:10px 12px;border:1px solid rgba(245,158,11,.35);border-radius:12px;background:rgba(245,158,11,.06)}
