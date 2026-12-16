@@ -51,7 +51,7 @@ function boot(){
  window.LivingCore={
   setMood:(k,o)=>setMood(k,Object.assign({hold:20,voice:true,say:true},o)),
   say:t=>sayWith(t), joke:tellJoke, laugh:laughNow, sing:k=>sing(k), stopSinging:()=>Sing.stop(),
-  playMusic:g=>playMusic(g), stopMusic, pulse, transform:()=>transform(S.stage,false), previewStage,
+  playMusic:g=>playMusic(g), stopMusic, pulse, wave, transform:()=>transform(S.stage,false), previewStage,
   react, event:(n,d)=>lifeEvent(n,d), addXP:(n,k)=>addXP(n,k), setInitiative:k=>setInit(k), setVolume:v=>{ C().vol=clamp(+v,0,1); syncVol(); saveSoon(); UI.syncControls(); },
   ask:q=>ask(q), advice:advise, mission:startMission, stats:()=>stats(), open:()=>UI.open(), close:()=>UI.close(), getState, onChange:f=>S.listeners.push(f),
   level:()=>Aud.level(), genres:GENRES.map(g=>g.k), moods:MOODS.filter(m=>m.key!=='transform').map(m=>m.key), stages:STAGES.map(s=>s.n)

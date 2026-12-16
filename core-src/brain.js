@@ -88,6 +88,8 @@ function spawnWave(amp,life){
  const w=waves.find(x=>!x.on)||waves[0]; w.on=true; w.age=0; w.life=life||1.7; w.amp=amp==null?1:amp; w.sp=rnd(2.2,3.6); w.rx=rnd(0,3.14); w.ry=rnd(0,3.14); w.rz=rnd(0,3.14);
 }
 function pulse(amp){ kick=Math.max(kick,amp==null?1:amp); spawnWave(amp==null?1:amp); Aud.play('thump',stage()); }
+/* ОРБИТА: тихая волна и толчок ядра — без собственного звука «удара» (звук играет кокпит) */
+function wave(amp){ amp=amp==null?.5:amp; kick=Math.max(kick,amp*.7); spawnWave(amp); }
 
 /* ───────── ЭВОЛЮЦИЯ ПО УРОВНЮ ПРИЛОЖЕНИЯ ───────── */
 function transform(toStage,up){
