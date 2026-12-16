@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lite">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Reality Lite</title>
+<style>
+:root{--bg:#07090e;--card:#0f141c;--hair:#1c2531;--tx:#e6edf6;--mu:#7d8aa0;--ac:#38bdf8;--ok:#34d399;--wr:#fbbf24;--rd:#f87171;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(24px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+#app{max-width:720px;margin:0 auto;padding:0 12px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--hair)}
+.top{display:flex;align-items:center;gap:10px}
+.logo{font-weight:700;letter-spacing:.12em;color:var(--ac);font-size:13px}
+.sp{flex:1}
+.stat{font-variant-numeric:tabular-nums;color:var(--mu);font-size:13px}
+.stat b{color:var(--tx)}
+#sy{width:9px;height:9px;border-radius:50%;background:var(--mu);display:inline-block}
+#sy.ok{background:var(--ok)}#sy.wait{background:var(--wr)}#sy.err{background:var(--rd)}
+.bar{height:3px;background:var(--hair);border-radius:2px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+.tabs{display:flex;gap:6px;margin-top:8px}
+.tabs button{min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--hair);color:var(--mu);font-size:13px}
+.tabs button.on{border-color:var(--ac);color:var(--ac)}
+#note{display:none;margin:10px 0 0;padding:9px 12px;border:1px solid var(--hair);border-left:3px solid var(--wr);border-radius:8px;color:var(--mu);font-size:13px}
+#note.on{display:block}
+.grp{margin:16px 2px 6px;color:var(--mu);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.m{background:var(--card);border:1px solid var(--hair);border-radius:12px;margin:0 0 8px;overflow:hidden}
+.m.d{opacity:.55}
+.mh{display:flex;align-items:center;min-height:52px}
+.ck{flex:none;width:52px;height:52px;display:grid;place-items:center}
+.ck i{width:24px;height:24px;border-radius:50%;border:2px solid var(--mu);display:grid;place-items:center;font-style:normal;font-size:14px;line-height:1;color:transparent;transition:background .12s,border-color .12s}
+.m.d>.mh .ck i,.st.d .ck i{background:var(--ok);border-color:var(--ok);color:#04110b}
+.mt{flex:1;min-width:0;padding:8px 6px 8px 0;text-align:left}
+.mh>.mt{align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.mn{display:block;overflow-wrap:anywhere}
+.m.d .mn{text-decoration:line-through}
+.mm{display:block;margin-top:2px;color:var(--mu);font-size:12px}
+.chip{flex:none;margin-right:6px;padding:2px 8px;border-radius:10px;border:1px solid var(--hair);color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums}
+.cv{flex:none;width:44px;align-self:stretch;display:grid;place-items:center;color:var(--mu)}
+.cv i,.sh i{display:inline-block;font-style:normal;transition:transform .12s}
+.m.c .cv i,.m.cs .sh i{transform:rotate(-90deg)}
+.m.c .mh{min-height:44px}
+.m.c .ck{height:44px}
+.m.c .mn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:0 14px 0 18px;border-top:1px solid var(--hair);color:var(--mu);font-size:13px;text-align:left}
+.sub{padding:0 0 4px 20px}
+#bulk{margin-left:auto}
+.st{display:flex;align-items:center;min-height:44px}
+.st .ck{width:44px;height:44px}
+.st .ck i{width:20px;height:20px;font-size:12px;border-radius:6px}
+.st .mt{padding:6px 12px 6px 0}
+.st.d .mn{color:var(--mu);text-decoration:line-through}
+.pd .ck i{box-shadow:0 0 0 2px #fbbf2455}
+#empty{display:none;margin:48px 8px;text-align:center;color:var(--mu)}
+#empty.on{display:block}
+#empty b{display:block;color:var(--tx);font-size:17px;margin-bottom:6px}
+#cn:empty{display:none}
+#cn{background:var(--card);border:1px solid var(--wr);border-radius:12px;margin:10px 0 0;padding:12px}
+#cn p{margin:0 0 8px;color:var(--mu);font-size:13px}#cn b{color:var(--tx)}
+#cn .r{display:flex;gap:8px}
+#cl{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);font:inherit}
+#tm{display:none}
+#tm.tm{display:block;background:var(--card);border:1px solid var(--hair);border-radius:12px;margin:10px 0 0;padding:12px}
+.tm .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tm .r:first-child{margin-top:0}
+.tm .lb{color:var(--mu);font-size:13px}
+.tm .ok{color:var(--ok);font-size:14px}
+.tm .big{font-size:48px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:6px}
+.tm.brk .big{color:var(--ok)}
+.tm .tkn{color:var(--mu);font-size:13px;overflow-wrap:anywhere;margin-top:2px}
+.tm .bar{margin-top:10px}
+.tm.brk .bar i{background:var(--ac)}
+.tb{min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--hair);color:var(--tx);font-variant-numeric:tabular-nums}
+.tb.pri{background:var(--ac);border-color:var(--ac);color:#04121b;font-weight:600}
+.tb.dg{color:var(--rd)}
+.stp{display:flex;align-items:center;gap:2px;color:var(--mu);font-size:13px}
+.stp button{width:44px;height:44px;border-radius:22px;border:1px solid var(--hair);font-size:20px;color:var(--tx)}
+.stp span{min-width:62px;text-align:center}.stp b{color:var(--tx);font-size:16px}
+#tk{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);font:inherit}
+#hm{color:var(--ac);font-weight:600}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="top"><span class="logo">REALITY LITE</span><span class="sp"></span><span class="stat" id="hm"></span><span class="stat" id="xp"></span><span id="sy" title="синхронизация"></span></div>
+ <div class="bar"><i id="pb"></i></div>
+ <div class="tabs" id="tabs"><button data-f="all" class="on">Все</button><button data-f="left">Осталось</button><button id="bulk" data-a="all"></button></div>
+</header>
+<div id="note"></div>
+<section id="cn"></section>
+<section id="tm"></section>
+<main id="list"></main>
+<div id="empty"><b>Нет данных</b>Откройте основное приложение и подключите синхронизацию: «Синхронизация → Ссылка», затем откройте эту ссылку здесь.</div>
+</div>
+<script>
+(function(){
+'use strict';
+var D=document,L=localStorage,$=function(i){return D.getElementById(i)};
+function jget(k,d){try{var v=JSON.parse(L.getItem(k));return v==null?d:v}catch(e){return d}}
+function jset(k,v){try{L.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+/* ── состояние: срез основного приложения (snap) + ещё не подтверждённые операции (pend) + настройки интерфейса (ui) ── */
+var dev=L.getItem('rsl_dev');if(!dev){dev=Math.random().toString(36).slice(2,8);try{L.setItem('rsl_dev',dev)}catch(e){}}
+var off=0;function now(){return Date.now()+off}
+var S={snap:jget('rsl_snap',null),pend:jget('rsl_ops',[]),ui:jget('rsl_ui',{f:'all'}),n:+L.getItem('rsl_n')||0};
+/* ui: f — фильтр, cm — свёрнутые миссии {id:1}, cs — свёрнутые списки подзадач {id:1} (только у развёрнутых миссий) */
+S.ui.f=S.ui.f||'all';S.ui.cm=S.ui.cm||{};S.ui.cs=S.ui.cs||{};
+function prune(){var sn=S.snap;if(!sn)return;var ids={},ch=0;sn.q.forEach(function(q){ids[q.id]=1});
+  ['cm','cs'].forEach(function(k){for(var i in S.ui[k])if(!ids[i]){delete S.ui[k][i];ch=1}});if(ch)jset('rsl_ui',S.ui)}
+prune();
+
+/* применение операции к срезу: те же правила, что в основном приложении (миссия ↔ все её подзадачи) */
+function apply(q,op){
+  if(op.k==='q'){q.d=op.d?1:0;(q.s||[]).forEach(function(s){s.d=q.d})}
+  else if(op.k==='s'){var all=1,hit=0;(q.s||[]).forEach(function(s){if(s.id===op.s){s.d=op.d?1:0;hit=1}if(!s.d)all=0});if(hit)q.d=all&&q.s.length?1:0}
+}
+function view(){
+  var sn=S.snap;if(!sn)return null;
+  var qs=sn.q.map(function(q){return{id:q.id,n:q.n,g:q.g,xp:q.xp,a:q.a,d:q.d?1:0,s:(q.s||[]).map(function(s){return{id:s.id,t:s.t,d:s.d?1:0}})}}),by={};
+  qs.forEach(function(q){by[q.id]=q});
+  S.pend.forEach(function(op){var q=by[op.q];if(q)apply(q,op)});
+  return qs;
+}
+function emit(op){
+  S.n++;op.id=dev+'-'+S.n;op.at=now();S.pend.push(op);
+  try{L.setItem('rsl_n',S.n)}catch(e){}jset('rsl_ops',S.pend);
+  if(window.RSLite&&RSLite.onop)RSLite.onop(op);
+  paint();
+}
+
+/* ── отрисовка ── */
+function pending(id){for(var i=S.pend.length-1;i>=0;i--)if(S.pend[i].q===id)return true;return false}
+function paint(){
+  paintT();
+  var qs=view(),list=$('list'),emp=$('empty');
+  if(!qs||!qs.length){list.innerHTML='';emp.className='on';$('xp').textContent='';$('pb').style.width='0';return}
+  emp.className='';
+  var done=0,h='',g=null,left=S.ui.f==='left';
+  qs.forEach(function(q){
+    if(q.d)done++;if(left&&q.d)return;
+    if(q.g!==g){g=q.g;if(g)h+='<div class="grp">'+esc(g)+'</div>'}
+    var sd=0;q.s.forEach(function(s){if(s.d)sd++});
+    var c=S.ui.cm[q.id]?1:0,cs=!c&&S.ui.cs[q.id]?1:0,cnt=sd+'/'+q.s.length;
+    h+='<div class="m'+(q.d?' d':'')+(pending(q.id)?' pd':'')+(c?' c':'')+(cs?' cs':'')+'" data-q="'+esc(q.id)+'"><div class="mh">'
+      +'<button class="ck" data-a="q" aria-label="Выполнить"><i>✓</i></button>'
+      +'<button class="mt" data-a="cm" aria-expanded="'+(c?'false':'true')+'"><span class="mn">'+esc(q.n)+'</span>'+(q.s.length&&!c?'<span class="mm">'+cnt+' подзадач</span>':'')+'</button>'
+      +(q.s.length&&c?'<span class="chip">'+cnt+'</span>':'')+'<span class="chip">'+(q.xp||0)+(q.a?' '+esc(q.a):'')+'</span>'
+      +'<button class="cv" data-a="cm" aria-label="Свернуть или развернуть"><i>▾</i></button></div>';
+    if(q.s.length&&!c){
+      h+='<button class="sh" data-a="cs" aria-expanded="'+(cs?'false':'true')+'"><i>▾</i>Подзадачи</button>';
+      if(!cs){h+='<div class="sub">';q.s.forEach(function(s){
+        h+='<div class="st'+(s.d?' d':'')+'" data-s="'+esc(s.id)+'"><button class="ck" data-a="s" aria-label="Подзадача"><i>✓</i></button><span class="mt"><span class="mn">'+esc(s.t)+'</span></span></div>'});h+='</div>'}
+    }
+    h+='</div>';
+  });
+  list.innerHTML=h||'<div class="grp" style="text-align:center;margin-top:32px">Всё выполнено 🎉</div>';
+  $('xp').innerHTML='<b>'+done+'</b>/'+qs.length;
+  $('pb').style.width=Math.round(done/qs.length*100)+'%';
+  var t=$('tabs').querySelectorAll('[data-f]');for(var i=0;i<t.length;i++)t[i].className=t[i].dataset.f===S.ui.f?'on':'';
+  var allc=qs.every(function(q){return S.ui.cm[q.id]});$('bulk').textContent=allc?'Развернуть всё':'Свернуть всё';
+  var sn=S.snap,today=new Date(),iso=today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2),nt=$('note');
+  if(sn.day&&sn.day!==iso){nt.textContent='Данные за '+sn.day.split('-').reverse().join('.')+'. Откройте основное приложение, чтобы начать новый день.';nt.className='on'}
+  else if(S.pend.length){nt.textContent='Ожидает основного приложения: '+S.pend.length+' '+(function(n){var r=n%10,h=n%100;return r===1&&h!==11?'действие':r>1&&r<5&&(h<12||h>14)?'действия':'действий'})(S.pend.length)+'.';nt.className='on'}
+  else nt.className='';
+}
+
+/* ── события (одно делегированное нажатие) ── */
+$('list').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-a]');if(!b)return;
+  var m=b.closest('.m'),qid=m.dataset.q,a=b.dataset.a;
+  if(a==='cm'||a==='cs'){var o=S.ui[a];if(o[qid])delete o[qid];else o[qid]=1;jset('rsl_ui',S.ui);paint();return}
+  var qs=view(),q=qs.filter(function(x){return x.id===qid})[0];if(!q)return;
+  if(b.dataset.a==='q')emit({k:'q',q:qid,d:q.d?0:1});
+  else{var sid=b.closest('.st').dataset.s,st=q.s.filter(function(x){return x.id===sid})[0];if(st)emit({k:'s',q:qid,s:sid,d:st.d?0:1})}
+});
+$('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='all'){var qs=S.snap?S.snap.q:[],allc=qs.every(function(q){return S.ui.cm[q.id]});S.ui.cm={};S.ui.cs={};if(!allc)qs.forEach(function(q){S.ui.cm[q.id]=1})}
+  else S.ui.f=b.dataset.f;
+  jset('rsl_ui',S.ui);paint()});
+
+/* ── таймер подходов: срез snap.t (метки времени) + повтор ожидающих операций ts/tp/tx/ta/td ── */
+function tview(){
+  var sn=S.snap;if(!sn)return null;
+  var T=sn.t?JSON.parse(JSON.stringify(sn.t)):null,w=sn.w||{},done=w.done||0;
+  S.pend.forEach(function(o){
+    if(o.k==='ts')T={rid:o.id,phase:o.ph,t0:o.at,end:o.at+o.len*60000,total:o.len*60000,paused:null,task:o.task||''};
+    else if(o.k==='td'){if(o.ph==='set')done++;if(T&&T.rid===o.rid)T=null}
+    else if(T&&o.rid===T.rid){
+      if(o.k==='tx')T=null;
+      else if(o.k==='tp'){var want=o.p!==undefined?!!o.p:T.paused==null;if(want&&T.paused==null)T.paused=Math.max(0,T.end-o.at);else if(!want&&T.paused!=null){T.end=o.at+T.paused;T.paused=null}}
+      else if(o.k==='ta'){if(T.paused!=null)T.paused=Math.max(0,T.paused+o.sec*1000);else T.end+=o.sec*1000;T.total=Math.max(1000,T.total+o.sec*1000)}
+    }
+  });
+  return{T:T,done:done,target:w.target||0,len:w.len||15,brk:w.brk||5};
+}
+function rem(T){return T.paused!=null?T.paused:Math.max(0,T.end-now())}
+function fmt(ms){var t=Math.ceil(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+('0'+s).slice(-2)}
+var AC=null;
+function unlock(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function alarm(){
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,500])}catch(e){}
+  try{if(!AC)return;[0,.35,.7].forEach(function(d){var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+d;o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.start(t);o.stop(t+.3)})}catch(e){}
+}
+function paintTime(T){
+  var hm=$('hm'),tt=$('tt'),pb=$('tbr');
+  if(!T){hm.textContent='';D.title='Reality Lite';return}
+  var r=rem(T),s=fmt(r);
+  if(tt)tt.textContent=s;if(pb)pb.style.width=Math.min(100,Math.round((1-r/T.total)*100))+'%';
+  hm.textContent=(T.paused!=null?'⏸ ':'')+s;D.title=s+' · '+(T.phase==='set'?'Подход':'Перерыв');
+}
+function paintT(){
+  var v=tview(),el=$('tm');
+  if(!v){el.className='';el.innerHTML='';S.tmh='';paintTime(null);return}
+  var T=v.T,h,cnt=v.target?v.done+'/'+v.target:String(v.done);
+  if(T){
+    h='<div class="r"><span class="lb">'+(T.phase==='set'?'Подход':'Перерыв')+(T.paused!=null?' · пауза':'')+'</span><span class="sp"></span><span class="lb">Подходов сегодня '+cnt+'</span></div>'
+      +'<div class="big" id="tt"></div>'+(T.task?'<div class="tkn">'+esc(T.task)+'</div>':'')+'<div class="bar"><i id="tbr"></i></div>'
+      +'<div class="r"><button class="tb pri" data-t="tp">'+(T.paused!=null?'Продолжить':'Пауза')+'</button><button class="tb" data-t="m1">−1 мин</button><button class="tb" data-t="p1">+1 мин</button><button class="tb dg" data-t="tx">Стоп</button></div>';
+  }else{
+    h=(S.msg?'<div class="r ok">✓ '+esc(S.msg)+'</div>':'')
+      +'<div class="r"><span class="lb">Подходов сегодня</span><b>'+cnt+'</b><span class="sp"></span><div class="stp"><button data-t="lm" aria-label="Короче">−</button><span><b>'+(S.ui.len||v.len)+'</b> мин</span><button data-t="lp" aria-label="Длиннее">+</button></div></div>'
+      +'<div class="r"><input id="tk" maxlength="80" placeholder="Над чем работаете (необязательно)" aria-label="Задача подхода"></div>'
+      +'<div class="r"><button class="tb pri" data-t="set">▶ Подход</button><button class="tb" data-t="brk">Перерыв '+v.brk+' мин</button></div>';
+  }
+  el.className='tm'+(T&&T.phase==='break'?' brk':'');
+  if(h!==S.tmh){S.tmh=h;el.innerHTML=h;var i=$('tk');if(i)i.value=S.ui.tk||''}
+  paintTime(T);
+}
+function finish(T){
+  var late=now()-T.end;
+  emit({k:'td',rid:T.rid,ph:T.phase,t:T.end,min:Math.round(T.total/60000),task:T.task||''});
+  S.msg=T.phase==='set'?'Подход завершён':'Перерыв закончился';paintT();
+  if(late<60000)alarm();
+}
+function tick(){
+  var v=tview(),T=v&&v.T;
+  if(T&&T.paused==null&&now()>=T.end)return finish(T);
+  if(v)paintTime(T);
+}
+$('tm').addEventListener('pointerdown',unlock);
+$('tm').addEventListener('input',function(e){if(e.target.id==='tk'){S.ui.tk=e.target.value;jset('rsl_ui',S.ui)}});
+$('tm').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-t]');if(!b)return;
+  var v=tview();if(!v)return;var T=v.T,a=b.dataset.t;
+  if(a==='lm'||a==='lp'){S.ui.len=Math.max(5,Math.min(90,(S.ui.len||v.len)+(a==='lp'?5:-5)));jset('rsl_ui',S.ui);paintT();return}
+  if(a==='set'){S.msg='';var len=S.ui.len||v.len,tk=($('tk')||{}).value||'';delete S.ui.len;jset('rsl_ui',S.ui);emit({k:'ts',ph:'set',len:len,task:tk.trim()});return}
+  if(a==='brk'){S.msg='';emit({k:'ts',ph:'break',len:v.brk});return}
+  if(!T)return;
+  if(a==='tp')emit({k:'tp',rid:T.rid,p:T.paused==null?1:0});
+  else if(a==='tx'){S.msg='';emit({k:'tx',rid:T.rid})}
+  else emit({k:'ta',rid:T.rid,sec:a==='p1'?60:-60});
+});
+
+/* публичные точки для синхронизации (этап 5) */
+window.RSLite={S:S,now:now,tview:tview,tick:tick,setOff:function(ms){off=+ms||0;tick()},dev:dev,paint:paint,view:view,apply:apply,emit:emit,jset:jset,jget:jget,esc:esc,
+  setSnap:function(sn){S.snap=sn;prune();var ack={};(sn.ack||[]).forEach(function(i){ack[i]=1});S.pend=S.pend.filter(function(o){return!ack[o.id]});jset('rsl_snap',sn);jset('rsl_ops',S.pend);paint()},
+  setSync:function(c,t){var e=$('sy');e.className=c;e.title=t||''}};
+/* ── синхронизация (этап 5): маленький Gist «обмен с Lite»; пишем только свой файл ops, читаем snap ── */
+var SN='reality-system-lite-snap.json',OPF='reality-system-lite-ops-'+dev+'.json';
+var cfg=jget('rsl_cfg',null),sb=0,again=0,pt=0,pl=0,fails=0,lastErr='',okAt=0;
+off=+L.getItem('rsl_off')||0;
+(function(){
+  var m=location.hash.match(/^#lite=([A-Za-z0-9+\/=_-]+)/);
+  if(m){try{var o=JSON.parse(atob(m[1]));if(o.t&&o.g){cfg={t:o.t,g:o.g};jset('rsl_cfg',cfg)}}catch(e){}history.replaceState(null,'',location.pathname+location.search)}
+  if(!cfg){var a=jget('rs_lite_v1',null),b=jget('rs_sync_v1',null);if(a&&a.gist&&b&&b.token&&!b.ro){cfg={t:b.token,g:a.gist};jset('rsl_cfg',cfg)}}
+})();
+function conn(v){
+  var m=String(v||'').match(/#lite=([A-Za-z0-9+\/=_-]+)/),b=m?m[1]:String(v||'').trim();
+  try{var o=JSON.parse(atob(b));if(o.t&&o.g){cfg={t:o.t,g:o.g};jset('rsl_cfg',cfg);fails=0;stat();pull();if(S.pend.length)push();return true}}catch(e){}
+  return false;
+}
+function cnPaint(){
+  var el=$('cn');
+  if(cfg){if(el.innerHTML)el.innerHTML='';return}
+  if(el.innerHTML)return;
+  el.innerHTML='<p><b>Lite не подключён к основному приложению.</b> В основном откройте «Синхронизация» → «📱 Reality Lite», включите мост и нажмите «🔗 Ссылка для Lite». Вставьте её сюда:</p><div class="r"><input id="cl" placeholder="Ссылка для Lite" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ссылка для Lite"><button class="tb pri" id="cb">Подключить</button></div><p id="ce" style="margin:8px 0 0;color:var(--rd)"></p>';
+}
+$('cn').addEventListener('click',function(e){if(e.target.id!=='cb')return;var ok=conn($('cl').value),ce=$('ce');if(ce)ce.textContent=ok?'':'Это не похоже на ссылку для Lite. Скопируйте её заново в основном приложении.'});
+function stat(){
+  cnPaint();
+  var c=!cfg?'':fails?'err':S.pend.length?'wait':'ok';
+  RSLite.setSync(c,!cfg?'Не подключено: откройте «Ссылку для Lite» из основного приложения':fails?'Нет связи: '+lastErr:S.pend.length?'Ожидает основного приложения':'Синхронизировано');
+}
+async function gh(p,o){
+  var r=await fetch('https://api.github.com'+p,Object.assign({cache:o?'no-store':'no-cache'},o||{},{headers:{Authorization:'Bearer '+cfg.t,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+  if(!r.ok)throw new Error(r.status===401?'токен недействителен':r.status===404?'Gist не найден':'HTTP '+r.status);
+  return r.json();
+}
+async function pull(){
+  if(!cfg||pl)return;pl=1;
+  try{
+    var g=await gh('/gists/'+cfg.g),f=g.files&&g.files[SN];
+    if(f){var sn=JSON.parse(f.content);if(sn&&sn.q&&sn.at>((S.snap&&S.snap.at)||0))RSLite.setSnap(sn)}
+    fails=0;okAt=Date.now();
+  }catch(e){fails++;lastErr=e.message}
+  pl=0;stat();
+}
+async function push(){
+  if(!cfg)return;if(sb){again=1;return}sb=1;
+  try{
+    var f={};f[OPF]={content:JSON.stringify({v:1,dev:dev,ops:S.pend.slice(-200)})};
+    var t1=Date.now(),r=await gh('/gists/'+cfg.g,{method:'PATCH',body:JSON.stringify({files:f})}),t2=Date.now(),sv=Date.parse(r&&r.updated_at);
+    if(sv&&t2-t1<3000){off=Math.round(sv+500-(t1+t2)/2);L.setItem('rsl_off',off);L.setItem('rsl_offat',Date.now())}
+    fails=0;setTimeout(pull,2500);
+  }catch(e){fails++;lastErr=e.message;clearTimeout(pt);pt=setTimeout(push,Math.min(60000,4000*fails))}
+  sb=0;stat();if(again){again=0;push()}
+}
+RSLite.onop=function(){clearTimeout(pt);pt=setTimeout(push,250)};
+RSLite.sync={pull:pull,push:push,cfg:function(){return cfg}};
+setInterval(function(){if(!D.hidden)pull()},10000);
+D.addEventListener('visibilitychange',function(){if(!D.hidden){pull();if(S.pend.length)push()}});
+['focus','online'].forEach(function(e){window.addEventListener(e,function(){pull();if(S.pend.length)push()})});
+/* PWA: service worker (только https или localhost); при выходе новой версии один раз перезагружаемся */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+  var had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had){had=true;return}if(sessionStorage.getItem('rsl_rl'))return;sessionStorage.setItem('rsl_rl','1');location.reload()});
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})});
+}
+stat();
+if(cfg){pull();if(S.pend.length||Date.now()-(+L.getItem('rsl_offat')||0)>21600000)push()}
+paint();
+setInterval(tick,1000);D.addEventListener('visibilitychange',tick);tick();
+})();
+</script>
+</body>
+</html>
