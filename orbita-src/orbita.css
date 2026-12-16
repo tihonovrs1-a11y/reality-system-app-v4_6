@@ -1,0 +1,672 @@
+/* ОРБИТА — Stealth Orbital Cockpit, Cosmic Edition
+   Этап 1: фундамент (токены, стекло, типографика, изоляция, фон).
+
+   ИЗОЛЯЦИЯ. Весь кокпит живёт только в режиме «Орбита» (тема приложения orbita: без data-theme, html.orb-mode):
+       html.orb-mode:not(.orb-off) body:not([data-theme]):not(.recharge-active):not(.zen-mode)
+   «Ночной разлом» и остальные темы, дзен и Режим Наполнения — прежний интерфейс; аварийный выключатель html.orb-off (RSOrbita.off()).
+   build.py разворачивает четыре условных обозначения (маркеры «at-B», «at-S», «at-G», «at-L», пишутся со знаком @; at-L — то же + html.orb-lite):
+     at-B — сильная форма (для самого body, специфичность важна);
+     at-G — сильная форма + якорь :not(#rsOrbA) (всегда истинно, добавляет вес id): нужна поверхностям,
+            которые слой стекла старого приложения красит правилом с #id внутри :is(...)
+            (body.rs-glass :is(.card,…,#cmdk .box,#aiPanel,#themeMenu) весит как id);
+     at-S — форма :where(...) с нулевой специфичностью для потомков:
+            правила равны базовым по весу, а этот блок идёт позже и побеждает,
+            при этом модули с собственными селекторами не ломаются.
+   Токены --orb-* лежат на :root — они безвредны вне базового режима. */
+
+:root{
+  --orb-void:#030508;
+  --orb-ink:#e8eef7;
+  --orb-ink-2:#8a97ab;
+  --orb-ink-3:#5c677a;
+  --orb-cyan:#38bdf8;
+  --orb-indigo:#818cf8;
+  --orb-emerald:#10b981;
+  --orb-amber:#f5b342;
+  --orb-rose:#f2606a;
+
+  --orb-glass-1:rgba(10,14,22,.56);   /* лёгкое стекло: плитки, карточки */
+  --orb-glass-2:rgba(10,14,22,.72);   /* среднее: шапка, док */
+  --orb-glass-3:rgba(10,14,22,.82);   /* плотное: окна, модалки, тосты */
+  --orb-blur:blur(24px) saturate(170%);
+  --orb-blur-s:blur(14px) saturate(150%);
+
+  --orb-hair:rgba(255,255,255,.085);  /* световая нить 1px */
+  --orb-hair-2:rgba(255,255,255,.14);
+  --orb-hair-cyan:rgba(56,189,248,.42);
+  --orb-spec:inset 0 1px 0 rgba(255,255,255,.09); /* спекулярная кромка */
+  --orb-lift:0 24px 60px rgba(0,0,0,.45);
+
+  --orb-r-s:10px; --orb-r-m:14px; --orb-r-l:18px; --orb-r-xl:26px;
+  --orb-ease:cubic-bezier(.22,1,.36,1);
+
+  --orb-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --orb-mono:ui-monospace,"SF Mono",SFMono-Regular,"JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+
+/* ───────── 1. Тело, фон, переменные старого приложения ───────── */
+@B{
+  /* перепривязка старых переменных: все внутренние модули наследуют палитру кокпита */
+  --bg-main:#030508;
+  --bg-card:#0a0e16;
+  --bg-card-hover:#0e1420;
+  --border-glow:rgba(255,255,255,.085);
+  --accent-blue:#818cf8;
+  --accent-cyan:#38bdf8;
+  --accent-purple:#8b8cf0;
+  --accent-gold:#f5b342;
+  --accent-green:#10b981;
+  --accent-red:#f2606a;
+  --text-main:#e8eef7;
+  --text-muted:#8a97ab;
+  --font-main:var(--orb-sans);
+
+  background-color:var(--orb-void);
+  background-image:
+    radial-gradient(60% 50% at 50% 38%, rgba(56,189,248,.055), transparent 70%),
+    radial-gradient(50% 45% at 82% 92%, rgba(129,140,248,.05), transparent 70%);
+  color:var(--orb-ink);
+  font-family:var(--orb-sans);
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  isolation:isolate;
+  /* safe-area: сохраняем прежние 18px, но не заходим под вырез / островок / полосу жестов */
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+}
+
+/* Орбитальные кольца и сетка: один неподвижный слой, без анимации (дёшево для Safari) */
+@B::before{
+  content:"";
+  position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-800 -800 1600 1600'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.04'%3E%3Ccircle r='140'/%3E%3Ccircle r='260'/%3E%3Ccircle r='400' stroke-opacity='.055'/%3E%3Ccircle r='560'/%3E%3Ccircle r='760' stroke-opacity='.03'/%3E%3C/g%3E%3Cg fill='none' stroke='%2338bdf8' stroke-opacity='.07'%3E%3Ccircle r='400' stroke-dasharray='2 14'/%3E%3C/g%3E%3Cg stroke='%23ffffff' stroke-opacity='.05'%3E%3Cpath d='M-800 0H800M0 -800V800'/%3E%3C/g%3E%3C/svg%3E")
+      center 38% / min(1500px,170vmax) no-repeat,
+    repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 64px);
+  -webkit-mask-image:radial-gradient(75% 65% at 50% 40%, #000 30%, transparent 100%);
+          mask-image:radial-gradient(75% 65% at 50% 40%, #000 30%, transparent 100%);
+}
+
+@S ::selection{background:rgba(56,189,248,.28);color:#fff}
+@S :focus-visible{outline:1.5px solid rgba(56,189,248,.75);outline-offset:2px}
+@S button,@S a,@S [role=button],@S input,@S select,@S textarea,@S label,@S summary{touch-action:manipulation}
+
+/* ───────── 2. Типографика: гротеск для интерфейса, моно для телеметрии ───────── */
+.orb-mono,
+@S #todayXpVal,@S #xpCurrent,@S #xpNext,@S #lvlText,@S #rechargePtsBadge,@S #rechargePointsLabel,
+@S #chestCount,@S .timer-display,@S .fc-d,@S .stat-pill .val,@S .hero-xp-numbers,@S .pct-tag,
+@S .avatar-hex,@S .brand-badge,@S .chronicle-time,@S .perk-lvl{
+  font-family:var(--orb-mono);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+}
+
+/* ───────── 3. Шапка (пока обычная; в этапе 2 сжимается в телеметрическую ленту) ───────── */
+@G .topbar{
+  background:var(--orb-glass-2);
+  -webkit-backdrop-filter:var(--orb-blur); backdrop-filter:var(--orb-blur);
+  border:1px solid var(--orb-hair);
+  border-radius:var(--orb-r-l);
+  padding:9px 14px;
+  box-shadow:var(--orb-spec);
+}
+@S .brand-badge{
+  background:transparent;
+  color:var(--orb-cyan);
+  border:1px solid var(--orb-hair-cyan);
+  border-radius:999px;
+  padding:3px 10px;
+  font-size:10px; font-weight:600; letter-spacing:.14em;
+  box-shadow:none;
+}
+@S .brand h1{font-size:13px;font-weight:600;letter-spacing:.06em;color:var(--orb-ink-2)}
+
+/* ───────── 4. Кнопки ───────── */
+@S .btn{
+  background:rgba(255,255,255,.04);
+  color:var(--orb-ink);
+  border:1px solid var(--orb-hair);
+  border-radius:var(--orb-r-s);
+  box-shadow:var(--orb-spec);
+  transition:background .2s var(--orb-ease),border-color .2s var(--orb-ease),color .2s var(--orb-ease),transform .2s var(--orb-ease);
+}
+@S .btn:hover:not(:disabled){background:rgba(255,255,255,.08);border-color:var(--orb-hair-cyan);color:#fff}
+@S .btn:active:not(:disabled){transform:translateY(1px)}
+@S .btn:disabled{opacity:.4}
+@S .btn-primary{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.45);color:#bae6fd;box-shadow:var(--orb-spec)}
+@S .btn-primary:hover:not(:disabled){background:rgba(56,189,248,.24);border-color:rgba(56,189,248,.7);color:#fff}
+@S .btn-gold{background:rgba(245,179,66,.14);border:1px solid rgba(245,179,66,.45);color:#fcd68a;font-weight:700;box-shadow:var(--orb-spec)}
+@S .btn-chest{background:rgba(129,140,248,.16);border:1px solid rgba(129,140,248,.5);color:#c7d2fe}
+@S .btn-recharge{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.45);color:#a7f3d0;box-shadow:var(--orb-spec)}
+@S .btn-recharge:hover:not(:disabled){background:rgba(16,185,129,.24);border-color:rgba(16,185,129,.7);color:#fff}
+@S .focus-toggle.active{background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.5);color:#a7f3d0}
+@S .btn-mini{background:rgba(255,255,255,.04);color:var(--orb-ink-2);border:1px solid var(--orb-hair);border-radius:8px}
+@S .btn-mini:hover{color:#fff;border-color:var(--orb-hair-cyan)}
+@S .collapse-btn{background:rgba(255,255,255,.04);border:1px solid var(--orb-hair);color:var(--orb-ink-2);border-radius:8px}
+@S .collapse-btn:hover{color:#fff;border-color:var(--orb-hair-cyan);background:rgba(255,255,255,.08)}
+
+/* ───────── 5. Вкладки (временные: в этапе 4 заменяются док-переключателем) ───────── */
+@G .nav-tab{
+  background:var(--orb-glass-1);
+  border:1px solid var(--orb-hair);
+  color:var(--orb-ink-2);
+  border-radius:var(--orb-r-s);
+  font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
+  box-shadow:var(--orb-spec);
+}
+@G .nav-tab:hover{color:#fff;border-color:var(--orb-hair-2)}
+@G .nav-tab.active{
+  background:rgba(56,189,248,.1);
+  color:#e0f2fe;
+  border-color:var(--orb-hair-cyan);
+  box-shadow:var(--orb-spec),inset 0 -2px 0 var(--orb-cyan);
+}
+
+/* Слой стекла старого приложения (body.rs-glass, body[data-rsr]) и Safari-профиль (html.rs-wk,
+   потолок blur 14px с !important) живут рядом: поверхности ниже задаются «сильной» формой и
+   побеждают rs-glass по фону, радиусу и тени; в Safari профиль rs-wk сохраняет свой потолок blur
+   (это решение пользователя ради скорости, кокпит его не отменяет). */
+/* ───────── 6. Карточки и плитки (без собственного blur: стекло даёт окно, не каждая карточка) ───────── */
+@G :is(.card,.quick-bar,.campaign-banner,.rank-banner,.timer-box,.trophy-shelf,.claimed-shelf){
+  background:var(--orb-glass-1);
+  border:1px solid var(--orb-hair);
+  border-radius:var(--orb-r-l);
+  box-shadow:var(--orb-spec);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+@G :is(.kpi,.ach,.goal,.rbox,.snd){
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--orb-hair);
+  border-radius:var(--orb-r-m);
+  box-shadow:var(--orb-spec);
+}
+@S .card-title{color:var(--orb-cyan);font-size:11px;font-weight:700;letter-spacing:.14em}
+@S .stat-pill,@S .chronicle-item,@S .perk-item{background:rgba(255,255,255,.03);border-color:var(--orb-hair)}
+@S .chronicle-item{border-left-color:var(--orb-cyan)}
+@S .hero-xp-box,@S .recharge-meter-box{border-color:var(--orb-hair);border-radius:var(--orb-r-m)}
+@S .recharge-meter-box{background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(56,189,248,.05))}
+
+/* ───────── 7. Прогресс ───────── */
+@S .progress-track,@S .hero-progress-track{background:rgba(255,255,255,.06);height:6px}
+@S .progress-fill,@S .hero-progress-fill{background:linear-gradient(90deg,var(--orb-indigo),var(--orb-cyan))}
+
+/* ───────── 8. Поля ввода ───────── */
+@S .input,@S .attr-select,@S .textarea{
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--orb-hair);
+  color:var(--orb-ink);
+  border-radius:var(--orb-r-s);
+}
+@S .input:focus,@S .attr-select:focus,@S .textarea:focus{border-color:var(--orb-hair-cyan);background:rgba(255,255,255,.06)}
+@S ::placeholder{color:var(--orb-ink-3)}
+
+/* ───────── 9. Модальные окна, тосты, меню ───────── */
+@S .modal-backdrop{background:rgba(3,5,8,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@G :is(.modal,#cmdk .box,#aiPanel,#themeMenu){
+  background:var(--orb-glass-3);
+  -webkit-backdrop-filter:var(--orb-blur); backdrop-filter:var(--orb-blur);
+  border:1px solid var(--orb-hair);
+  border-radius:var(--orb-r-xl);
+  box-shadow:var(--orb-spec),var(--orb-lift);
+}
+@S .toast{
+  background:var(--orb-glass-3);
+  -webkit-backdrop-filter:var(--orb-blur-s); backdrop-filter:var(--orb-blur-s);
+  border:1px solid var(--orb-hair);
+  border-left:2px solid var(--orb-cyan);
+  border-radius:var(--orb-r-m);
+  box-shadow:var(--orb-spec),0 12px 30px rgba(0,0,0,.4);
+}
+@S .toast-container{
+  right:max(18px,env(safe-area-inset-right));
+  bottom:max(18px,env(safe-area-inset-bottom));
+}
+@S .top-menu{
+  background:var(--orb-glass-3);
+  -webkit-backdrop-filter:var(--orb-blur); backdrop-filter:var(--orb-blur);
+  border:1px solid var(--orb-hair);
+  border-radius:var(--orb-r-l);
+  box-shadow:var(--orb-spec),var(--orb-lift);
+}
+
+/* ───────── 10. Тонкие скроллбары ───────── */
+@S *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+@S *::-webkit-scrollbar{width:6px;height:6px}
+@S *::-webkit-scrollbar-track{background:transparent}
+@S *::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:6px}
+@S *::-webkit-scrollbar-thumb:hover{background:rgba(56,189,248,.45)}
+
+/* ───────── 11. Запасной вариант без backdrop-filter ───────── */
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  @G .topbar,@G :is(.modal,#cmdk .box,#aiPanel,#themeMenu),@S .toast,@S .top-menu{background:rgba(10,14,22,.96)}
+}
+
+/* ───────── 12. Узкие экраны ───────── */
+@media (max-width:640px){
+  @G .topbar{padding:8px 10px;border-radius:var(--orb-r-m)}
+  @G :is(.modal,#cmdk .box,#aiPanel,#themeMenu){border-radius:22px}
+}
+
+/* ═════════ ЭТАП 2: HUD — сфера, астролябий, узлы, лента ═════════ */
+:root{--orb-d:min(92vw,calc(100vh - 214px),780px)}
+@supports (height:100dvh){:root{--orb-d:min(92vw,calc(100dvh - 214px),780px)}}
+@media (max-height:520px){:root{--orb-d:min(58vw,calc(100vh - 120px))}}
+
+#orbHud{display:none}
+@B #orbHud{
+  position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr) auto;pointer-events:none;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+/* режим покоя: рабочие панели скрыты, остаются сфера и лента */
+@B.orb-rest .container{display:none}
+/* существующая «Живая сфера» встаёт в центр астролябия (размер → ResizeObserver ядра сам подгонит WebGL) */
+@B:is(.orb-rest,.orb-open) #lcRoot:not([data-hidden="1"]):not([data-mode="big"]) #lcOrb{
+  left:var(--orb-cx,50vw)!important;top:var(--orb-cy,45vh)!important;bottom:auto!important;
+  width:calc(var(--orb-d)*.33)!important;height:calc(var(--orb-d)*.33)!important;
+  transform:translate(-50%,-50%) translate3d(var(--orb-fx,0px),var(--orb-fy,0px),0)!important; /* невесомость и параллакс задаёт orbita.js */
+}
+
+/* лента телеметрии */
+#orbHud .orb-ribbon{
+  pointer-events:auto;justify-self:center;max-width:100%;display:flex;align-items:center;gap:14px;min-height:34px;padding:0 14px;overflow:hidden;
+  border:1px solid var(--orb-hair);border-radius:999px;background:var(--orb-glass-2);
+  -webkit-backdrop-filter:var(--orb-blur-s);backdrop-filter:var(--orb-blur-s);box-shadow:var(--orb-spec);
+  font:500 11px/1 var(--orb-mono);color:var(--orb-ink-2);white-space:nowrap;
+}
+#orbHud .orb-brand{color:var(--orb-cyan);font-weight:700;letter-spacing:.22em}
+#orbHud .orb-home{font:700 11px/1 var(--orb-mono);letter-spacing:.14em;color:var(--orb-cyan);background:transparent;border:0;padding:8px 2px;cursor:pointer}
+#orbHud .orb-home:hover{color:#fff}
+#orbHud .orb-tl{display:inline-flex;gap:6px;align-items:baseline}
+#orbHud .orb-tl i{font-style:normal;color:var(--orb-ink-3);letter-spacing:.1em;font-size:10px}
+#orbHud .orb-tl b{color:var(--orb-ink);font-weight:600}
+
+/* сцена и слои астролябия */
+#orbHud .orb-main{display:grid;place-items:center;min-height:0}
+#orbHud .orb-stage{position:relative;width:var(--orb-d);height:var(--orb-d);touch-action:none}
+@B.orb-rest{touch-action:none}
+#orbHud.orb-dragging,#orbHud.orb-dragging .orb-node{cursor:grabbing}
+#orbHud.orb-dragging .orb-stage{user-select:none;-webkit-user-select:none}
+#orbHud .orb-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#orbHud .orb-svg .hair{fill:none;stroke:var(--orb-hair);vector-effect:non-scaling-stroke}
+#orbHud .orb-svg .dash{stroke:rgba(56,189,248,.24);stroke-dasharray:2 10}
+#orbHud .orb-svg .trk{fill:none;stroke:rgba(255,255,255,.075);stroke-width:3}
+#orbHud .orb-svg .val{fill:none;stroke-width:3;transition:stroke-dasharray .7s var(--orb-ease)}
+#orbHud .orb-svg .mk{stroke:rgba(255,255,255,.3);stroke-width:1.2}
+#orbHud .orb-ticks line{stroke:rgba(255,255,255,.2);stroke-width:1;vector-effect:non-scaling-stroke}
+#orbHud .orb-ticks line.L{stroke:rgba(56,189,248,.6);stroke-width:1.5}
+#orbHud .orb-seg circle{fill:none;stroke:rgba(56,189,248,.24);stroke-width:2.2}
+#orbHud .orb-seg circle+circle{stroke:rgba(255,255,255,.18);stroke-width:1}
+@keyframes orbSpin{to{transform:rotate(360deg)}}
+#orbHud .orb-ticks{animation:orbSpin 240s linear infinite;will-change:transform}
+#orbHud .orb-seg{animation:orbSpin 120s linear infinite reverse;will-change:transform}
+@media (prefers-reduced-motion:reduce){#orbHud .orb-ticks,#orbHud .orb-seg{animation:none;will-change:auto}}
+
+/* орбитальные узлы */
+#orbHud .orb-node{
+  --nr:calc(var(--orb-d)*.375);
+  position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;padding:0;border:0;background:none;color:var(--orb-ink-2);
+  pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;
+  transform:translate(calc(var(--ux)*var(--nr) + var(--dx,0px)),calc(var(--uy)*var(--nr) + var(--dy,0px)));
+}
+#orbHud .orb-disc{
+  position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;
+  background:var(--orb-glass-2);border:1px solid var(--orb-hair);box-shadow:var(--orb-spec);
+  transition:transform .25s var(--orb-ease),border-color .25s,background .25s,color .25s;
+}
+#orbHud .orb-disc{scale:var(--bs,1)}
+#orbHud .orb-disc svg{width:22px;height:22px}
+#orbHud .orb-node:hover .orb-disc,#orbHud .orb-node:focus-visible .orb-disc,#orbHud .orb-node.is-target .orb-disc{
+  transform:scale(1.12);border-color:var(--orb-hair-cyan);color:var(--orb-cyan);background:rgba(56,189,248,.1);
+}
+#orbHud .orb-b{
+  position:absolute;top:-7px;right:-12px;min-width:18px;padding:3px 5px;border-radius:999px;text-align:center;font-style:normal;
+  font:600 9px/1 var(--orb-mono);background:#06222e;border:1px solid var(--orb-hair-cyan);color:#bae6fd;pointer-events:none;
+}
+#orbHud .orb-lab{
+  --lr:54px;position:absolute;left:50%;top:50%;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;pointer-events:none;opacity:0;
+  transform:translate(-50%,-50%) translate(calc(var(--ux)*var(--lr)),calc(var(--uy)*var(--lr)));transition:opacity .2s;
+}
+#orbHud .orb-lab em{font:600 10px/1 var(--orb-mono);font-style:normal;color:var(--orb-cyan);letter-spacing:.16em}
+#orbHud .orb-lab span{font:600 10px/1.1 var(--orb-sans);letter-spacing:.14em;color:var(--orb-ink)}
+#orbHud .orb-node:hover .orb-lab,#orbHud .orb-node:focus-visible .orb-lab,#orbHud .orb-node.is-target .orb-lab{opacity:1}
+@media (hover:none){#orbHud .orb-lab{opacity:1;--lr:46px}}
+
+/* узел 07 «ТОЛЬКО МИССИИ» — режим, а не сектор: пунктирное кольцо отличает его от секторов */
+#orbHud .orb-node.orb-mode .orb-disc{border-style:dashed}
+/* узлы почти на горизонтали (±13° от оси) — подпись под диском, иначе на узких экранах уходит за край */
+#orbHud .orb-node.hz .orb-lab{transform:translate(-50%,-50%) translate(0,38px)}
+#orbHud .orb-node.orb-mode .orb-lab span{letter-spacing:.1em}
+@media (max-width:640px){#orbHud .orb-node.orb-mode .orb-lab span{white-space:normal;text-align:center;max-width:64px}}
+/* строка телеметрии и индикатор цели */
+#orbHud .orb-foot{display:grid;justify-items:center;gap:6px;padding-top:6px}
+#orbHud .orb-readout{font:500 11px/1.2 var(--orb-mono);color:var(--orb-ink-2);letter-spacing:.06em;white-space:pre}
+#orbHud .orb-target{font:600 11px/1.2 var(--orb-mono);color:var(--orb-cyan);letter-spacing:.16em;text-transform:uppercase;min-height:13px}
+
+/* бейдж не должен лезть на подпись: у правых узлов подпись справа — бейдж слева, и наоборот */
+#orbHud .orb-node.sr .orb-b{right:auto;left:-12px}
+@media (max-width:640px){
+  :root{--orb-d:min(92vw,calc(100vh - 290px),780px)}
+  @supports (height:100dvh){:root{--orb-d:min(92vw,calc(100dvh - 290px),780px)}}
+  @B #orbHud{padding-bottom:max(84px,calc(env(safe-area-inset-bottom) + 76px))} /* место под плавающие кнопки микрофона и ИИ */
+  #orbHud .orb-ribbon{gap:10px;padding:0 10px}
+  #orbHud .orb-x{display:none}
+  #orbHud .orb-readout{font-size:10px;letter-spacing:.02em}
+  #orbHud .orb-node{width:44px;height:44px;margin:-22px 0 0 -22px}
+}
+
+/* Полоска «предпросмотр вселенной» торчала на 8px из-под нижнего края (translateY(120%) при bottom:18px) —
+   в кокпите уводим её полностью за экран, пока она закрыта. */
+@G #mvPreviewBar:not(.open){transform:translateX(-50%) translateY(calc(100% + 40px))}
+
+/* ═════════ ЭТАП 3: механика — луч, ударная волна, интерактивная телеметрия ═════════ */
+#orbHud .orb-stage{will-change:transform}
+#orbHud .orb-beam{opacity:0;transition:opacity .2s}
+#orbHud .orb-beam.on{opacity:1}
+#orbHud .orb-beam line{fill:none;stroke-dasharray:1;stroke-dashoffset:1;vector-effect:non-scaling-stroke;stroke-linecap:round}
+#orbHud .orb-beam.on line{stroke-dashoffset:0;transition:stroke-dashoffset .32s var(--orb-ease)}
+#orbHud .orb-beam .b1{stroke:rgba(56,189,248,.2);stroke-width:6}
+#orbHud .orb-beam .b2{stroke:#7dd3fc;stroke-width:1.25}
+#orbHud .orb-beam .bd{fill:#7dd3fc}
+
+#orbHud .orb-shock{
+  position:absolute;left:50%;top:50%;pointer-events:none;opacity:0;border-radius:50%;
+  width:calc(var(--orb-d)*.33);height:calc(var(--orb-d)*.33);margin:calc(var(--orb-d)*-.165) 0 0 calc(var(--orb-d)*-.165);
+  border:1.5px solid rgba(125,211,252,.9);box-shadow:0 0 18px rgba(56,189,248,.35),inset 0 0 14px rgba(56,189,248,.18);
+  will-change:transform,opacity;
+}
+#orbHud .orb-shock.go{animation:orbShock .95s cubic-bezier(.16,.84,.3,1) forwards}
+@keyframes orbShock{0%{transform:scale(1);opacity:var(--so,.7)}100%{transform:scale(var(--ss,2.6));opacity:0}}
+
+#orbHud .orb-readout{pointer-events:auto;cursor:pointer;padding:4px 8px;border-radius:8px;transition:color .2s,background .2s}
+#orbHud .orb-readout:hover,#orbHud .orb-readout:focus-visible{color:var(--orb-ink);background:rgba(56,189,248,.08)}
+@media (prefers-reduced-motion:reduce){
+  #orbHud .orb-stage{will-change:auto}
+  #orbHud .orb-beam.on line{transition:none}
+  #orbHud .orb-shock.go{animation:none}
+}
+
+/* ═════ ЭТАП 4: парящее окно сектора (VisionOS) и док-переключатель ═════ */
+/* за окном приглушённо светится астролябий; сфера остаётся в центре, но под стеклом */
+@B.orb-open{overflow:hidden}
+@B.orb-open #orbHud .orb-ribbon,@B.orb-open #orbHud .orb-foot{display:none}
+@B.orb-open #orbHud .orb-main{opacity:.3;filter:saturate(.75)}
+@B.orb-open #orbHud .orb-node{pointer-events:none}
+@B.orb-open #orbHud .orb-node.is-active .orb-disc{border-color:var(--orb-hair-cyan);color:var(--orb-cyan)}
+@B.orb-open #orbHud .orb-ticks,@B.orb-open #orbHud .orb-seg{animation-play-state:paused}
+@B.orb-open #lcRoot #lcOrb{z-index:7!important;opacity:.4;pointer-events:none!important}
+
+@B.orb-open .container{
+  position:fixed;z-index:8;left:50%;top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));
+  width:min(1180px,calc(100vw - 24px));max-width:none;margin:0;padding:0 18px 18px;transform:translateX(-50%);
+  overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  background:rgba(10,14,22,.74);-webkit-backdrop-filter:var(--orb-blur);backdrop-filter:var(--orb-blur);
+  border:1px solid var(--orb-hair);border-radius:var(--orb-r-xl);box-shadow:var(--orb-spec),var(--orb-lift);
+  animation:orbWin .4s var(--orb-ease) both;
+}
+html.rs-wk.orb-mode:not(.orb-off) body:not([data-theme]):not(.recharge-active):not(.zen-mode).orb-open .container{-webkit-backdrop-filter:var(--orb-blur-s);backdrop-filter:var(--orb-blur-s)}
+@keyframes orbWin{from{opacity:0;transform:translateX(-50%) translateY(16px) scale(.985)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes orbWinM{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){@B.orb-open .container{animation:none}}
+
+/* старые дублирующие вкладки и шапка уходят: сектора и телеметрия теперь в доке */
+@B.orb-open .container>:is(.nav-tabs,#rlQuick,#hud){display:none}
+@G.orb-open .topbar{background:none;border:0;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none;margin:0 0 12px}
+@B.orb-open .topbar .brand{display:none}
+@B.orb-open .topbar-actions{justify-content:flex-start}
+@G.orb-open:is([data-orb-s="3"],[data-orb-s="5"]) .topbar{display:none}
+@G.orb-open[data-orb-s="1"] .topbar-actions>*:not([onclick*="toggleFocus"]),
+@G.orb-open[data-orb-s="2"] .topbar-actions>*:not([onclick*="toggleRechargeMode"]):not([onclick*="finishDay"]),
+@G.orb-open[data-orb-s="4"] .topbar-actions>*:not([onclick*="openChest"]),
+@G.orb-open[data-orb-s="6"] .topbar-actions>*:not([onclick*="exportBackup"]):not([onclick*="importFile"]){display:none}
+@G.orb-open[data-orb-s="6"][data-orb-sub="worlds"] .topbar{display:none}
+
+/* док: «◉ ОРБИТА», секторы 01–06 и живая телеметрия; липкий сверху окна */
+#orbDock{display:none}
+@B.orb-open #orbDock{
+  display:block;position:sticky;top:0;z-index:5;margin:0 -18px 14px;padding:10px 18px 8px;
+  background:rgba(8,12,19,.9);border-bottom:1px solid var(--orb-hair);border-radius:var(--orb-r-xl) var(--orb-r-xl) 0 0;
+}
+#orbDock .orb-dkrow{display:flex;align-items:center;gap:12px}
+#orbDock .orb-home{flex:none;font:700 11px/1 var(--orb-mono);letter-spacing:.14em;color:var(--orb-cyan);background:transparent;border:1px solid var(--orb-hair-cyan);border-radius:999px;padding:9px 12px;cursor:pointer;transition:background .2s,color .2s}
+#orbDock .orb-home:hover{background:rgba(56,189,248,.12);color:#fff}
+#orbDock .orb-dn{flex:1;display:flex;gap:4px;justify-content:center;min-width:0;overflow-x:auto;scrollbar-width:none}
+#orbDock .orb-dn::-webkit-scrollbar{display:none}
+#orbDock .orb-dk{flex:none;display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--orb-ink-2);cursor:pointer;transition:background .2s,color .2s,border-color .2s;touch-action:manipulation}
+#orbDock .orb-dk svg{width:17px;height:17px;flex:none}
+#orbDock .orb-dk em{font:600 10px/1 var(--orb-mono);font-style:normal;letter-spacing:.14em;color:var(--orb-ink-3)}
+#orbDock .orb-dk span{font:600 10px/1 var(--orb-sans);letter-spacing:.12em}
+#orbDock .orb-dk:hover{color:#fff;background:rgba(255,255,255,.05)}
+#orbDock .orb-dk.on{color:#e0f2fe;background:rgba(56,189,248,.1);border-color:var(--orb-hair-cyan);box-shadow:inset 0 -2px 0 var(--orb-cyan)}
+#orbDock .orb-dk.on em{color:var(--orb-cyan)}
+#orbDock .orb-dtl{flex:none;display:flex;gap:12px;font:500 11px/1 var(--orb-mono);color:var(--orb-ink-2);white-space:nowrap}
+#orbDock .orb-dtl i{font-style:normal;color:var(--orb-ink-3);font-size:10px;letter-spacing:.1em;margin-right:5px}
+#orbDock .orb-dtl b{color:var(--orb-ink);font-weight:600}
+#orbDock .orb-sub{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+#orbDock .orb-sub[hidden]{display:none}
+#orbDock .orb-sb{flex:none;font:600 10px/1 var(--orb-sans);letter-spacing:.14em;padding:8px 12px;border-radius:999px;border:1px solid var(--orb-hair);background:transparent;color:var(--orb-ink-2);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+#orbDock .orb-sb:hover{color:#fff;border-color:var(--orb-hair-2)}
+#orbDock .orb-sb.on{color:#e0f2fe;background:rgba(56,189,248,.1);border-color:var(--orb-hair-cyan)}
+
+/* «следующий шаг» (только в секторе 01) и шлюзы к существующим оверлеям */
+#orbNext,#orbGate{display:none}
+@B.orb-open[data-orb-s="1"] #orbNext{display:block;margin:0 0 12px;padding:10px 14px;border:1px solid var(--orb-hair);border-radius:var(--orb-r-m);background:rgba(255,255,255,.03);font-size:13px;color:var(--orb-ink-2)}
+@B.orb-open[data-orb-g="1"] #orbGate{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:0 0 14px}
+#orbGate .orb-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;min-height:84px;padding:16px 38px 16px 16px;border-radius:var(--orb-r-m);border:1px solid var(--orb-hair);background:rgba(255,255,255,.03);box-shadow:var(--orb-spec),inset 2px 0 0 var(--orb-ind);color:var(--orb-ink);cursor:pointer;text-align:left;transition:background .2s,border-color .2s,transform .2s var(--orb-ease)}
+#orbGate .orb-tile .t{font:600 14px/1.2 var(--orb-sans)}
+#orbGate .orb-tile small{font:400 12px/1.4 var(--orb-sans);color:var(--orb-ink-2)}
+#orbGate .orb-tile i{position:absolute;top:14px;right:16px;font-style:normal;color:var(--orb-cyan);font-family:var(--orb-mono)}
+#orbGate .orb-tile:hover{background:rgba(56,189,248,.08);border-color:var(--orb-hair-cyan);transform:translateY(-1px)}
+
+/* какие блоки доски («rl-slot») принадлежат какому сектору; не названные ниже остаются в секторе 01, ничего не теряется */
+/* доска блоков внутри окна — «кладка» колонками без дыр между строками (раньше: сетка с выравниванием по строкам) */
+@B.orb-open #rlBoard{display:block!important;column-width:340px;column-gap:14px}
+@B.orb-open #rlBoard .rl-col{display:contents}
+@B.orb-open #rlBoard .rl-slot{break-inside:avoid;margin:0 0 14px}
+@G.orb-open[data-orb-s="1"] #rlBoard .rl-slot:is([data-k="block_rank"],[data-k="block_timer"],[data-k="wsCard"],[data-k="rsResCard"],[data-k="hunter_recharge"],[data-k="rsTabCard"],[data-k="hunter_profile"],[data-k="hunter_xp"],[data-k="hunter_currency"],[data-k="hunter_perks"],[data-k="hunter_attrs"],[data-k="card_buffs"],[data-k="rsFxCard"]){display:none!important}
+@G.orb-open[data-orb-s="2"] #rlBoard .rl-slot:not(:is([data-k="block_rank"],[data-k="block_timer"],[data-k="wsCard"],[data-k="rsResCard"],[data-k="hunter_recharge"],[data-k="rsTabCard"])){display:none!important}
+@G.orb-open[data-orb-s="3"] #rlBoard .rl-slot:not(:is([data-k="hunter_profile"],[data-k="hunter_xp"],[data-k="hunter_currency"],[data-k="hunter_perks"],[data-k="hunter_attrs"],[data-k="card_buffs"])){display:none!important}
+@G.orb-open[data-orb-s="5"] #rlBoard .rl-slot{display:none!important}
+@G.orb-open[data-orb-s="6"] #rlBoard .rl-slot:not([data-k="rsFxCard"]){display:none!important}
+
+/* единое стекло внутри окна: карточки без собственной заливки и боковой индикатор статуса сектора */
+@B.orb-open{--orb-ind:rgba(56,189,248,.55)}
+@B.orb-open[data-orb-s="2"]{--orb-ind:rgba(16,185,129,.6)}
+@B.orb-open[data-orb-s="3"]{--orb-ind:rgba(129,140,248,.6)}
+@B.orb-open[data-orb-s="4"]{--orb-ind:rgba(245,179,66,.6)}
+@B.orb-open[data-orb-s="6"]{--orb-ind:rgba(138,151,171,.55)}
+@G.orb-open .container :is(.card,.quick-bar,.campaign-banner,.rank-banner,.timer-box,.trophy-shelf,.claimed-shelf){
+  background:rgba(255,255,255,.028);box-shadow:var(--orb-spec),inset 2px 0 0 var(--orb-ind);
+}
+
+@media (max-width:900px){
+  #orbDock .orb-dk span{display:none}
+  #orbDock .orb-dk.on span{display:inline}
+  #orbDock .orb-dtl .orb-x{display:none}
+}
+@media (max-width:640px){
+  @B.orb-open .container{left:0;top:max(8px,env(safe-area-inset-top));bottom:0;width:100%;padding:0 12px max(14px,env(safe-area-inset-bottom));transform:none;border-radius:22px 22px 0 0;animation:orbWinM .4s var(--orb-ease) both}
+  @B.orb-open #orbDock{margin:0 -12px 12px;padding:8px 12px 8px;border-radius:22px 22px 0 0}
+  #orbDock .orb-dkrow{gap:6px}
+  #orbDock .orb-dtl{display:none}
+  #orbDock .orb-home{padding:9px 11px;font-size:0}
+  #orbDock .orb-home::before{content:"◉";font:700 13px/1 var(--orb-mono)}
+  #orbDock .orb-dn{justify-content:flex-start}
+  #orbDock .orb-dk{padding:9px 8px;gap:6px}
+  #orbDock .orb-dk:not(.on) em{display:none}
+  @B.orb-open #rlBoard{column-width:auto;column-count:1}
+}
+/* длинные списки (активные миссии) занимают всю строку доски */
+@G.orb-open #rlBoard .rl-slot[data-k="card_quests"]{column-span:all}
+
+/* ═════ ЭТАП 5: рабочие модули — единая «кожа» внутри окон секторов ═════
+   Всё ниже действует только внутри парящего окна (@G.orb-open .container). Логика и разметка модулей не тронуты. */
+@G.orb-open .container{color-scheme:dark}
+
+/* 5.1 строки, плитки и вставки: волосяная нить вместо тёмно-синих и цветных рамок, ровная заливка */
+@G.orb-open .container :is(.quick-row,.quest-item,.perks-list,.kpi-box,.legend-bar,.log-row,.season-header-card,.recharge-meter-box,.hero-xp-box,.boss-trait-box,.rh-st){
+  background:rgba(255,255,255,.03);border-color:var(--orb-hair);
+}
+@G.orb-open .container :is(.season-header-card,.recharge-meter-box,.hero-xp-box){background-image:none;box-shadow:var(--orb-spec),inset 2px 0 0 var(--orb-ind)}
+@G.orb-open .container :is(.quest-item,.quick-row){box-shadow:inset 2px 0 0 var(--orb-ind)}
+@G.orb-open .container :is(.quest-item,.quick-row):is(.done,.completed,.is-done){box-shadow:inset 2px 0 0 rgba(16,185,129,.7)}
+@G.orb-open .container .kpi-num{font-family:var(--orb-mono);letter-spacing:.01em}
+
+/* 5.2 «громкие» карточки (босс, ветки навыков, Лавка): без цветных рамок и градиентов, цвет остаётся тонким боковым индикатором */
+@G.orb-open .container :is(.boss-showcase-card,.branch-panel,.shop-hero-banner,.reward-critter-card){
+  background:rgba(255,255,255,.028);background-image:none;border:1px solid var(--orb-hair);box-shadow:var(--orb-spec),inset 2px 0 0 var(--ac,var(--orb-ind));
+}
+@G.orb-open .container .boss-showcase-card{--ac:rgba(232,121,249,.65)}
+@G.orb-open .container .branch-panel.branch-str{--ac:rgba(248,113,113,.7)}
+@G.orb-open .container .branch-panel.branch-int{--ac:rgba(167,139,250,.7)}
+@G.orb-open .container .branch-panel.branch-cha{--ac:rgba(251,191,36,.7)}
+@G.orb-open .container .branch-panel.branch-pro{--ac:rgba(34,211,238,.7)}
+@G.orb-open .container :is(.shop-hero-banner,.reward-critter-card){--ac:rgba(245,179,66,.65)}
+@G.orb-open .container .reward-critter-card:hover{border-color:var(--orb-hair-cyan)}
+
+/* 5.3 дартборд «Главная цель» и «Награда за ✔»: красно-розовая палитра виджетов переписана переменными в стелс-циан */
+@G.orb-open .container .wg-card{--r1:#38bdf8;--r2:#7dd3fc;--r3:#0c4a6e;--rs:rgba(56,189,248,.1);--rb:rgba(56,189,248,.35)}
+@G.orb-open .container .wg-card:is(.dg-card,.fx-card-w){background:rgba(255,255,255,.028);background-image:none;border:1px solid var(--orb-hair);border-radius:var(--orb-r-l);box-shadow:var(--orb-spec),inset 2px 0 0 var(--orb-ind)}
+@G.orb-open .container .wg-btn{background:var(--rs);color:#bae6fd;border-color:var(--rb);box-shadow:var(--orb-spec)}
+@G.orb-open .container .wg-btn:hover{background:rgba(56,189,248,.2)}
+@G.orb-open .container .wg-btn.solid{background:rgba(56,189,248,.16);color:#e0f2fe;border-color:rgba(56,189,248,.5);box-shadow:var(--orb-spec)}
+@G.orb-open .container .dg-badge{background:rgba(255,255,255,.05);color:var(--orb-ink-2);border-color:var(--orb-hair);box-shadow:none}
+@G.orb-open .container .dg-badge.hot{background:rgba(245,179,66,.15);color:#fcd68a;border-color:rgba(245,179,66,.5);animation:none}
+@G.orb-open .container .dg-badge.late{background:rgba(242,96,106,.15);color:#fda4af;border-color:rgba(242,96,106,.5)}
+@G.orb-open .container .dg-shadow{box-shadow:0 5cqw 6cqw -2cqw rgba(0,0,0,.7)}
+@G.orb-open .container .fx-view{background:linear-gradient(135deg,rgba(129,140,248,.22),rgba(56,189,248,.1));border:1px solid var(--orb-hair)}
+@G.orb-open .container .fx-stats{color:var(--orb-ink-2)}
+@G.orb-open .container .fx-stats span{background:rgba(255,255,255,.05);border-color:var(--orb-hair)}
+@G.orb-open .container .fx-vol{color:var(--orb-ink-2)}
+@G.orb-open .container .fx-vol input,@G.orb-open .container input[type=range],@G.orb-open .container input[type=checkbox],@G.orb-open .container input[type=radio]{accent-color:#38bdf8}
+@G.orb-open .container .wg-sw{background:rgba(255,255,255,.14);box-shadow:none}
+@G.orb-open .container .wg-sw.on{background:rgba(56,189,248,.6)}
+
+/* 5.4 «голые» элементы без классов (кнопки, поля, details) в тон остального интерфейса */
+@G.orb-open .container :is(button:not([class]),summary){
+  font:600 12px/1.2 var(--orb-sans);color:var(--orb-ink);background:rgba(255,255,255,.04);border:1px solid var(--orb-hair);border-radius:var(--orb-r-s);padding:7px 12px;cursor:pointer;
+}
+@G.orb-open .container button:not([class]):hover{border-color:var(--orb-hair-cyan);background:rgba(255,255,255,.08)}
+@G.orb-open .container summary{display:list-item;color:var(--orb-ink-2);background:none;border:0;padding:6px 0}
+@G.orb-open .container :is(input[type=date],input[type=time],input[type=number],input[type=text]:not([class]),input[type=url]:not([class]),select:not([class]),textarea:not([class])){
+  background:rgba(255,255,255,.04);color:var(--orb-ink);border:1px solid var(--orb-hair);border-radius:8px;padding:6px 9px;font:inherit
+}
+@G.orb-open .container :is(input[type=date],input[type=time],input[type=number],select:not([class]),textarea:not([class])):focus{border-color:var(--orb-hair-cyan);outline:none}
+
+/* 5.5 переполнение: панель инструментов «Подходов дня» переносится, колонки доски не распирают окно */
+@G.orb-open #rlBoard .rl-slot{min-width:0}
+@G.orb-open .container .ws-tools{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+@G.orb-open .container .card-header{flex-wrap:wrap;gap:8px}
+
+/* ═════ ЭТАП 6: оверлеи и спецэкраны — единое парящее стекло ═════
+   Режимы «Наполнение», дзен и темы по ТЗ вне кокпита (изоляция), поэтому их экраны здесь не затрагиваются. */
+
+/* 6.1 плавающие кнопки (звук/⚙️/⌘, микрофон, ИИ) → компактные кнопки в ленте и доке; сами кнопки остаются в DOM */
+@G .snd,@G #aiFab{display:none!important}
+#orbHud .orb-tools,#orbDock .orb-tools{flex:none;display:inline-flex;gap:2px;margin-left:2px;pointer-events:auto}
+#orbHud .orb-tb,#orbDock .orb-tb{display:inline-grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--orb-ink-2);cursor:pointer;touch-action:manipulation;transition:color .2s,background .2s,border-color .2s,opacity .2s}
+#orbHud .orb-tb svg,#orbDock .orb-tb svg{width:17px;height:17px}
+#orbHud .orb-tb:hover,#orbDock .orb-tb:hover{color:#fff;background:rgba(255,255,255,.07)}
+#orbHud .orb-tb[data-src="sndBtn"][aria-pressed="false"],#orbDock .orb-tb[data-src="sndBtn"][aria-pressed="false"]{opacity:.4}
+#orbHud .orb-tb:not([data-src="sndBtn"])[aria-pressed="true"],#orbDock .orb-tb:not([data-src="sndBtn"])[aria-pressed="true"]{color:var(--orb-cyan);border-color:var(--orb-hair-cyan);background:rgba(56,189,248,.12)}
+@media (max-width:760px){
+  #orbHud .orb-ribbon .orb-x{display:none}
+}
+@media (max-width:640px){
+  #orbHud .orb-ribbon .orb-tl[data-t="rank"],#orbHud .orb-ribbon .orb-tl[data-t="streak"]{display:none}
+  #orbDock .orb-dkrow>.orb-tools{display:none}
+}
+
+/* 6.2 общие подложки и панели оверлеев: затемнённое стекло, нить, спекулярная кромка, радиус 26px */
+@G :is(.rsm,#rlPanel,.rmodal,.rsp-ov,.wg-back){background:rgba(3,5,8,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@G :is(.rsb,.rbox,.rlp,.rsp-box,.mq-box,.wg-modal){
+  background:var(--orb-glass-3);-webkit-backdrop-filter:var(--orb-blur);backdrop-filter:var(--orb-blur);
+  border:1px solid var(--orb-hair);border-radius:var(--orb-r-xl);box-shadow:var(--orb-spec),var(--orb-lift);color:var(--orb-ink);
+}
+html.rs-wk.orb-mode:not(.orb-off) body:not([data-theme]):not(.recharge-active):not(.zen-mode) :is(.rsb,.rbox,.rlp,.rsp-box,.mq-box,.wg-modal){-webkit-backdrop-filter:var(--orb-blur-s);backdrop-filter:var(--orb-blur-s)}
+@media (max-width:600px){@G .rsb{border-radius:22px 22px 0 0}}
+@G .rlp h3{color:var(--orb-cyan);letter-spacing:.14em}
+@G .rlp button{background:rgba(255,255,255,.04);border-color:var(--orb-hair);border-radius:10px}
+@G .rlp button:hover{border-color:var(--orb-hair-cyan)}
+@G .rlp button.on{background:rgba(56,189,248,.14);border-color:var(--orb-hair-cyan);color:#e0f2fe}
+@G .rsp-opt{background:rgba(255,255,255,.03);border-color:var(--orb-hair);border-radius:var(--orb-r-m);box-shadow:var(--orb-spec)}
+@G .rsp-opt:hover{border-color:var(--orb-hair-cyan);background:rgba(56,189,248,.07)}
+
+/* 6.3 утренний квест */
+@G .mq-prog{background:rgba(255,255,255,.08)}
+@G .mq-prog i{background:linear-gradient(90deg,var(--orb-indigo),var(--orb-cyan))}
+@G .mq-btn{background:rgba(56,189,248,.16);color:#e0f2fe;border:1px solid rgba(56,189,248,.5);box-shadow:var(--orb-spec);border-radius:var(--orb-r-m)}
+@G .mq-btn.sec{background:rgba(255,255,255,.05);color:var(--orb-ink);border-color:var(--orb-hair)}
+@G .mq-btn.pz{background:rgba(245,179,66,.15);color:#fcd68a;border-color:rgba(245,179,66,.5)}
+
+/* 6.4 редакторы дартборда и награды (были белыми с красным) */
+@G .wg-modal{--r1:#38bdf8;--r2:#7dd3fc;--r3:#0c4a6e;--rs:rgba(56,189,248,.1);--rb:rgba(56,189,248,.35);background-image:none}
+@G .wg-modal h3,@G .wg-modal h3 .x{color:var(--orb-cyan)}
+@G .wg-modal :is(label,p,small,.hint){color:var(--orb-ink-2)}
+@G .wg-modal :is(input,select,textarea){background:rgba(255,255,255,.04);color:var(--orb-ink);border:1px solid var(--orb-hair);border-radius:10px;color-scheme:dark}
+@G .wg-modal :is(input,select,textarea):focus{border-color:var(--orb-hair-cyan);outline:none;box-shadow:none}
+@G .wg-modal :is(button,.wg-tab,.wg-chip){background:rgba(255,255,255,.04);color:var(--orb-ink);border:1px solid var(--orb-hair);border-radius:10px}
+@G .wg-modal :is(.on,.solid,.wg-tab.on,.wg-btn.solid){background:rgba(56,189,248,.16);color:#e0f2fe;border-color:rgba(56,189,248,.5)}
+
+/* 6.5 яркие «главные» кнопки оверлеев → стекло с циановой нитью (как в окнах секторов) */
+@G :is(.rsp-btn.p,.rbox button.p){background:rgba(56,189,248,.16);color:#e0f2fe;border:1px solid rgba(56,189,248,.5);box-shadow:var(--orb-spec)}
+@G :is(.rsp-btn.p,.rbox button.p):hover{background:rgba(56,189,248,.26)}
+@G .rbox button.on{background:rgba(56,189,248,.14);border-color:var(--orb-hair-cyan);color:#e0f2fe}
+
+/* ═════ ЭТАП 7: мобильные устройства, Safari, доступность ═════ */
+
+/* 7.1 клавиатура iOS: окно поднимается на высоту перекрытия (--orb-kb задаёт orbita.js через visualViewport) */
+@B.orb-open .container{bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--orb-kb,0px))}
+@media (max-width:640px){@B.orb-open .container{bottom:var(--orb-kb,0px)}}
+
+/* 7.2 сенсорные экраны: цели касания ≥44px по высоте (≥40px по ширине у значков дока), без смещения вёрстки на десктопе */
+@media (pointer:coarse){
+  #orbHud .orb-ribbon{min-height:46px}
+  #orbHud .orb-tb,#orbDock .orb-tb{width:44px;height:44px}
+  #orbHud .orb-readout{min-height:44px;display:inline-flex;align-items:center}
+  #orbDock .orb-home{min-height:44px;min-width:44px}
+  #orbDock .orb-dn{gap:2px}
+  #orbDock .orb-dk{min-height:44px;min-width:40px;justify-content:center}
+  #orbDock .orb-sb{min-height:44px;padding:0 14px}
+  #orbGate .orb-tile{min-height:88px}
+}
+@media (max-width:420px){#orbHud .orb-ribbon .orb-tl[data-t="sync"]{display:none}}
+
+/* 7.3 «Лёгкая графика»: без размытия, без вращения колец, без астролябия за окном (включается вручную плиткой в 06 · УТИЛИТЫ
+   или автоматически, если кадры дольше 70 мс; безопасный запасной вариант для слабых устройств и старого Safari) */
+@L :is(.container,.rsb,.rbox,.rlp,.rsp-box,.mq-box,.wg-modal,.modal,.toast,.top-menu,#cmdk .box,#aiPanel,#themeMenu,#orbHud .orb-ribbon){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(10,14,22,.95)!important}
+@L :is(.modal-backdrop,.rsm,#rlPanel,.rmodal,.rsp-ov,.wg-back){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@L #orbHud :is(.orb-ticks,.orb-seg){animation:none!important;will-change:auto}
+@L #orbHud .orb-stage{will-change:auto}
+@L.orb-open #orbHud .orb-main{display:none}
+
+/* 7.4 повышенная контрастность и принудительные цвета */
+@media (prefers-contrast:more){
+  :root{--orb-hair:rgba(255,255,255,.36);--orb-hair-2:rgba(255,255,255,.55);--orb-ink-2:#c9d3e0;--orb-ink-3:#a3afc2;
+        --orb-glass-1:rgba(10,14,22,.9);--orb-glass-2:rgba(10,14,22,.94);--orb-glass-3:rgba(8,12,19,.97)}
+  @B.orb-open .container{background:rgba(8,12,19,.97)}
+}
+@media (forced-colors:active){
+  #orbHud .orb-disc,#orbHud .orb-ribbon,#orbDock .orb-dk,#orbDock .orb-sb,#orbGate .orb-tile,#orbDock .orb-home,#orbHud .orb-tb,#orbDock .orb-tb{border:1px solid CanvasText}
+  @B.orb-open .container{background:Canvas;border:1px solid CanvasText;forced-color-adjust:auto}
+  #orbDock .orb-dk.on,#orbDock .orb-sb.on,#orbHud .orb-node:focus-visible .orb-disc,#orbHud .orb-node.is-target .orb-disc{outline:2px solid Highlight;outline-offset:2px}
+  #orbHud .orb-svg .hair,#orbHud .orb-svg .trk,#orbHud .orb-ticks line,#orbHud .orb-seg circle{stroke:CanvasText}
+  #orbHud .orb-svg .val,#orbHud .orb-beam line,#orbHud .orb-beam .bd{stroke:Highlight;fill:none}
+  #orbHud .orb-beam .bd{fill:Highlight}
+}
+
+/* 320px и уже: орбита меньше и подписи ближе, чтобы «СИСТЕМА» и «ПРОГРЕСС» не выходили за край */
+@media (max-width:340px){
+  :root{--orb-d:min(84vw,calc(100vh - 290px),780px)}
+  @supports (height:100dvh){:root{--orb-d:min(84vw,calc(100dvh - 290px),780px)}}
+  #orbHud .orb-lab{--lr:40px}
+  #orbHud .orb-lab span{font-size:9px;letter-spacing:.1em}
+}
+
+/* 7.5 баннеры напоминаний приложения (#rsRemBan) не должны закрывать ленту, узлы и док сверху: в кокпите они уходят вниз */
+@G #rsRemBan{top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 8px)}
+@G.orb-open #rsRemBan{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 16px + var(--orb-kb,0px))}
+
+/* телефоны ≤440px: у активного сектора в доке остаётся код (название — в подписи окна для скринридера), чтобы все 6 кнопок помещались при цели касания ≥40px */
+@media (max-width:440px){#orbDock .orb-dk.on span{display:none}}

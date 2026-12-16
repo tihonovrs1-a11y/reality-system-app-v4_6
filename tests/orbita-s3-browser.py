@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""ОРБИТА, этап 3: космическая механика (параллакс и невесомость, лазерный луч, ударная волна, отклик сферы,
+WebAudio через общий AudioContext, клавиши 1–6 и Esc).
+Запуск: python3 -m http.server 8765 --bind 127.0.0.1 &  затем  python3 tests/orbita-s3-browser.py [URL]"""
+import sys, pathlib, math
+from playwright.sync_api import sync_playwright
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8765/index.html'
+OUT = pathlib.Path(__file__).resolve().parent
+res = []
+def chk(name, ok, info=''):
+    res.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + name + (('  [' + str(info)[:170] + ']') if info != '' else ''))
+NOTRANS = "(()=>{const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important}#rsMq,.rsp-ov,#rsRemBan{display:none!important}';document.head.appendChild(s)})()"
+SPY = """()=>{window.__t=[];const o=RSAudio.tone;RSAudio.tone=function(){window.__t.push(arguments[0]);return o.apply(this,arguments)};
+ window.__w=[];const L=LivingCore,ow=L.wave;L.wave=function(a){window.__w.push(a);return ow&&ow.apply(this,arguments)}}"""
+def until(pg, js, arg=None, t=10000):
+    try: pg.wait_for_function(js, arg=arg, timeout=t); return True
+    except Exception: return False
+def tones(pg): return pg.evaluate("window.__t.slice()")
+def clear(pg): pg.evaluate("window.__t.length=0;window.__w.length=0")
+with sync_playwright() as p:
+    b = p.chromium.launch(args=['--no-sandbox', '--use-gl=swiftshader'])
+    def page(reduce=False, motion=False, vp={'width': 1440, 'height': 900}):
+        ctx = b.new_context(viewport=vp, reduced_motion='reduce' if reduce else 'no-preference')
+        pg = ctx.new_page(); pg.errs = []
+        pg.on('pageerror', lambda e: pg.errs.append(str(e)[:160]))
+        pg.goto(URL); pg.wait_for_timeout(2800); pg.evaluate(NOTRANS); pg.evaluate("window.RSOrbita&&RSOrbita.perf&&RSOrbita.perf('full')")
+        pg.evaluate("window.rsMQ&&rsMQ.setCfg&&rsMQ.setCfg({on:false})"); pg.wait_for_timeout(700)
+        if not motion: pg.evaluate("RSOrbita.motion(false)")
+        pg.wait_for_timeout(300); return pg
+    pg = page()
+    print('--- API и звук')
+    chk('RSAudio (общий AudioContext приложения), LivingCore.wave и версия 1.2', pg.evaluate("typeof RSAudio.tone==='function'&&typeof RSAudio.on()==='boolean'&&typeof LivingCore.wave==='function'&&RSOrbita.v.startsWith('1.')"))
+    pg.evaluate(SPY)
+    pg.hover('#orbHud .orb-node[data-k="1"]'); pg.wait_for_timeout(250)
+    chk('до первого жеста звука нет (политика автоплея)', tones(pg) == [])
+    pg.mouse.click(5, 450); pg.wait_for_timeout(150); clear(pg)
+    pg.hover('#orbHud .orb-node[data-k="2"]'); pg.wait_for_timeout(250)
+    chk('наведение: мягкий высокочастотный тик 2600 Гц + волна сферы', tones(pg) == [2600] and pg.evaluate("window.__w.length")>=1, tones(pg))
+    pg.hover('#orbHud .orb-node[data-k="2"]'); pg.wait_for_timeout(150)
+    chk('повторное наведение на тот же узел не дублирует звук', tones(pg) == [2600])
+    bm = pg.evaluate("(()=>{const b=document.getElementById('orbBeam');const d=b.querySelector('circle').getBoundingClientRect();const n=document.querySelector('#orbHud .orb-node[data-k=\"2\"]').getBoundingClientRect();return {on:b.classList.contains('on'),dist:Math.hypot(d.left+d.width/2-(n.left+n.width/2),d.top+d.height/2-(n.top+n.height/2))}})()")
+    chk('лазерный луч включён и упирается в наведённый узел (≤34px от центра)', bm['on'] and bm['dist'] <= 34, bm)
+    pg.mouse.move(5, 5); pg.wait_for_timeout(200)
+    chk('уход курсора гасит луч', not pg.evaluate("document.getElementById('orbBeam').classList.contains('on')"))
+    pg.evaluate("state.sfx.on=false"); clear(pg)
+    pg.hover('#orbHud .orb-node[data-k="4"]'); pg.wait_for_timeout(200)
+    chk('глобальный выключатель звука соблюдается (звук выкл → тишина, волна сферы остаётся)', tones(pg) == [] and pg.evaluate("window.__w.length")>=1)
+    pg.evaluate("state.sfx.on=true"); pg.mouse.move(5, 5); pg.wait_for_timeout(150)
+    print('--- захват сектора')
+    clear(pg)
+    st = pg.evaluate("""()=>{RSOrbita.capture(3);return {shock:document.querySelectorAll('#orbHud .orb-shock.go').length,beam:document.getElementById('orbBeam').classList.contains('on'),w:window.__w.slice(),mode:RSOrbita.mode()}}""")
+    chk('захват: ударная волна, луч, пульс сферы ×1.0, ещё в режиме покоя (хореография)', st['shock'] >= 1 and st['beam'] and 1 in st['w'] and st['mode'] == 'rest', st)
+    pg.wait_for_timeout(500)
+    tn = tones(pg)
+    chk('захват: двухгармонический импульс 392 + 784 Гц', 392 in tn and 784 in tn, tn)
+    chk('через ~0.2 с открывается окно сектора 03 «Прогресс»', until(pg, "RSOrbita.mode()==='open'&&RSOrbita.sector().n===3"))
+    clear(pg); pg.click('#orbHome'); pg.wait_for_timeout(300)
+    tn = tones(pg)
+    chk('возврат к сфере: импульс 330 + 660 Гц, режим покоя', 330 in tn and 660 in tn and pg.evaluate("RSOrbita.mode()==='rest'"), tn)
+    pg.click('#orbHud .orb-node[data-k="1"]'); pg.wait_for_timeout(900)
+    chk('клик мышью по узлу 02 открывает сектор', pg.evaluate("RSOrbita.mode()==='open'")); pg.evaluate('RSOrbita.rest()')
+    print('--- клавиатура')
+    pg.keyboard.press('2'); chk('клавиша 2 открывает сектор 02', until(pg, "RSOrbita.mode()==='open'"))
+    pg.keyboard.press('Escape'); chk('Esc возвращает к сфере', until(pg, "RSOrbita.mode()==='rest'"))
+    for k, tab in ((1, 'missions'), (3, 'missions'), (4, 'shop'), (6, 'multiverse')):
+        pg.evaluate("RSOrbita.rest()"); pg.wait_for_timeout(300); pg.keyboard.press(str(k))
+        ok = until(pg, "([t,k])=>RSOrbita.mode()==='open'&&RSOrbita.sector().n===k&&document.getElementById('view-'+t).classList.contains('active')", [tab, k])
+        chk('клавиша %d → вкладка «%s»' % (k, tab), ok)
+    pg.evaluate('RSOrbita.rest()'); pg.wait_for_timeout(300); pg.keyboard.press('4')
+    until(pg, "RSOrbita.mode()==='open'"); pg.wait_for_timeout(900)
+    chk('прежняя цифровая вкладка приложения (4 = Навыки) не вмешивается: открыта «Лавка»', pg.evaluate("[...document.querySelectorAll('.view-section.active')].map(e=>e.id).join()==='view-shop'"))
+    pg.evaluate('RSOrbita.rest()'); pg.wait_for_timeout(300); pg.keyboard.press('5'); pg.wait_for_timeout(900)
+    pg.evaluate("document.querySelectorAll('[id*=ompass],.rs-compass-ov,.cp-ov').forEach(e=>{try{e.remove()}catch(_){}})")
+    pg.evaluate("RSOrbita.rest()")
+    pg.evaluate("document.body.insertAdjacentHTML('beforeend','<input id=tmpIn>');tmpIn.focus()")
+    pg.keyboard.press('3'); pg.wait_for_timeout(500)
+    chk('цифры не перехватываются при вводе в поле', pg.evaluate("RSOrbita.mode()==='rest'"))
+    pg.evaluate("tmpIn.blur()"); pg.evaluate("RSOrbita.enter();switchTab('missions')"); pg.wait_for_timeout(400)
+    pg.evaluate("openModal('t','x')"); pg.wait_for_timeout(200)
+    clear(pg); pg.keyboard.press('3'); pg.wait_for_timeout(900)
+    chk('при открытом модальном окне кокпит цифры не перехватывает (нет звука захвата, режим прежний)', pg.evaluate("document.querySelector('.modal-backdrop.open')!==null&&RSOrbita.mode()==='open'") and 392 not in tones(pg), tones(pg))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    chk('Esc при открытом модальном окне не уводит к сфере', pg.evaluate("RSOrbita.mode()==='open'"))
+    pg.evaluate("closeModal()"); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    chk('Esc без окон возвращает к сфере', pg.evaluate("RSOrbita.mode()==='rest'"))
+    print('--- телеметрия')
+    clear(pg); pg.evaluate("window.getTodayXp=()=>10"); pg.wait_for_timeout(2300); clear(pg)
+    pg.evaluate("window.getTodayXp=()=>40"); pg.wait_for_timeout(2300)
+    chk('рост XP → импульс по телеметрии (волна сферы, звук 1760 Гц)', 0.9 in pg.evaluate("window.__w") and 1760 in tones(pg), [pg.evaluate("window.__w"), tones(pg)])
+    clear(pg); pg.click('#orbReadout'); pg.wait_for_timeout(200)
+    chk('клик по строке телеметрии → импульс', 0.7 in pg.evaluate("window.__w") and 1760 in tones(pg))
+    pg.evaluate("RSOrbita.off()"); pg.evaluate("RSOrbita.rest()"); pg.evaluate("switchTab('missions')"); pg.wait_for_timeout(300); clear(pg)
+    pg.keyboard.press('3'); until(pg, "document.getElementById('view-season90').classList.contains('active')"); pg.wait_for_timeout(500)
+    chk('при RSOrbita.off(): кокпит молчит (нет звука, режим не меняется), цифровая вкладка приложения снова работает', pg.evaluate("RSOrbita.mode()==='rest'") and tones(pg) == [] and pg.evaluate("document.getElementById('view-season90').classList.contains('active')") and pg.errs == [], pg.errs[:2])
+    pg.context.close()
+    print('--- параллакс и невесомость')
+    pg = page(motion=True)
+    pg.mouse.move(1300, 120)
+    try: pg.wait_for_function("document.getElementById('orbStage').style.transform.includes('perspective(900px)')", timeout=15000)
+    except Exception: pass
+    tr = pg.evaluate("document.getElementById('orbStage').style.transform")
+    chk('параллакс: perspective(900px) rotateX/rotateY + translate3d', all(x in tr for x in ('perspective(900px)', 'rotateX(', 'rotateY(', 'translate3d(')), tr)
+    pg.wait_for_timeout(5000)
+    ry = float(pg.evaluate("document.getElementById('orbStage').style.transform").split('rotateY(')[1].split('deg')[0])
+    chk('курсор справа → поворот по Y положительный', ry > 0, ry)
+    vv = pg.evaluate("document.getElementById('lcOrb').style.getPropertyValue('--orb-fx')")
+    chk('сфера плывёт вместе с астролябием (--orb-fx задан)', vv.endswith('px'), vv)
+    pg.evaluate("RSOrbita.enter()"); pg.wait_for_timeout(1500)
+    chk('вне режима покоя цикл остановлен, трансформации сброшены', pg.evaluate("document.getElementById('orbStage').style.transform===''"))
+    pg.context.close()
+    pg = page(reduce=True, motion=True); pg.wait_for_timeout(1500); pg.mouse.move(1200, 100); pg.wait_for_timeout(1500)
+    chk('prefers-reduced-motion: параллакса и невесомости нет', pg.evaluate("document.getElementById('orbStage').style.transform===''&&!document.getElementById('lcOrb').style.getPropertyValue('--orb-fx')"))
+    pg.evaluate("RSOrbita.capture(3)"); pg.wait_for_timeout(300)
+    chk('reduced-motion: захват открывает сектор сразу, без анимации волны', pg.evaluate("RSOrbita.mode()==='open'&&document.querySelectorAll('#orbHud .orb-shock.go').length===0"))
+    pg.context.close()
+    b.close()
+print('\nИтого: %d/%d' % (sum(res), len(res)))
+sys.exit(0 if all(res) else 1)

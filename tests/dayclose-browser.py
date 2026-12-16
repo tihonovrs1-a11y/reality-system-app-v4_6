@@ -14,6 +14,9 @@ async def main():
         pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto(URL); await pg.wait_for_timeout(2500)
         await pg.evaluate("rsMQ.setCfg({on:false})"); await pg.wait_for_timeout(600)
+        # у модуля есть собственные «тики» на 2.5 с и 13.5 с после загрузки (boot, boot2); на медленной отрисовке тест доходил до них
+        # в середине сценария, и модуль сам открывал отчёт/закрывал день под ногами. Переждём оба тика до начала сценария.
+        await pg.wait_for_function("performance.now()>14500",timeout=40000)
         check('модуль загружен', await pg.evaluate("typeof rsDC==='object'&&typeof rsSyncStatus==='function'"))
         h=await pg.evaluate("new Date().getHours()")
         check('часы контейнера ≥ 5 (иначе граница ещё не наступила)', h>=5, h)
@@ -49,7 +52,10 @@ async def main():
         check('снова включено → закрывает', await pg.evaluate("rsDC.run('x')===true"))
         # ручное закрытие не дублируется
         await pg.evaluate("closeModal()")
-        await pg.evaluate("finishDay()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("finishDay()")
+        try: await pg.wait_for_function("document.getElementById('modalTitle').textContent==='Итоги дня зафиксированы'",timeout=8000)  # окно открывается на следующем кадре; при медленной отрисовке (headless/swiftshader кадр до 2 с) фиксированных 300 мс мало
+        except Exception: pass
+        await pg.wait_for_timeout(100)
         check('ручное завершение по-прежнему показывает окно итогов', await pg.evaluate("document.getElementById('modalTitle').textContent==='Итоги дня зафиксированы'"))
         check('ручное завершение отмечено, авто его не дублирует', await pg.evaluate("state.dayClose.mode==='manual'&&rsDC.pending()===false&&rsDC.run('y')===false"))
         # сохраняется в состоянии
