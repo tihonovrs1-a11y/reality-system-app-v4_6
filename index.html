@@ -7577,13 +7577,25 @@ const quiet=()=>!touched&&Date.now()-t0<8000;
 const _p=window.persist;window.persist=function(){if(!applying){const g=sig();if(g!==lastSig){lastSig=g;if(!quiet())state.updatedAt=Date.now()}}_p();if(!applying&&cfg.token&&!quiet()){clearTimeout(timer);timer=setTimeout(sync,2500)}};
 async function api(path,opt={}){const get=!opt.method||opt.method==='GET';
  const r=await fetch('https://api.github.com'+path+(get?(path.includes('?')?'&':'?')+'_='+Date.now():''),{...opt,cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
- if(!r.ok)throw new Error(r.status===401?'токен недействителен (401)':r.status===404?'Gist не найден (404)':r.status===403?'нет доступа или лимит (403)':'HTTP '+r.status);return r.json()}
+ if(!r.ok)throw await window.rsGhFail(r);return r.json()}
+/* GitHub 403/429: отличаем лимит от нехватки прав; при лимите все циклы синхронизации молчат до сброса */
+window.rsGhPaused=()=>Date.now()<(window.__ghPause||0);
+window.rsGhFail=async function(r){let m='',j=null;try{j=await r.clone().json();m=String(j&&j.message||'')}catch(e){}
+ const rem=r.headers.get('x-ratelimit-remaining'),rst=+r.headers.get('x-ratelimit-reset')||0,ra=+r.headers.get('retry-after')||0,hm=t=>{const d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)};
+ let msg,wait=0;
+ if(r.status===401)msg='токен недействителен (401)';
+ else if(r.status===404)msg='Gist не найден (404)';
+ else if(r.status===429||r.status===403&&(rem==='0'||ra||/rate limit|abuse|secondary/i.test(m))){wait=ra?ra*1000:rem==='0'&&rst?Math.max(60000,rst*1000-Date.now()):300000;wait=Math.min(wait,3600000);msg='лимит запросов GitHub ('+r.status+'), пауза до '+hm(Date.now()+wait)}
+ else if(r.status===403)msg='у токена нет доступа к Gist ('+r.status+'): нужен доступ «gist» — '+(m||'нет подробностей').slice(0,80);
+ else msg='HTTP '+r.status;
+ if(wait)window.__ghPause=Date.now()+wait;
+ return new Error(msg)};
 const body=()=>JSON.stringify({files:{[FN]:{content:JSON.stringify(pack())}}});
 async function readGist(g){const f=g.files[FN];if(!f)throw new Error('Файл не найден');return JSON.parse(f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content)}
 const pull=async()=>readGist(await api('/gists/'+cfg.gist));
 /* Правило: отправлять в облако можно только то, что сделано ПОСЛЕ последней синхронизации, и только если облако не ушло вперёд.
    cfg.base — версия облака, с которой это устройство синхронизировалось в прошлый раз. */
-async function sync(manual,force,fpush){if(busy||!cfg.token)return;busy=true;setSt('⏳ синхронизация…');
+async function sync(manual,force,fpush){if(busy||!cfg.token)return;if(!manual&&!force&&window.rsGhPaused())return;busy=true;setSt('⏳ синхронизация…');
  try{if(!cfg.gist){const g=await api('/gists',{method:'POST',body:JSON.stringify({description:'Reality System sync',public:false,files:JSON.parse(body()).files})});cfg.gist=g.id;cfg.base=cfg.rt=state.updatedAt||0}
   else{const r=await pull(),rt=r.updatedAt||0,lt=state.updatedAt||0;cfg.rt=rt;
    const ae=document.activeElement;if(!force&&rt>lt&&ae&&ae.closest&&ae.closest('#zenBoard')&&(ae.classList.contains('zs-ed')||ae.classList.contains('zs-title')||ae.classList.contains('zs-add')||ae.classList.contains('zs-edit'))){setSt('✎ ждёт, пока вы допишете');busy=false;return}
@@ -18144,7 +18156,7 @@ function ready(){ var a=auth(); return !!(a&&a.token&&a.gist&&root.rsMQ&&root.rs
 async function gh(path,opt,a){
   var get=!opt||!opt.method||opt.method==='GET';
   var r=await root.fetch('https://api.github.com'+path+(get?'?_='+Date.now():''),Object.assign({cache:'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
-  if(!r.ok) throw new Error(r.status===401?'токен недействителен (401)':r.status===404?'Gist не найден (404)':r.status===403?'нет доступа или лимит (403)':'HTTP '+r.status);
+  if(!r.ok) throw (root.rsGhFail?await root.rsGhFail(r):new Error('HTTP '+r.status));
   return r.json();
 }
 function noteSkew(t1,t2,g){
@@ -18156,6 +18168,7 @@ function noteSkew(t1,t2,g){
 }
 async function run(src){
   if(!ready()) return false;
+  if(root.rsGhPaused&&root.rsGhPaused()&&src!=='manual') return false;
   if(busy){ again=true; return false; }
   busy=true;
   var a=auth();
@@ -18331,7 +18344,7 @@ function rnd(){ return Math.random().toString(36).slice(2,7); }
 async function gh(path,opt,a){
   var get=!opt||!opt.method||opt.method==='GET';
   var r=await root.fetch('https://api.github.com'+path,Object.assign({cache:get?'no-cache':'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
-  if(!r.ok) throw new Error(r.status===401?'токен недействителен (401)':r.status===404?'Gist не найден (404)':r.status===403?'нет доступа или лимит (403)':'HTTP '+r.status);
+  if(!r.ok) throw (root.rsGhFail?await root.rsGhFail(r):new Error('HTTP '+r.status));
   return r.json();
 }
 function noteSkew(t1,t2,g){
@@ -18496,6 +18509,7 @@ function applyOps(list){
 /* ── обмен ── */
 async function run(src){
   if(!ready()) return false;
+  if(root.rsGhPaused&&root.rsGhPaused()&&src!=='manual') return false;   /* лимит GitHub: ждём сброса */
   if(busy){ again=true; return false; }
   busy=true; lastRun=Date.now();
   var a=auth(), n=0;
@@ -18527,23 +18541,31 @@ function enable(on){
 }
 function link(){
   var a=auth(); if(!a||!a.token||!S.gist) return '';
+  var base=''; try{ base=String(root.localStorage.getItem('rs_lite_base')||'').trim(); }catch(e){}
+  /* Lite внутри папки основного приложения браузер считает «уже установленным» (область действия основного охватывает /lite/); отдельный адрес Lite снимает эту проблему */
+  if(/^https?:\/\//i.test(base)) return base.replace(/[#?].*$/,'').replace(/\/?(index\.html)?$/,'/')+'#lite='+root.btoa(JSON.stringify({t:a.token,g:S.gist}));
   return root.location.href.split('#')[0].replace(/[^\/]*$/,'')+'lite/#lite='+root.btoa(JSON.stringify({t:a.token,g:S.gist}));
 }
 /* ── окно «Синхронизация»: блок моста ── */
 function ago(t){ if(!t) return 'ещё не было'; var s=Math.round((Date.now()-t)/1000); return s<60?s+' с назад':Math.round(s/60)+' мин назад'; }
 function paintBox(){
   var b=root.document.getElementById('rsLiteBox'); if(!b) return; var i=info();
+  if(root.document.activeElement&&root.document.activeElement.id==='rsLiteBase') return;   /* не перерисовываем, пока вписывают адрес */
   b.innerHTML='<div style="font-size:13px;font-weight:800;margin-bottom:6px">📱 Reality Lite (лёгкая версия)</div>'
    +'<label style="display:flex;gap:8px;align-items:center;font-size:12px;color:#cbd5e1"><input type="checkbox" id="rsLiteOn"'+(i.on?' checked':'')+'> Мост включён на этом устройстве (принимает действия из Lite и публикует срез дня)</label>'
    +'<div style="font-size:11px;color:#94a3b8;margin:6px 0">Включайте ровно на одном устройстве — том, где приложение открыто чаще всего. '
    +(i.on?(i.ok?'✓ на связи · обновлено '+ago(i.last)+(i.applied?' · применено действий: '+i.applied:''):'⚠ '+(i.err||'нет связи')):'выключен')+'</div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold" id="rsLiteLink"'+(i.gist?'':' disabled')+'>🔗 Ссылка для Lite</button><button class="btn" id="rsLiteNow">🔄 Сейчас</button></div>';
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold" id="rsLiteLink"'+(i.gist?'':' disabled')+'>🔗 Ссылка для Lite</button><button class="btn" id="rsLiteNow">🔄 Сейчас</button></div>'
+   +'<div style="font-size:11px;color:#94a3b8;margin:8px 0 4px">Если Lite не устанавливается («приложение уже есть»), выложите его отдельным сайтом и впишите его адрес:</div>'
+   +'<input id="rsLiteBase" type="url" inputmode="url" placeholder="https://…/reality-lite/  (необязательно)" value="'+String(lsBase()).replace(/"/g,'&quot;')+'" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:10px;border:1px solid #1e2942;background:#0b1017;color:#e2e8f0;padding:0 10px;font:inherit;font-size:13px">';
 }
+function lsBase(){ try{ return root.localStorage.getItem('rs_lite_base')||''; }catch(e){ return ''; } }
 function mountBox(){
   var d=root.document, st=d.getElementById('syStat'); if(!st) return;
   var b=d.getElementById('rsLiteBox');
   if(!b){ b=d.createElement('div'); b.id='rsLiteBox'; b.style.cssText='border:1px solid #1e2942;border-radius:12px;padding:10px 12px;margin:10px 0';
-    b.addEventListener('change',function(e){ if(e.target.id==='rsLiteOn'){ if(!enable(e.target.checked)) e.target.checked=false; paintBox(); } });
+    b.addEventListener('change',function(e){ if(e.target.id==='rsLiteBase'){ try{ var v=e.target.value.trim(); if(v) root.localStorage.setItem('rs_lite_base',v); else root.localStorage.removeItem('rs_lite_base'); }catch(x){} }
+      if(e.target.id==='rsLiteOn'){ if(!enable(e.target.checked)) e.target.checked=false; paintBox(); } });
     b.addEventListener('click',function(e){ var t=e.target.closest('button'); if(!t) return;
       if(t.id==='rsLiteNow') run('manual');
       if(t.id==='rsLiteLink'){ var u=link(); if(!u) return;
