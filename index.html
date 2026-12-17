@@ -18254,7 +18254,7 @@ function snapshot(){
     t={rid:r.rid,phase:r.phase,t0:srv(r.phase==='break'&&r.t0?r.t0:r.end-r.total*1000),end:srv(r.end),total:r.total*1000,paused:r.paused?r.paused:null,task:r.phase==='set'?label(r.task):(r.move||'')};
   }
   return {v:1,by:S.dev,day:k,xp:(function(){ try{ return getTodayXp(); }catch(e){ return 0; } })(),lvl:(function(){ try{ return getLevel(); }catch(e){ return 1; } })(),
-    q:qs,w:{target:wk.target_sets||W.target||4,done:done,len:curLen(W,done),brk:wk.break_minutes||W.brk||5,log:log},t:t,ack:S.acked.slice(-300)};
+    q:qs,w:{target:wk.target_sets||W.target||4,done:done,min:((W.log&&W.log[k])||[]).reduce(function(a,e){ return a+(e.min|0); },0),len:curLen(W,done),brk:wk.break_minutes||W.brk||5,log:log},t:t,ack:S.acked.slice(-300)};
 }
 /* ── применение действий Lite ── */
 function ackOp(id){ if(S.acked.indexOf(id)<0) S.acked.push(id); if(S.acked.length>400) S.acked=S.acked.slice(-400); delete S.tries[id]; }
@@ -18266,7 +18266,7 @@ function applyTd(o){
   var t=loc(o.t), min=o.min|0, W=root.rsPathApi.W(), L=(W.log&&W.log[isoOf(t)])||[];
   if(L.some(function(e){ return e.min===min&&e.t>=t-60000&&e.t<=t+660000; })) return true;   /* уже засчитан основным */
   if(r) return false;                                             /* занято: попробуем позже */
-  state.workRun={phase:'set',end:Date.now()-1000,total:min*60,micro:'',quest:o.task||'',task:o.task?{q:'',qn:o.task}:null,ret:false,box:true,rid:o.rid};
+  state.workRun={phase:'set',end:Date.now()-1000,total:min*60,micro:'',quest:o.task||'',task:o.task?{q:'',qn:o.task}:null,ret:false,box:true,late:true,rid:o.rid};
   try{ persist(); }catch(e){} render();                           /* дальше награду начислит штатный complete() по тику */
   return true;
 }
@@ -18275,12 +18275,20 @@ function applyOp(o){
   if(o.k==='q'){ q=state.quests.find(function(x){ return String(x.id)===String(o.q); }); if(q&&isQuestDone(q.id)!==!!o.d) toggleQuest(q.id); return true; }
   if(o.k==='s'){ q=state.quests.find(function(x){ return String(x.id)===String(o.q); }); st=q&&(q.subtasks||[]).find(function(x){ return String(x.id)===String(o.s); }); if(st&&!!st.done!==!!o.d) toggleSubtask(q.id,st.id); return true; }
   if(o.k==='ts'){
-    if(state.workRun) return true;                                /* уже что-то идёт: действие устарело */
-    var wk=root.rsWork(), len=o.ph==='break'?(wk.break_minutes||5):Math.max(1,Math.min(180,o.len|0||15));
+    var wk=root.rsWork(), len=o.ph==='break'?Math.max(1,Math.min(60,(o.len|0)||wk.break_minutes||5)):Math.max(1,Math.min(180,(o.len|0)||15));
+    r=state.workRun;
+    if(r&&r.late) return false;                                   /* ядро ещё закрывает завершённый на Lite подход: подождём */
     if(at+len*60000<=Date.now()) return true;                     /* к этому моменту уже закончилось: учтёт td */
-    if(o.ph==='break'){ root.rsSets.startBreak({from:at}); r=state.workRun; if(r&&r.phase==='break') r.rid=o.id; }
-    else{ root.rsSets.begin(o.task?{task:{q:'',qn:String(o.task).slice(0,80)}}:{}); r=state.workRun;
-      if(r&&r.phase==='set'){ r.rid=o.id; r.end=at+len*60000; r.total=len*60; } }
+    if(o.ph==='break'){
+      if(r&&r.phase==='break'&&(!r.rid||String(r.rid).indexOf('-')<0)&&Date.now()-(r.t0||0)<180000){   /* rid основного — без «-», у Lite он вида dev-n */ /* перерыв после подхода основное запустило само — берём его себе */ }
+      else if(r) return true;                                     /* занято чем-то другим */
+      else{ root.rsSets.startBreak({from:at}); r=state.workRun; }
+      if(r&&r.phase==='break'){ r.rid=o.id; if(!r.ends){ r.total=len*60; r.end=at+len*60000; } }   /* цепочку шагов «движения» не трогаем */
+    }else{
+      if(r) return true;
+      root.rsSets.begin(o.task?{task:{q:'',qn:String(o.task).slice(0,80)}}:{}); r=state.workRun;
+      if(r&&r.phase==='set'){ r.rid=o.id; r.end=at+len*60000; r.total=len*60; }
+    }
     try{ persist(); }catch(e){} render(); return true;
   }
   if(o.k==='tp'){ r=curRun(o.rid); if(!r) return true;

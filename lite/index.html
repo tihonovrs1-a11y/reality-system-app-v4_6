@@ -70,6 +70,34 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;b
 #cn p{margin:0 0 8px;color:var(--mu);font-size:13px}#cn b{color:var(--tx)}
 #cn .r{display:flex;gap:8px}
 #cl{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);font:inherit}
+#gl{background:var(--card);border:1px solid var(--hair);border-radius:12px;margin:10px 0 0;padding:6px 0}
+#gl .gh{display:flex;align-items:center;gap:6px;padding:0 8px 0 4px}
+#gl .gt{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;text-align:left;font-weight:600}
+#gl .gt i{font-style:normal;color:var(--mu);transition:transform .12s}#gl.c .gt i{transform:rotate(-90deg)}
+#gl .chip{margin:0}
+#gl .tb{min-height:40px;padding:0 12px;font-size:13px}
+#gl.c .gr,#gl.c .gpn{display:none}
+.gpn{padding:4px 12px 10px}
+#gta{width:100%;min-height:120px;padding:10px 12px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);font:inherit;resize:vertical}
+.gv{margin:8px 0;font-size:13px;color:var(--mu);max-height:180px;overflow:auto}.gv div{padding:2px 0;overflow-wrap:anywhere}.gv .sk{opacity:.5}.gv .ok{color:var(--ok)}.gv b{color:var(--tx)}
+.gpn .r,.gr .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.g{display:flex;align-items:center;border-top:1px solid var(--hair);min-height:52px}
+.g .ck{width:52px;height:52px}
+.g .gx{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:6px 6px 6px 0;text-align:left}
+.g .mm{display:block}
+.g.d .mn{text-decoration:line-through}.g.d{opacity:.55}
+.g.cur{box-shadow:inset 3px 0 0 var(--ac)}
+.g .ed{flex:none;width:44px;height:44px;color:var(--mu);font-size:16px}
+.g.ge{display:block;padding:8px 12px 10px}
+.gi{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);font:inherit}
+.gf{padding:6px 12px 2px;border-top:1px solid var(--hair)}
+.gem{padding:12px;color:var(--mu);font-size:13px}
+#tm .gl2{margin-top:8px;font-size:14px;overflow-wrap:anywhere}#tm .gl2 span{color:var(--mu)}
+#tm .tl{min-height:36px;padding:0 6px;color:var(--mu);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#tm .sm{margin-top:10px;padding-top:8px;border-top:1px solid var(--hair);color:var(--mu);font-size:13px}
+#tm .gsr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px;color:var(--mu)}
+#tm .gsr button.on{color:var(--ok)}
+.g .rn{flex:none;width:44px;height:44px;color:var(--ac);font-size:15px}
 #tm{display:none}
 #tm.tm{display:block;background:var(--card);border:1px solid var(--hair);border-radius:12px;margin:10px 0 0;padding:12px}
 .tm .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -101,6 +129,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;b
 <div id="note"></div>
 <section id="cn"></section>
 <section id="tm"></section>
+<section id="gl"></section>
 <main id="list"></main>
 <div id="empty"><b>Нет данных</b>Откройте основное приложение и подключите синхронизацию: «Синхронизация → Ссылка», затем откройте эту ссылку здесь.</div>
 </div>
@@ -115,7 +144,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 /* ── состояние: срез основного приложения (snap) + ещё не подтверждённые операции (pend) + настройки интерфейса (ui) ── */
 var dev=L.getItem('rsl_dev');if(!dev){dev=Math.random().toString(36).slice(2,8);try{L.setItem('rsl_dev',dev)}catch(e){}}
 var off=0;function now(){return Date.now()+off}
-var S={snap:jget('rsl_snap',null),pend:jget('rsl_ops',[]),ui:jget('rsl_ui',{f:'all'}),n:+L.getItem('rsl_n')||0};
+var S={snap:jget('rsl_snap',null),pend:jget('rsl_ops',[]),ui:jget('rsl_ui',{f:'all'}),tr:jget('rsl_tr',{}),n:+L.getItem('rsl_n')||0};
 /* ui: f — фильтр, cm — свёрнутые миссии {id:1}, cs — свёрнутые списки подзадач {id:1} (только у развёрнутых миссий) */
 S.ui.f=S.ui.f||'all';S.ui.cm=S.ui.cm||{};S.ui.cs=S.ui.cs||{};
 function prune(){var sn=S.snap;if(!sn)return;var ids={},ch=0;sn.q.forEach(function(q){ids[q.id]=1});
@@ -136,6 +165,7 @@ function view(){
 }
 function emit(op){
   S.n++;op.id=dev+'-'+S.n;op.at=now();S.pend.push(op);
+  if(op.k==='ts'&&(op.g||op.lb)){S.tr[op.id]={g:op.g||'',lb:op.lb?1:0};var ks=Object.keys(S.tr);if(ks.length>30)delete S.tr[ks[0]];jset('rsl_tr',S.tr)}
   try{L.setItem('rsl_n',S.n)}catch(e){}jset('rsl_ops',S.pend);
   if(window.RSLite&&RSLite.onop)RSLite.onop(op);
   paint();
@@ -191,23 +221,30 @@ $('tabs').addEventListener('click',function(e){var b=e.target.closest('button');
   else S.ui.f=b.dataset.f;
   jset('rsl_ui',S.ui);paint()});
 
-/* ── таймер подходов: срез snap.t (метки времени) + повтор ожидающих операций ts/tp/tx/ta/td ── */
+/* ── таймер подходов: срез snap.t (метки времени) + повтор ожидающих операций ts/tp/tx/ta/td; подходы привязаны к целям ── */
+var GS=jget('rsl_gs',null)||{};
+[['brk',0],['lbrk',15],['every',4],['auto',1],['next',0],['ser',0],['serDay',''],['nextLong',0]].forEach(function(d){if(GS[d[0]]===undefined)GS[d[0]]=d[1]});
+function gssave(){jset('rsl_gs',GS)}
 function tview(){
   var sn=S.snap;if(!sn)return null;
-  var T=sn.t?JSON.parse(JSON.stringify(sn.t)):null,w=sn.w||{},done=w.done||0;
+  var T=sn.t?JSON.parse(JSON.stringify(sn.t)):null,w=sn.w||{},done=w.done||0,min=w.min||0;
   S.pend.forEach(function(o){
-    if(o.k==='ts')T={rid:o.id,phase:o.ph,t0:o.at,end:o.at+o.len*60000,total:o.len*60000,paused:null,task:o.task||''};
-    else if(o.k==='td'){if(o.ph==='set')done++;if(T&&T.rid===o.rid)T=null}
+    if(o.k==='ts')T={rid:o.id,phase:o.ph,t0:o.at,end:o.at+o.len*60000,total:o.len*60000,paused:null,task:o.task||'',g:o.g||'',lb:o.lb?1:0};
+    else if(o.k==='td'){if(o.ph==='set'){done++;min+=o.min|0}if(T&&T.rid===o.rid)T=null}
     else if(T&&o.rid===T.rid){
       if(o.k==='tx')T=null;
       else if(o.k==='tp'){var want=o.p!==undefined?!!o.p:T.paused==null;if(want&&T.paused==null)T.paused=Math.max(0,T.end-o.at);else if(!want&&T.paused!=null){T.end=o.at+T.paused;T.paused=null}}
       else if(o.k==='ta'){if(T.paused!=null)T.paused=Math.max(0,T.paused+o.sec*1000);else T.end+=o.sec*1000;T.total=Math.max(1000,T.total+o.sec*1000)}
     }
   });
-  return{T:T,done:done,target:w.target||0,len:w.len||15,brk:w.brk||5};
+  if(T){var m=S.tr[T.rid];if(m){T.g=T.g||m.g;T.lb=T.lb||m.lb}}
+  return{T:T,done:done,min:min,target:w.target||0,len:w.len||15,brk:w.brk||5};
 }
 function rem(T){return T.paused!=null?T.paused:Math.max(0,T.end-now())}
 function fmt(ms){var t=Math.ceil(ms/1000),m=Math.floor(t/60),s=t%60;return m+':'+('0'+s).slice(-2)}
+function plu(n,a,b,c){var r=n%10,h=n%100;return r===1&&h!==11?a:r>1&&r<5&&(h<12||h>14)?b:c}
+function dur(m){m=Math.round(m);return m>=60?Math.floor(m/60)+' ч '+(m%60?m%60+' мин':''):m+' мин'}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 var AC=null;
 function unlock(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
 function alarm(){
@@ -219,30 +256,63 @@ function paintTime(T){
   if(!T){hm.textContent='';D.title='Reality Lite';return}
   var r=rem(T),s=fmt(r);
   if(tt)tt.textContent=s;if(pb)pb.style.width=Math.min(100,Math.round((1-r/T.total)*100))+'%';
-  hm.textContent=(T.paused!=null?'⏸ ':'')+s;D.title=s+' · '+(T.phase==='set'?'Подход':'Перерыв');
+  hm.textContent=(T.paused!=null?'⏸ ':'')+s;D.title=s+' · '+(T.phase==='set'?'Подход':T.lb?'Длинный перерыв':'Перерыв');
 }
+function goalFor(){return S.nog?null:gcur()}
+function brkMin(v){return GS.brk||v.brk}
 function paintT(){
   var v=tview(),el=$('tm');
   if(!v){el.className='';el.innerHTML='';S.tmh='';paintTime(null);return}
   var T=v.T,h,cnt=v.target?v.done+'/'+v.target:String(v.done);
   if(T){
-    h='<div class="r"><span class="lb">'+(T.phase==='set'?'Подход':'Перерыв')+(T.paused!=null?' · пауза':'')+'</span><span class="sp"></span><span class="lb">Подходов сегодня '+cnt+'</span></div>'
+    var gg=T.phase==='set'&&T.g?G.list[gfind(T.g)]:null,lab=T.phase==='set'?'Подход'+(gg?' '+Math.min(gg.d+1,gg.n)+' из '+gg.n:''):T.lb?'Длинный перерыв':'Перерыв';
+    h='<div class="r"><span class="lb">'+esc(lab)+(T.paused!=null?' · пауза':'')+'</span><span class="sp"></span><span class="lb">Подходов сегодня '+cnt+'</span></div>'
       +'<div class="big" id="tt"></div>'+(T.task?'<div class="tkn">'+esc(T.task)+'</div>':'')+'<div class="bar"><i id="tbr"></i></div>'
       +'<div class="r"><button class="tb pri" data-t="tp">'+(T.paused!=null?'Продолжить':'Пауза')+'</button><button class="tb" data-t="m1">−1 мин</button><button class="tb" data-t="p1">+1 мин</button><button class="tb dg" data-t="tx">Стоп</button></div>';
   }else{
+    var g=goalFor(),anyUndone=G.list.some(function(x){return!x.x}),dn=G.list.filter(function(x){return x.x}).length,lb=GS.nextLong;
     h=(S.msg?'<div class="r ok">✓ '+esc(S.msg)+'</div>':'')
       +'<div class="r"><span class="lb">Подходов сегодня</span><b>'+cnt+'</b><span class="sp"></span><div class="stp"><button data-t="lm" aria-label="Короче">−</button><span><b>'+(S.ui.len||v.len)+'</b> мин</span><button data-t="lp" aria-label="Длиннее">+</button></div></div>'
-      +'<div class="r"><input id="tk" maxlength="80" placeholder="Над чем работаете (необязательно)" aria-label="Задача подхода"></div>'
-      +'<div class="r"><button class="tb pri" data-t="set">▶ Подход</button><button class="tb" data-t="brk">Перерыв '+v.brk+' мин</button></div>';
+      +(g?'<div class="gl2">🎯 <b>'+esc(g.t)+'</b> <span>· подход '+Math.min(g.d+1,g.n)+' из '+g.n+'</span></div>':'<div class="r"><input id="tk" maxlength="80" placeholder="Над чем работаете (необязательно)" aria-label="Задача подхода"></div>')
+      +'<div class="r"><button class="tb pri" data-t="set">▶ Подход</button><button class="tb" data-t="brk">'+(lb?'Длинный перерыв '+GS.lbrk:'Перерыв '+brkMin(v))+' мин</button></div>'
+      +'<div class="r">'+(anyUndone||S.nog?'<button class="tl" data-t="nog">'+(S.nog?'К целям':'Без цели')+'</button>':'')+'<button class="tl" data-t="gs">'+(S.gso?'Скрыть настройки':'⚙ Настройки подходов')+'</button></div>'
+      +(S.gso?'<div class="gsr"><span>Перерыв</span><div class="stp"><button data-gs="b-">−</button><span><b>'+brkMin(v)+'</b> мин</span><button data-gs="b+">+</button></div></div>'
+        +'<div class="gsr"><span>Длинный перерыв</span><div class="stp"><button data-gs="l-">−</button><span><b>'+GS.lbrk+'</b> мин</span><button data-gs="l+">+</button></div></div>'
+        +'<div class="gsr"><span>Длинный после</span><div class="stp"><button data-gs="e-">−</button><span><b>'+GS.every+'</b> '+plu(GS.every,'подхода','подходов','подходов')+'</span><button data-gs="e+">+</button></div></div>'
+        +'<div class="gsr"><span>Перерыв запускается сам после подхода</span><button class="tl'+(GS.auto?' on':'')+'" data-gs="au">'+(GS.auto?'вкл':'выкл')+'</button></div>'
+        +'<div class="gsr"><span>Следующий подход сам после перерыва</span><button class="tl'+(GS.next?' on':'')+'" data-gs="nx">'+(GS.next?'вкл':'выкл')+'</button></div>':'')
+      +((v.done||G.list.length)?'<div class="sm">Сегодня: '+v.done+' '+plu(v.done,'подход','подхода','подходов')+' · '+dur(v.min)+(G.list.length?' · целей '+dn+'/'+G.list.length:'')+'</div>':'');
   }
   el.className='tm'+(T&&T.phase==='break'?' brk':'');
   if(h!==S.tmh){S.tmh=h;el.innerHTML=h;var i=$('tk');if(i)i.value=S.ui.tk||''}
   paintTime(T);
 }
+function startSet(goal){
+  var v=tview();if(!v||v.T)return;
+  S.msg='';var len=S.ui.len||v.len,op={k:'ts',ph:'set',len:len};delete S.ui.len;jset('rsl_ui',S.ui);
+  if(goal){op.task=goal.t;op.g=goal.id;G.cur=goal.id;gsave()}else op.task=((($('tk')||{}).value)||'').trim();
+  emit(op);
+}
 function finish(T){
-  var late=now()-T.end;
-  emit({k:'td',rid:T.rid,ph:T.phase,t:T.end,min:Math.round(T.total/60000),task:T.task||''});
-  S.msg=T.phase==='set'?'Подход завершён':'Перерыв закончился';paintT();
+  var late=now()-T.end,isSet=T.phase==='set',v=tview(),lb=false,all=false;
+  emit({k:'td',rid:T.rid,ph:T.phase,t:T.end,min:Math.round(T.total/60000),task:T.task||'',g:T.g||undefined});
+  delete S.tr[T.rid];jset('rsl_tr',S.tr);
+  if(isSet){
+    var gi=T.g?gfind(T.g):-1;
+    if(gi<0&&T.task)for(var i=0;i<G.list.length;i++)if(!G.list[i].x&&G.list[i].t===T.task){gi=i;break}
+    if(gi>=0)gcount(G.list[gi]);
+    if(GS.serDay!==today()){GS.ser=0;GS.serDay=today()}
+    if(++GS.ser>=GS.every){lb=true;GS.ser=0}
+    all=G.list.length>0&&!G.list.some(function(x){return!x.x});
+    GS.nextLong=lb&&!all?1:0;gssave();
+    S.msg='Подход завершён'+(all?'. Все цели выполнены 🎉':'');
+    paintG();
+    if(GS.auto&&!all&&late<30000){var len=lb?GS.lbrk:brkMin(v);GS.nextLong=0;gssave();emit({k:'ts',ph:'break',len:len,lb:lb?1:0})}
+  }else{
+    S.msg='Перерыв закончился';
+    if(GS.next&&late<30000&&(!G.list.length||goalFor()||S.nog))startSet(goalFor());
+  }
+  paintT();
   if(late<60000)alarm();
 }
 function tick(){
@@ -253,19 +323,151 @@ function tick(){
 $('tm').addEventListener('pointerdown',unlock);
 $('tm').addEventListener('input',function(e){if(e.target.id==='tk'){S.ui.tk=e.target.value;jset('rsl_ui',S.ui)}});
 $('tm').addEventListener('click',function(e){
-  var b=e.target.closest('button[data-t]');if(!b)return;
-  var v=tview();if(!v)return;var T=v.T,a=b.dataset.t;
+  var b=e.target.closest('button');if(!b)return;
+  var v=tview();if(!v)return;var T=v.T,a=b.dataset.t,q=b.dataset.gs;
+  if(q){
+    if(q==='b-'||q==='b+')GS.brk=Math.max(1,Math.min(30,brkMin(v)+(q==='b+'?1:-1)));
+    else if(q==='l-'||q==='l+')GS.lbrk=Math.max(5,Math.min(60,GS.lbrk+(q==='l+'?5:-5)));
+    else if(q==='e-'||q==='e+')GS.every=Math.max(2,Math.min(10,GS.every+(q==='e+'?1:-1)));
+    else if(q==='au')GS.auto=GS.auto?0:1;
+    else if(q==='nx')GS.next=GS.next?0:1;
+    gssave();paintT();return;
+  }
+  if(a==='gs'){S.gso=!S.gso;paintT();return}
+  if(a==='nog'){S.nog=!S.nog;paintT();return}
   if(a==='lm'||a==='lp'){S.ui.len=Math.max(5,Math.min(90,(S.ui.len||v.len)+(a==='lp'?5:-5)));jset('rsl_ui',S.ui);paintT();return}
-  if(a==='set'){S.msg='';var len=S.ui.len||v.len,tk=($('tk')||{}).value||'';delete S.ui.len;jset('rsl_ui',S.ui);emit({k:'ts',ph:'set',len:len,task:tk.trim()});return}
-  if(a==='brk'){S.msg='';emit({k:'ts',ph:'break',len:v.brk});return}
+  if(a==='set'){startSet(goalFor());return}
+  if(a==='brk'){S.msg='';var lb=GS.nextLong;GS.nextLong=0;gssave();emit({k:'ts',ph:'break',len:lb?GS.lbrk:brkMin(v),lb:lb?1:0});return}
   if(!T)return;
   if(a==='tp')emit({k:'tp',rid:T.rid,p:T.paused==null?1:0});
   else if(a==='tx'){S.msg='';emit({k:'tx',rid:T.rid})}
   else emit({k:'ta',rid:T.rid,sec:a==='p1'?60:-60});
 });
 
+/* ── цели: список из вставленного текста (этап «Цели-1») ── */
+var G=jget('rsl_goals',null)||{v:2,list:[],tomb:[],cur:null,n:0};
+/* запись цели: {id, t:название, n:план подходов, x:выполнена, d:сделано (= сумма c), c:{устройство:счётчик}, e:эпоха сброса, u:время правки, o:порядок};
+   удалённые лежат в G.tomb (del:1). Слияние между устройствами: побеждает запись с большей (e,u); счётчики подходов складываются по устройствам (максимум каждого). */
+function gsum(c){var t=0;for(var k in c)t+=c[k];return t}
+function gnorm(g,i){if(!g.c){g.c={};g.c[dev]=g.d||0}if(g.e===undefined)g.e=0;if(g.u===undefined)g.u=now();if(g.o===undefined)g.o=i+1;g.d=gsum(g.c);return g}
+G.v=2;G.tomb=G.tomb||[];G.list.forEach(gnorm);G.tomb.forEach(gnorm);
+function gorder(){G.list.sort(function(a,b){return a.o-b.o||(a.id<b.id?-1:1)})}gorder();
+function gmaxo(){var m=0;G.list.concat(G.tomb).forEach(function(g){if(g.o>m)m=g.o});return m}
+function gsig(g){var c=[];Object.keys(g.c||{}).sort().forEach(function(k){c.push(k+':'+g.c[k])});return[g.t,g.n,g.x?1:0,g.o,g.e,g.u,g.del?1:0,c.join(',')].join('|')}
+function gmg(a,b){
+  var aw=a.e>b.e||(a.e===b.e&&a.u>=b.u),w=aw?a:b,c={};
+  if(a.e===b.e){[a.c,b.c].forEach(function(x){for(var k in x)c[k]=Math.max(c[k]||0,x[k])})}else c=JSON.parse(JSON.stringify(w.c));
+  return{id:a.id,t:w.t,n:w.n,x:w.x?1:0,d:gsum(c),c:c,e:w.e,u:Math.max(a.u,b.u),o:w.o,del:w.del?1:0};
+}
+function gmerge(recs){
+  var all={},ch=0;
+  G.list.concat(G.tomb).forEach(function(g){all[g.id]=g});
+  recs.forEach(function(r,i){
+    if(!r||!r.id||typeof r.t!=='string')return;gnorm(r,i);
+    var a=all[r.id];
+    if(!a){all[r.id]=r;ch=1;return}
+    var m=gmg(a,r);if(gsig(m)!==gsig(a)){all[r.id]=m;ch=1}
+  });
+  if(!ch)return false;
+  G.list=[];G.tomb=[];var cut=now()-14*86400000;
+  Object.keys(all).forEach(function(k){var g=all[k];g.d=gsum(g.c);if(g.del){if(g.u>cut)G.tomb.push(g)}else{if(!g.x&&g.d>=g.n)g.x=1;G.list.push(g)}});
+  gorder();jset('rsl_goals',G);return true;
+}
+function gcount(g){g.c[dev]=(g.c[dev]||0)+1;g.d=gsum(g.c);if(g.d>=g.n)g.x=1;g.u=now();gsave()}
+function gkill(g){var i=G.list.indexOf(g);if(i>=0)G.list.splice(i,1);g.del=1;g.u=now();G.tomb.push(g)}
+function gsave(){jset('rsl_goals',G);gq()}
+function parseGoals(text){
+  var out=[],skip=[],over=0,trunc=0;
+  String(text||'').split(/\r?\n/).forEach(function(raw){
+    var s=raw.replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim(),m,done=false,n=1;
+    if(!s)return;
+    if(/^[-=_*~#]{3,}$/.test(s)||/^#{1,6}\s/.test(s)||/:$/.test(s)){skip.push(s);return}
+    s=s.replace(/^(?:[-*•–—▪◦●○]\s+|\d{1,3}[.)]\s+)/,'');
+    if((m=s.match(/^[\[(]\s*([xхXХ✓✔vV]?)\s*[\])]\s*/))){done=!!m[1];s=s.slice(m[0].length)}
+    if(/^[✓✔☑]\s*/.test(s)){done=true;s=s.replace(/^[✓✔☑]\s*/,'')}else s=s.replace(/^[☐□]\s*/,'');
+    var t=s;
+    if((m=t.match(/×\s*(\d{1,2})$/))||(m=t.match(/(?:^|\s)[xхXХ*]\s*(\d{1,2})$/))||(m=t.match(/\s*[(\[]\s*(\d{1,2})\s*(?:п|подх[а-я.]*|раз[а-я]*|сет[а-я]*)?\.?\s*[)\]]$/i))||(m=t.match(/(?:^|\s)[-–—,:;]?\s*(\d{1,2})\s*(?:п\.?|подх[а-я.]*)$/i))){n=+m[1];t=t.slice(0,m.index)}
+    t=t.replace(/[\s\-–—,:;]+$/,'').trim();
+    if(!t){skip.push(raw.trim());return}
+    n=Math.max(1,Math.min(20,n));
+    if(t.length>120){t=t.slice(0,119)+'…';trunc++}
+    if(out.length>=100){over++;return}
+    out.push({t:t,n:n,x:done});
+  });
+  return{goals:out,skipped:skip,over:over,trunc:trunc};
+}
+function gfind(id){for(var i=0;i<G.list.length;i++)if(G.list[i].id===id)return i;return-1}
+function gcur(){var c=gfind(G.cur);if(c>=0&&!G.list[c].x)return G.list[c];for(var i=0;i<G.list.length;i++)if(!G.list[i].x)return G.list[i];return null}
+function gadd(res,replace){
+  if(replace){G.list.slice().forEach(gkill);G.cur=null}
+  var o=gmaxo();
+  res.goals.forEach(function(g){var c={};c[dev]=g.x?g.n:0;G.list.push({id:dev+'-g'+(++G.n),t:g.t,n:g.n,x:g.x?1:0,d:c[dev],c:c,e:0,u:now(),o:++o})});
+  gorder();gsave();
+}
+var gp=0,ge=null,gd=null,gr=0,gtxt='';
+function gprev(){
+  var r=parseGoals($('gta').value),h='';
+  r.goals.forEach(function(g){h+='<div><b>'+esc(g.t)+'</b> <span class="'+(g.x?'ok':'')+'">'+(g.x?'✓ уже сделано':'× '+g.n)+'</span></div>'});
+  r.skipped.forEach(function(x){h+='<div class="sk">пропущено: '+esc(x)+'</div>'});
+  if(r.over)h+='<div class="sk">лишних строк (больше 100 целей): '+r.over+'</div>';
+  if(r.trunc)h+='<div class="sk">длинных строк сокращено: '+r.trunc+'</div>';
+  var sum=r.goals.reduce(function(a,g){return a+(g.x?0:g.n)},0);
+  $('gv').innerHTML=(r.goals.length?'<div>Найдено целей: <b>'+r.goals.length+'</b>, подходов: <b>'+sum+'</b></div>':'<div>Вставьте список: по строке на цель. Число подходов — в конце строки: «Монтаж ×3», «Отчёт (2)», «Звонки 2п».</div>')+h;
+  $('gadd').disabled=$('grep').disabled=!r.goals.length;
+  gr=0;$('grep').textContent='Заменить список';
+}
+function gpanel(){
+  var el=$('gpn');
+  if(!gp){el.innerHTML='';return}
+  if(el.innerHTML)return;
+  el.innerHTML='<textarea id="gta" placeholder="Например:\n- Монтаж видео ×3\n- Ответить на письма (2)\n- Тезисы к эфиру 2п\n- [ ] Купить продукты" aria-label="Список целей"></textarea><div class="gv" id="gv"></div><div class="r"><button class="tb pri" id="gadd">Добавить в конец</button><button class="tb" id="grep">Заменить список</button><button class="tb" id="gcl">Отмена</button></div>';
+  $('gta').value=gtxt;gprev();
+}
+function paintG(){
+  var el=$('gl'),L=G.list,dn=L.filter(function(g){return g.x}).length,cur=gcur();
+  el.className=S.ui.gc?'c':'';
+  var h='<div class="gh"><button class="gt" data-g="tg" aria-expanded="'+(S.ui.gc?'false':'true')+'">🎯 Цели'+(L.length?' <span class="chip">'+dn+'/'+L.length+'</span>':'')+'<i>▾</i></button><button class="tb" data-g="paste">'+(gp?'Закрыть':'Вставить список')+'</button></div><div class="gpn" id="gpn"></div><div class="gr">';
+  if(!L.length)h+='<div class="gem">Целей пока нет. Нажмите «Вставить список»: каждая строка станет целью.</div>';
+  L.forEach(function(g,i){
+    if(ge===g.id){
+      h+='<div class="g ge" data-gi="'+g.id+'"><input class="gi" value="'+esc(g.t)+'" maxlength="120" aria-label="Название цели"><div class="r"><div class="stp"><button data-g="n-" aria-label="Меньше подходов">−</button><span><b>'+g.n+'</b> подх.</span><button data-g="n+" aria-label="Больше подходов">+</button></div><button class="tb" data-g="up"'+(i?'':' disabled')+' aria-label="Выше">▲</button><button class="tb" data-g="dn"'+(i<L.length-1?'':' disabled')+' aria-label="Ниже">▼</button></div><div class="r"><button class="tb dg" data-g="del">'+(gd===g.id?'Точно удалить?':'Удалить')+'</button><button class="tb pri" data-g="ok">Готово</button></div></div>';
+    }else h+='<div class="g'+(g.x?' d':'')+(cur&&cur.id===g.id?' cur':'')+'" data-gi="'+g.id+'"><button class="ck" data-g="x" aria-label="Выполнено"><i>✓</i></button><button class="gx" data-g="cur"><span class="mn">'+esc(g.t)+'</span><span class="mm">'+(g.x?'выполнено':g.n+(g.n===1?' подход':' подхода/ов'))+'</span></button><span class="chip">'+g.d+'/'+g.n+'</span>'+(g.x?'':'<button class="rn" data-g="run" aria-label="Запустить подход">▶</button>')+'<button class="ed" data-g="ed" aria-label="Изменить">✎</button></div>';
+  });
+  if(dn)h+='<div class="gf"><button class="tb" data-g="clr">Убрать выполненные ('+dn+')</button></div>';
+  el.innerHTML=h+'</div>';
+  gpanel();paintT();
+}
+$('gl').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.id==='gadd'){var r=parseGoals($('gta').value);if(r.goals.length){gadd(r,0);gp=0;gtxt='';paintG()}return}
+  if(b.id==='grep'){var r2=parseGoals($('gta').value);if(!r2.goals.length)return;
+    if(G.list.length&&!gr){gr=1;b.textContent='Точно заменить ('+G.list.length+')?';return}
+    gadd(r2,1);gp=0;gtxt='';paintG();return}
+  if(b.id==='gcl'){gp=0;paintG();return}
+  var a=b.dataset.g;if(!a)return;
+  var row=b.closest('[data-gi]'),i=row?gfind(row.dataset.gi):-1,g=i>=0?G.list[i]:null;
+  if(a==='tg'){S.ui.gc=S.ui.gc?0:1;jset('rsl_ui',S.ui)}
+  else if(a==='paste'){gp=gp?0:1;if(gp)S.ui.gc=0;jset('rsl_ui',S.ui);if(!gp)gtxt=''}
+  else if(a==='clr'){G.list.filter(function(x){return x.x}).forEach(gkill);ge=null;gsave()}
+  else if(!g)return;
+  else if(a==='x'){if(g.x){g.x=0;g.e++;g.c={};g.d=0}else{g.x=1;if(g.n>g.d)g.c[dev]=(g.c[dev]||0)+g.n-g.d;g.d=gsum(g.c)}g.u=now();gsave()}
+  else if(a==='cur'){G.cur=g.id;S.nog=false;gsave()}
+  else if(a==='run'){var vv=tview();if(vv&&!vv.T&&!g.x){S.nog=false;startSet(g)}}
+  else if(a==='ed'){ge=g.id;gd=null}
+  else if(a==='ok'){ge=null;gd=null}
+  else if(a==='n+'||a==='n-'){g.n=Math.max(1,Math.min(20,g.n+(a==='n+'?1:-1)));if(!g.x&&g.d>=g.n)g.x=1;g.u=now();gsave()}
+  else if(a==='up'&&i>0){var pu=G.list[i-1],tu=pu.o;pu.o=g.o;g.o=tu;pu.u=g.u=now();gorder();gsave()}
+  else if(a==='dn'&&i<G.list.length-1){var pd=G.list[i+1],td=pd.o;pd.o=g.o;g.o=td;pd.u=g.u=now();gorder();gsave()}
+  else if(a==='del'){if(gd===g.id){gkill(g);ge=null;gd=null;gsave()}else gd=g.id}
+  paintG();
+});
+$('gl').addEventListener('input',function(e){
+  if(e.target.id==='gta'){gtxt=e.target.value;gprev()}
+  else if(e.target.classList.contains('gi')){var g=G.list[gfind(e.target.closest('[data-gi]').dataset.gi)];if(g){g.t=e.target.value.slice(0,120);g.u=now();gsave()}}
+});
+paintG();
 /* публичные точки для синхронизации (этап 5) */
-window.RSLite={S:S,now:now,tview:tview,tick:tick,setOff:function(ms){off=+ms||0;tick()},dev:dev,paint:paint,view:view,apply:apply,emit:emit,jset:jset,jget:jget,esc:esc,
+window.RSLite={S:S,G:G,gcount:gcount,gmerge:gmerge,parseGoals:parseGoals,paintG:paintG,now:now,tview:tview,tick:tick,setOff:function(ms){off=+ms||0;tick()},dev:dev,paint:paint,view:view,apply:apply,emit:emit,jset:jset,jget:jget,esc:esc,
   setSnap:function(sn){S.snap=sn;prune();var ack={};(sn.ack||[]).forEach(function(i){ack[i]=1});S.pend=S.pend.filter(function(o){return!ack[o.id]});jset('rsl_snap',sn);jset('rsl_ops',S.pend);paint()},
   setSync:function(c,t){var e=$('sy');e.className=c;e.title=t||''}};
 /* ── синхронизация (этап 5): маленький Gist «обмен с Lite»; пишем только свой файл ops, читаем snap ── */
@@ -304,6 +506,9 @@ async function pull(){
   try{
     var g=await gh('/gists/'+cfg.g),f=g.files&&g.files[SN];
     if(f){var sn=JSON.parse(f.content);if(sn&&sn.q&&sn.at>((S.snap&&S.snap.at)||0))RSLite.setSnap(sn)}
+    var chg=false;
+    Object.keys(g.files||{}).forEach(function(fn){if(fn.indexOf(GP)===0&&fn!==GF){try{if(gmerge(JSON.parse(g.files[fn].content).list||[]))chg=true}catch(e){}}});
+    if(chg)paintG();
     fails=0;okAt=Date.now();
   }catch(e){fails++;lastErr=e.message}
   pl=0;stat();
@@ -318,6 +523,17 @@ async function push(){
   }catch(e){fails++;lastErr=e.message;clearTimeout(pt);pt=setTimeout(push,Math.min(60000,4000*fails))}
   sb=0;stat();if(again){again=0;push()}
 }
+var GF='reality-system-lite-goals-'+dev+'.json',gtm=0,GP='reality-system-lite-goals-';
+function gq(){clearTimeout(gtm);gtm=setTimeout(pushG,900)}
+async function pushG(){
+  if(!cfg)return;if(sb){gq();return}sb=1;
+  try{
+    var f={};f[GF]={content:JSON.stringify({v:2,dev:dev,list:G.list.concat(G.tomb)})};
+    await gh('/gists/'+cfg.g,{method:'PATCH',body:JSON.stringify({files:f})});
+    L.setItem('rsl_gp','1');fails=0;
+  }catch(e){fails++;lastErr=e.message;clearTimeout(gtm);gtm=setTimeout(pushG,Math.min(60000,4000*fails))}
+  sb=0;stat();
+}
 RSLite.onop=function(){clearTimeout(pt);pt=setTimeout(push,250)};
 RSLite.sync={pull:pull,push:push,cfg:function(){return cfg}};
 setInterval(function(){if(!D.hidden)pull()},10000);
@@ -330,6 +546,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){})});
 }
 stat();
+if(cfg&&(G.list.length||G.tomb.length)&&!L.getItem('rsl_gp'))gq();
 if(cfg){pull();if(S.pend.length||Date.now()-(+L.getItem('rsl_offat')||0)>21600000)push()}
 paint();
 setInterval(tick,1000);D.addEventListener('visibilitychange',tick);tick();
