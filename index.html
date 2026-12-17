@@ -8744,7 +8744,7 @@ function tmApply(w,h,t,today){
  if(!(w.ov&&w.ov.day===iso()))w.ov={day:iso(),prev:{target:w.target,start:h.start,end:h.end},val:val};else w.ov.val=val;
  w.target=val.target;h.start=t.start;h.end=t.end;
  h.slots=(t.slots||[]).map(x=>{const r={id:x.id||sid(),t:x.t,lock:1};if(x.task)r.task=x.task;return r});
- try{tmMakeMissions(h.slots,t)}catch(e){}
+ try{tmMakeMissions(h.slots,t);tmFixSets(h.slots)}catch(e){}
  h.slotsDay=iso();if(!today)w.tmApplied=iso()}
 /* ---------- план на завтра / на сегодня ---------- */
 let tmOff=1;
@@ -8806,9 +8806,13 @@ async function tmAsk(){const t=tmEnsure(),w=W(),tx=$('tmTx')?$('tmTx').value:(t.
  finally{const b2=document.querySelector('#wsTmBox [data-a="ai"]');if(b2)b2.disabled=false}}
 /* ----- задачи плана → миссии дня (отдельная плашка), авто-закрытие по подходам ----- */
 const TM_GROUP='📌 Задачи на день';
+/* этап 4: одна и та же задача в плане дня (вставили список дважды, из Lite и из основного) не плодит миссии: переиспользуем сегодняшнюю открытую миссию с тем же названием */
+function tmReuse(nm,arr){const key=nm.trim().toLowerCase(),ex=state.quests.find(z=>z.group===TM_GROUP&&z.tmDay===iso()&&String(z.name).trim().toLowerCase()===key&&!isQuestDone(z.id));if(!ex)return false;const dn=(W().log[iso()]||[]).filter(e=>{const o=logTask(e);return o&&String(o.q)===String(ex.id)&&!e.ret}).length;ex.tmSets=dn+arr.length;ex.hook='План на день: '+ex.tmSets+' подх.';const to={q:ex.id,qn:ex.name};arr.forEach(x=>{x.task=to});return true}
+/* этап 4: после расстановки плана: число подходов у миссий дня = сделано сегодня + осталось в плане (иначе при повторной вставке миссия закрылась бы раньше времени); план по числу подходов запоминаем для целей Lite */
+function tmFixSets(slots){const c={};slots.forEach(x=>{const q=x.task&&x.task.q;if(q)c[q]=(c[q]||0)+1});const log=W().log[iso()]||[],dn=q=>log.filter(e=>{const o=logTask(e);return o&&String(o.q)===String(q)&&!e.ret}).length,pn={};Object.keys(c).forEach(id=>{pn[id]=c[id]+dn(id);const q=qById(id);if(q&&q.group===TM_GROUP&&q.tmDay===iso())q.tmSets=pn[id]});W().tmPlanN={day:iso(),n:pn}}
 function tmMakeMissions(slots,t){const names={};slots.forEach(x=>{if(x.task&&!x.task.q&&x.task.qn){const k=x.task.qn;(names[k]=names[k]||[]).push(x)}});
  const info={};((t&&t.tasks)||[]).forEach(a=>{info[a.name]=a});let made=0;
- Object.keys(names).forEach(nm=>{const arr=names[nm],n=arr.length,hi=info[nm]&&info[nm].hi,L=Math.max(5,(W().len|0)||15),attr='PRO',list=(typeof SKILL_CATALOG!=='undefined'&&SKILL_CATALOG[attr])||[],
+ Object.keys(names).forEach(nm=>{const arr=names[nm],n=arr.length;if(tmReuse(nm,arr))return;const hi=info[nm]&&info[nm].hi,L=Math.max(5,(W().len|0)||15),attr='PRO',list=(typeof SKILL_CATALOG!=='undefined'&&SKILL_CATALOG[attr])||[],
   q={id:'q_'+Date.now()+Math.random().toString(36).slice(2,6),group:TM_GROUP,life:1,name:nm.slice(0,120),hook:'План на день: '+n+' подх. · ~'+n*L+' мин',xp:Math.min(40,Math.max(5,n*8+(hi?4:0))),attr:attr,skill:list[0],subtasks:[],tmSets:n,tmDay:iso()};
   state.quests.push(q);made++;const to={q:q.id,qn:q.name};arr.forEach(x=>{x.task=to})});
  if(made)try{logChronicle('План на день: создано миссий '+made)}catch(e){}return made}
@@ -9052,6 +9056,8 @@ function slotDup(i,m){const w=W(),h=w.rh,dp=dayPlan(),sl=dp[i];if(!sl||i<todayLo
  const nr={id:sid(),t:m,lock:1};if(sl.task)nr.task=sl.task;if(sl.len>0)nr.len=sl.len;h.slots.push(nr);w.target++;
  persist();rhr(true);render();showToast('⧉ Дубль подхода в '+hhmm(m)+' · подходов в плане: '+w.target,'#10b981');
  const nd=dayPlan();return{m:m,i:nd.findIndex(x=>x.id===nr.id)}}
+/* удаление подхода плана (из Lite): запись слота убирается, цель дня −1; сделанные подходы не трогаем */
+function slotDel(i){const w=W(),h=w.rh,sl=dayPlan()[i];if(!sl||i<todayLog().length)return null;if(w.target<=1){showToast('В плане должен остаться хотя бы один подход','#f59e0b');return null}const rec=slotRecOf(i);if(rec)h.slots=h.slots.filter(x=>x!==rec);w.target--;persist();rhr(true);render();showToast('🗑 Подход удалён · подходов в плане: '+w.target,'#10b981');return{ok:1}}
 function freeStart(s,d,ex){const offs=offList().concat(ex||[]);let ch=true,g=0;while(ch&&g++<12){ch=false;for(const o of offs)if(s<o.e&&s+d>o.s){s=o.e;ch=true}}return Math.max(0,Math.min(s,1440-d))}
 const newId=()=>'o_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function addOff(k){const h=W().rh,LB=lockBusy(),P={lunch:['🍽','Обед',60,780],nap:['😴','Сон',30,870],walk:['🚶','Прогулка',30,1020]};let ic,n,d,s;
@@ -9256,7 +9262,7 @@ function weekDraw(){const el=$('wsWeek');if(!el)return;const m=wkMon(wkOff),cur=
 document.addEventListener('click',e=>{const b=e.target.closest('#wsWeek [data-wk]');if(!b||b.disabled)return;const v=b.dataset.wk;if(v==='none'){hF='__none';hShow=30;histRender();hM.classList.add('open');return}wkOff=Math.min(0,wkOff+ +v);weekDraw()});
 window.rsWork=()=>{const w=W(),k=iso(),last7=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return(w.log[localIso(x)]||[]).length});return{sets_today:(w.log[k]||[]).length,target_sets:w.target,set_minutes:w.len,break_minutes:BL(),break_mode:BMODES[BP().mode][1],break_activities:onList().map(x=>actDef(x.id).n),mode:w.mode==='box'?'10 минут, можно остановиться':'обычный',focus_minutes_today:(w.log[k]||[]).reduce((a,x)=>a+x.min,0),movement_breaks_today:w.moves[k]||0,returns_after_lapse_today:w.returns[k]||0,avg_sets_7d:+(last7.reduce((a,b)=>a+b,0)/7).toFixed(1),rituals:w.rituals.map(r=>r.name+' ('+r.kind+')')}};
 window.rsPathApi={W:W,tbt:timeByTask,rhr:rhr,sid:sid};
-window.rsSets={begin,startSet:()=>startSet({}),startBreak,warmup:startWarm,breaks:bOpen,day:{dayPlan,plan,rhr,status:rhStatus},startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};
+window.rsSets={begin,startSet:()=>startSet({}),slot:{place:slotPlace,len:slotLen,lock:slotLock,dup:slotDup,del:slotDel,lenOf},startBreak,warmup:startWarm,breaks:bOpen,day:{dayPlan,plan,rhr,status:rhStatus},startReturn,runKind:kind=>{const r=W().rituals.find(x=>x.kind===kind);if(r)runRit(r,kind==='start'?o=>begin(o):null);return !!r},edit:()=>$('wsRit').click()};
 CMDS.push(['🧱 Начать подход','',()=>startSet({})],['🏃 Перерыв на движение','',startBreak],['↩ Вернуться на 5 минут после срыва','',startReturn],['🔥 Разминка всего тела','',startWarm],['🏃 Активности перерыва','',bOpen],['📲 Телефон и Telegram-бот','',()=>window.rsTg&&window.rsTg.open()],['📋 Редактор ритуалов','',()=>$('wsRit').click()],['🌙 Ритуал закрытия дня','',()=>window.rsSets.runKind('end')],['☀️ Утренний запуск','',()=>window.rsSets.runKind('morning')]);
 const _r=window.render;window.render=function(){_r();render();chart()};const _s=window.switchTab;window.switchTab=function(t){_s(t);if(t==='insights')chart()};
 const pr=(W().rituals||[]);(state.reminders||[]).forEach((r,i,a)=>{if(r.date&&r.date<iso())a[i]=null});state.reminders=(state.reminders||[]).filter(Boolean);
@@ -18187,6 +18193,116 @@ if(root.document&&root.addEventListener){
 }catch(e){console.warn("Синхронизация квеста: не запустилась",e);}
 </script>
 <!--RSMQSYNC:END-->
+<!--RSMINI:BEGIN-->
+<script id="rsMiniJs">
+try{
+/* 🪟 Мини-окно таймера подходов (основное приложение).
+   Владелец таймера — только эта вкладка. Мини-окно (timer.html) ничего не хранит: получает срез (BroadcastChannel «rs_mini»,
+   запасной путь — localStorage rs_mini_snap + событие storage) и шлёт команды (start, brk, pause, plus, stop, hello).
+   Остаток мини-окно считает само из абсолютного end, поэтому секундные срезы не нужны: срез уходит при изменении и раз в 3 с (пульс «жив»).
+   Кнопка «↗» (popup) и «⧉» (плавающее окно поверх всех окон, Document PiP — только где поддерживается) вставляются в .ws-tools карточки #wsCard.
+   API: window.rsMini = {open, pip, send, snap, supportsPip}. */
+(function(root){
+'use strict';
+if(root.rsMini) return;
+var CH='rs_mini', KS='rs_mini_snap', KC='rs_mini_cmd', PAGE='timer.html';
+var bc=null; try{ bc=new BroadcastChannel(CH); }catch(e){}
+var lastSig='', lastAt=0, win=null, pipW=null, seen={}, seenN=0;
+function p2(n){ return ('0'+n).slice(-2); }
+function isoOf(t){ var d=new Date(t); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function label(t){
+  if(!t) return '';
+  var q=(typeof state!=='undefined'&&state.quests||[]).find(function(x){ return String(x.id)===String(t.q); });
+  var s=(t.s!==undefined&&q)?(q.subtasks||[]).find(function(x){ return String(x.id)===String(t.s); }):null;
+  return (q?q.name:(t.qn||''))+(s?' › '+s.title:(t.s!==undefined&&t.sn?' › '+t.sn:''));
+}
+function curLen(w,done){
+  if(w.mode==='box') return 10;
+  var n=w.rampN|0, len=w.len||15;
+  if(!n||done>=n) return len;
+  return Math.min(len,Math.max(5,Math.round(len*(done+1)/(n+1)/5)*5));
+}
+function snap(){
+  var W={}, dp=[]; try{ W=root.rsPathApi.W(); }catch(e){}
+  try{ dp=root.rsSets.day.dayPlan()||[]; }catch(e){}
+  var k=isoOf(Date.now()), done=((W.log&&W.log[k])||[]).length, r=typeof state!=='undefined'?state.workRun:null, run=null;
+  if(r&&(r.phase==='set'||r.phase==='break'))
+    run={phase:r.phase,end:r.end,total:(r.total|0)*1000,paused:r.paused!=null?r.paused:null,ret:!!r.ret,task:r.phase==='set'?label(r.task):(r.move||'')};
+  function slot(i){ var s=dp[i]; return s?{i:i,t:s.t,len:s.len||(i===done?curLen(W,done):(W.len||15)),task:label(s.task)}:null; }
+  return {v:1,at:Date.now(),day:k,run:run,done:done,target:W.target||4,len:curLen(W,done),cur:slot(done),nx:slot(done+1)};
+}
+function send(force){
+  var s; try{ s=snap(); }catch(e){ return; }
+  var sig=JSON.stringify(Object.assign({},s,{at:0})), n=Date.now();
+  if(!force&&sig===lastSig&&n-lastAt<3000) return;
+  lastSig=sig; lastAt=n;
+  try{ if(bc) bc.postMessage({t:'snap',s:s}); }catch(e){}
+  try{ root.localStorage.setItem(KS,JSON.stringify(s)); }catch(e){}
+}
+function click(id){ var e=document.getElementById(id); if(e) e.click(); }
+function cmd(m){
+  if(!m||!m.id||seen[m.id]) return;
+  seen[m.id]=1; if(++seenN>200){ seen={}; seenN=0; }
+  var r=typeof state!=='undefined'?state.workRun:null;
+  try{
+    if(m.c==='start'){ if(!r&&root.rsSets) root.rsSets.startSet(); }
+    else if(m.c==='brk'){ if(!r&&root.rsSets) root.rsSets.startBreak(); }
+    else if(m.c==='pause'){ if(r) click('wsPause'); }
+    else if(m.c==='plus'){ if(r) click('wsPlus'); }
+    else if(m.c==='stop'){ if(r){ state.workRun=null; try{ persist(); }catch(e){} try{ root.render&&root.render(); }catch(e){} } }
+  }catch(e){ console.warn('rsMini: команда не выполнена',m.c,e); }
+  setTimeout(function(){ send(true); },60);
+}
+if(bc) bc.onmessage=function(e){ var d=e.data||{}; if(d.t==='cmd') cmd(d); else if(d.t==='hello') send(true); };
+root.addEventListener('storage',function(e){
+  if(e.key!==KC||!e.newValue) return;
+  try{ var m=JSON.parse(e.newValue); if(m.c==='hello') send(true); else cmd(m); }catch(x){}
+});
+function toast(t){ try{ root.showToast&&root.showToast(t,'#f59e0b'); }catch(e){} }
+function openWin(){
+  if(win&&!win.closed){ try{ win.focus(); }catch(e){} return win; }
+  var w=340,h=500,l=Math.max(0,(root.screenX||0)+(root.outerWidth||1200)-w-24),t=Math.max(0,(root.screenY||0)+80);
+  win=root.open(PAGE,'rs_mini','popup=yes,width='+w+',height='+h+',left='+l+',top='+t);
+  if(!win){ toast('Браузер заблокировал мини-окно: разрешите всплывающие окна для этого сайта'); return null; }
+  return win;
+}
+function supportsPip(){ return !!(root.documentPictureInPicture&&root.documentPictureInPicture.requestWindow); }
+function openPip(){
+  if(!supportsPip()) return Promise.resolve(openWin());
+  if(pipW&&!pipW.closed){ try{ pipW.focus(); }catch(e){} return Promise.resolve(pipW); }
+  return root.documentPictureInPicture.requestWindow({width:320,height:440}).then(function(w){
+    var d=w.document, f=d.createElement('iframe');
+    d.body.style.cssText='margin:0;background:#0b1020;height:100vh;overflow:hidden';
+    f.src=new URL(PAGE,root.location.href).href+'?pip=1'; f.style.cssText='border:0;width:100%;height:100%;display:block';
+    d.body.appendChild(f); pipW=w; w.addEventListener('pagehide',function(){ pipW=null; });
+    return w;
+  }).catch(function(){ return openWin(); });
+}
+function mount(){
+  var host=document.querySelector('#wsCard .ws-tools'); if(!host||document.getElementById('wsMini')) return;
+  var b=document.createElement('button'); b.className='btn-mini'; b.id='wsMini'; b.type='button';
+  b.title='Открыть таймер подходов в маленьком отдельном окне'; b.innerHTML='↗<span class="lb"> Окно</span>';
+  b.addEventListener('click',function(){ openWin(); send(true); });
+  host.insertBefore(b,host.firstChild);
+  if(supportsPip()){
+    var p=document.createElement('button'); p.className='btn-mini'; p.id='wsMiniPip'; p.type='button';
+    p.title='Плавающее окошко таймера поверх всех окон'; p.innerHTML='⧉<span class="lb"> Поверх</span>';
+    p.addEventListener('click',function(){ openPip().then(function(){ send(true); }); });
+    host.insertBefore(p,b.nextSibling);
+  }
+}
+function tick(){ mount(); send(false); }
+setInterval(tick,1000);
+try{ if(root.rsPulse&&root.rsPulse.add) root.rsPulse.add(tick); }catch(e){}
+document.addEventListener('visibilitychange',tick);
+setTimeout(tick,800);
+root.addEventListener('pagehide',function(){ try{ if(bc) bc.postMessage({t:'bye'}); }catch(e){} });
+root.rsMini={open:openWin,pip:openPip,send:function(){ send(true); },snap:snap,supportsPip:supportsPip};
+})(window);
+
+}catch(e){console.warn("Мини-окно таймера: не запустилось",e);}
+</script>
+<!--RSMINI:END-->
 <!--RSLITE:BEGIN-->
 <script id="rsLiteJs">
 try{
@@ -18239,6 +18355,31 @@ function curLen(w,done){
   if(!n||done>=n) return len;
   return Math.min(len,Math.max(5,Math.round(len*(done+1)/(n+1)/5)*5));
 }
+/* трек подходов для Lite (этап 3): план считает только основное; Lite рисует и присылает правки операциями pm/pl/pk/pd/px */
+function hm2m(x){ var m=/^(\d{1,2}):(\d{2})$/.exec(x||''); return m?(+m[1])*60+(+m[2]):0; }
+function planSnap(W,wk,done){
+  var rh=W.rh||{}, dp=[], lo; try{ dp=root.rsSets.day.dayPlan()||[]; lo=root.rsSets.slot.lenOf; }catch(e){ return null; }
+  if(!lo) return null;
+  return {s:hm2m(rh.start),e:hm2m(rh.end),d:done,b:wk.break_minutes||W.brk||5,L:W.len||15,
+    sl:dp.map(function(x,i){ var o={t:x.t,l:lo(x,i)}; if(x.pin) o.k=1; if(x.over) o.o=1; if(x.soft) o.w=1; var n=label(x.task); if(n) o.n=n.slice(0,40); return o; }),
+    of:(Array.isArray(rh.off)?rh.off:[]).filter(function(o){ return o&&o.e>o.s; }).map(function(o){ return {n:String(o.n||'').slice(0,20),i:o.ic||'',s:o.s,e:o.e}; })};
+}
+/* этап 4: цели дня для Lite = миссии плана дня: «📌 Задачи на день» (число подходов tmSets) + уже существующие миссии, на которые встали подходы плана (сделано + осталось в плане) */
+function dayIso(){ try{ return typeof iso==='function'?iso():isoOf(Date.now()); }catch(e){ return isoOf(Date.now()); } }
+function goalsSnap(W){
+  var k=dayIso(), log=(W.log&&W.log[k])||[], by={}, out=[], dp=[];
+  try{ dp=root.rsSets.day.dayPlan()||[]; }catch(e){}
+  function qd(id){ return log.filter(function(e){ var o=typeof logTask==='function'?logTask(e):e.task; return o&&String(o.q)===String(id)&&!e.ret; }).length; }
+  function ent(q){ var id=String(q.id); if(!by[id]){ by[id]={i:q.id,t:String(q.name).slice(0,120),n:0,d:qd(q.id),x:isQuestDone(q.id)?1:0,tm:0}; out.push(by[id]); } return by[id]; }
+  var pn=(W.tmPlanN&&W.tmPlanN.day===k&&W.tmPlanN.n)||{};
+  state.quests.forEach(function(q){ if(q.group==='📌 Задачи на день'&&q.tmDay===k){ var e=ent(q); e.tm=1; e.n=pn[q.id]||q.tmSets||1; } });
+  dp.slice(log.length).forEach(function(x){
+    var t=x.task; if(!t||!t.q) return;
+    var q=state.quests.find(function(z){ return String(z.id)===String(t.q); }); if(!q) return;
+    var e=ent(q); if(!e.tm) e.n=pn[q.id]||(e.n||e.d)+1;
+  });
+  return out.map(function(e){ return {i:e.i,t:e.t,n:Math.max(1,e.n),d:e.d,x:e.x}; });
+}
 function snapshot(){
   var wk={}, W={}; try{ wk=root.rsWork?root.rsWork():{}; W=root.rsPathApi?root.rsPathApi.W():{}; }catch(e){}
   var k=isoOf(Date.now()), done=wk.sets_today||0, hid=state.catHidden||{}, cats; 
@@ -18254,7 +18395,7 @@ function snapshot(){
     t={rid:r.rid,phase:r.phase,t0:srv(r.phase==='break'&&r.t0?r.t0:r.end-r.total*1000),end:srv(r.end),total:r.total*1000,paused:r.paused?r.paused:null,task:r.phase==='set'?label(r.task):(r.move||'')};
   }
   return {v:1,by:S.dev,day:k,xp:(function(){ try{ return getTodayXp(); }catch(e){ return 0; } })(),lvl:(function(){ try{ return getLevel(); }catch(e){ return 1; } })(),
-    q:qs,w:{target:wk.target_sets||W.target||4,done:done,min:((W.log&&W.log[k])||[]).reduce(function(a,e){ return a+(e.min|0); },0),len:curLen(W,done),brk:wk.break_minutes||W.brk||5,log:log},t:t,ack:S.acked.slice(-300)};
+    q:qs,p:planSnap(W,wk,done),g:goalsSnap(W),w:{target:wk.target_sets||W.target||4,done:done,min:((W.log&&W.log[k])||[]).reduce(function(a,e){ return a+(e.min|0); },0),len:curLen(W,done),brk:wk.break_minutes||W.brk||5,log:log},t:t,ack:S.acked.slice(-300)};
 }
 /* ── применение действий Lite ── */
 function ackOp(id){ if(S.acked.indexOf(id)<0) S.acked.push(id); if(S.acked.length>400) S.acked=S.acked.slice(-400); delete S.tries[id]; }
@@ -18266,10 +18407,44 @@ function applyTd(o){
   var t=loc(o.t), min=o.min|0, W=root.rsPathApi.W(), L=(W.log&&W.log[isoOf(t)])||[];
   if(L.some(function(e){ return e.min===min&&e.t>=t-60000&&e.t<=t+660000; })) return true;   /* уже засчитан основным */
   if(r) return false;                                             /* занято: попробуем позже */
-  state.workRun={phase:'set',end:Date.now()-1000,total:min*60,micro:'',quest:o.task||'',task:o.task?{q:'',qn:o.task}:null,ret:false,box:true,late:true,rid:o.rid};
+  state.workRun={phase:'set',end:Date.now()-1000,total:min*60,micro:'',quest:o.task||'',task:o.task?{q:tq(o),qn:o.task}:null,ret:false,box:true,late:true,rid:o.rid};
   try{ persist(); }catch(e){} render();                           /* дальше награду начислит штатный complete() по тику */
   return true;
 }
+/* правка трека из Lite: слот ищем по времени t0 из среза (±10 мин); если план уже изменился, правку молча отбрасываем: Lite увидит актуальный план в следующем срезе */
+function applyPlan(o){
+  var Sl=root.rsSets&&root.rsSets.slot; if(!Sl) return true;
+  var dp=root.rsSets.day.dayPlan(), done=((root.rsPathApi.W().log||{})[isoOf(Date.now())]||[]).length, j=-1, best=1e9, t0=o.t0|0;
+  for(var x=done;x<dp.length;x++){ var d=Math.abs(dp[x].t-t0); if(d<best){ best=d; j=x; } }
+  if(j<0||best>10) return true;
+  if(o.k==='pm') Sl.place(j,o.m|0,false);
+  else if(o.k==='pl') Sl.len(j,o.l|0);
+  else if(o.k==='pk') Sl.lock(j,!!o.on);
+  else if(o.k==='pd') Sl.dup(j,o.m!=null?(o.m|0):undefined);
+  else if(o.k==='px') Sl.del(j);
+  return true;
+}
+/* этап 4: список целей из Lite → то же, что окно «📅 План на сегодня/завтра» в основном (расстановка на трек + миссии). Без rep новые задачи дописываются к имеющимся (одинаковые названия складываются) */
+function p2(n){ return ('0'+n).slice(-2); }
+function applyPt(o){
+  var R=root.rsTomorrow; if(!R||!R.setTasks||!Array.isArray(o.items)) return true;
+  var today=o.day!=='tomorrow', list=[], idx={};
+  function add(name,n,at,hi){
+    name=String(name||'').trim().slice(0,120); if(!name) return;
+    var key=name.toLowerCase(); n=Math.max(1,Math.min(8,n|0||1));
+    if(idx[key]!==undefined){ var x=list[idx[key]]; x.sets=Math.min(8,x.sets+n); if(at&&!x.at) x.at=at; if(hi) x.important=1; return; }
+    idx[key]=list.length; list.push({name:name,sets:n,at:at||null,important:hi?1:0});
+  }
+  if(!o.rep){
+    if(today){ goalsSnap(root.rsPathApi.W()).forEach(function(g){ if(!g.x&&g.n>g.d) add(g.t,g.n-g.d,null,0); }); }
+    else{ var t=R.get&&R.get(1); ((t&&t.tasks)||[]).forEach(function(a){ add(a.name,a.n,a.at!=null?p2(Math.floor(a.at/60))+':'+p2(a.at%60):null,a.hi); }); }
+  }
+  o.items.slice(0,100).forEach(function(it){ add(it.t,it.n,/^\d{1,2}:\d{2}$/.test(it.at||'')?it.at:null,it.hi); });
+  if(!list.length) return true;
+  try{ R.setTasks(list,{today:today}); }catch(e){ console.warn('rsLite: список не применён',e); }
+  return true;
+}
+function tq(o){ var m=/^m:(.+)$/.exec(o.g||''); return m?m[1]:''; }          /* цель Lite из основного: id вида m:<id миссии> → подход засчитается миссии */
 function applyOp(o){
   var at=loc(o.at||Date.now()), r, q, st, want;
   if(o.k==='q'){ q=state.quests.find(function(x){ return String(x.id)===String(o.q); }); if(q&&isQuestDone(q.id)!==!!o.d) toggleQuest(q.id); return true; }
@@ -18286,7 +18461,7 @@ function applyOp(o){
       if(r&&r.phase==='break'){ r.rid=o.id; if(!r.ends){ r.total=len*60; r.end=at+len*60000; } }   /* цепочку шагов «движения» не трогаем */
     }else{
       if(r) return true;
-      root.rsSets.begin(o.task?{task:{q:'',qn:String(o.task).slice(0,80)}}:{}); r=state.workRun;
+      root.rsSets.begin(o.task?{task:{q:tq(o),qn:String(o.task).slice(0,80)}}:{}); r=state.workRun;
       if(r&&r.phase==='set'){ r.rid=o.id; r.end=at+len*60000; r.total=len*60; }
     }
     try{ persist(); }catch(e){} render(); return true;
@@ -18303,6 +18478,8 @@ function applyOp(o){
     if(r.ends&&r.ends.length) r.ends[r.ends.length-1]+=ms; r.total+=(o.sec|0);
     try{ persist(); }catch(e){} render(); return true; }
   if(o.k==='td') return applyTd(o);
+  if(o.k==='pt') return applyPt(o);
+  if(o.k==='pm'||o.k==='pl'||o.k==='pk'||o.k==='pd'||o.k==='px') return applyPlan(o);
   return true;
 }
 function applyOps(list){

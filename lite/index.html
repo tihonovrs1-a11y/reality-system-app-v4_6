@@ -117,6 +117,30 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;b
 .stp span{min-width:62px;text-align:center}.stp b{color:var(--tx);font-size:16px}
 #tk{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);font:inherit}
 #hm{color:var(--ac);font-weight:600}
+#trk{display:none}
+#trk.on{display:block;background:var(--card);border:1px solid var(--hair);border-radius:12px;margin:10px 0 0;overflow:hidden}
+.th{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 12px;text-align:left}
+.th b{font-weight:600}.th .mu{color:var(--mu);font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.th .chev{color:var(--mu);transition:transform .15s}.th[aria-expanded=true] .chev{transform:rotate(180deg)}
+.tsc{overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:0 12px 6px}
+.tin{position:relative;height:84px;touch-action:pan-x}
+.tin i.tt{position:absolute;top:0;font-style:normal;font-size:11px;color:var(--mu);transform:translateX(-50%);pointer-events:none}
+.tin i.tl{position:absolute;top:16px;bottom:8px;width:1px;background:var(--hair);pointer-events:none}
+.tin u.tw{position:absolute;top:18px;height:52px;background:rgba(56,189,248,.05);border-radius:8px;text-decoration:none;pointer-events:none}
+.tin u.tof{position:absolute;top:22px;height:44px;border-radius:6px;text-decoration:none;background:repeating-linear-gradient(135deg,#1a2230 0 6px,#121925 6px 12px);color:var(--mu);font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;pointer-events:none}
+.tin i.tn{position:absolute;top:14px;bottom:4px;width:2px;background:var(--rd);pointer-events:none}
+.ts2{position:absolute;top:22px;height:44px;min-width:16px;border-radius:8px;border:1.5px solid var(--ac);background:rgba(56,189,248,.2);color:var(--tx);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:2px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;padding:0}
+.ts2.d{border-color:var(--ok);background:rgba(52,211,153,.18);color:var(--ok);touch-action:auto}
+.ts2.k{background:rgba(251,191,36,.18);border-color:var(--wr)}
+.ts2.o{border-style:dashed;border-color:var(--rd)}
+.ts2.n{box-shadow:0 0 0 2px rgba(56,189,248,.35)}
+.ts2.sel{outline:2px solid var(--tx);outline-offset:1px}
+.ts2.dr{z-index:3;opacity:.9}
+.ts2.dr::after{content:attr(data-tm);position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;background:var(--tx);color:var(--bg);border-radius:4px;padding:0 4px}
+.ted{border-top:1px solid var(--hair);padding:10px 12px 12px}
+.ted .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.ted .r:first-child{margin-top:0}
+.ted .mu{color:var(--mu);font-size:13px}
+.ted input[type=time]{min-height:44px;border-radius:10px;border:1px solid var(--hair);background:#0b1017;color:var(--tx);padding:0 10px;font:inherit}
 </style>
 </head>
 <body>
@@ -129,6 +153,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;b
 <div id="note"></div>
 <section id="cn"></section>
 <section id="tm"></section>
+<section id="trk"></section>
 <section id="gl"></section>
 <main id="list"></main>
 <div id="empty"><b>Нет данных</b>Откройте основное приложение и подключите синхронизацию: «Синхронизация → Ссылка», затем откройте эту ссылку здесь.</div>
@@ -174,7 +199,7 @@ function emit(op){
 /* ── отрисовка ── */
 function pending(id){for(var i=S.pend.length-1;i>=0;i--)if(S.pend[i].q===id)return true;return false}
 function paint(){
-  paintT();
+  paintT();paintTrk();gmir();
   var qs=view(),list=$('list'),emp=$('empty');
   if(!qs||!qs.length){list.innerHTML='';emp.className='on';$('xp').textContent='';$('pb').style.width='0';return}
   emp.className='';
@@ -300,7 +325,7 @@ function finish(T){
   if(isSet){
     var gi=T.g?gfind(T.g):-1;
     if(gi<0&&T.task)for(var i=0;i<G.list.length;i++)if(!G.list[i].x&&G.list[i].t===T.task){gi=i;break}
-    if(gi>=0)gcount(G.list[gi]);
+    if(gi>=0&&!G.list[gi].m)gcount(G.list[gi]);
     if(GS.serDay!==today()){GS.ser=0;GS.serDay=today()}
     if(++GS.ser>=GS.every){lb=true;GS.ser=0}
     all=G.list.length>0&&!G.list.some(function(x){return!x.x});
@@ -363,7 +388,7 @@ function gmerge(recs){
   var all={},ch=0;
   G.list.concat(G.tomb).forEach(function(g){all[g.id]=g});
   recs.forEach(function(r,i){
-    if(!r||!r.id||typeof r.t!=='string')return;gnorm(r,i);
+    if(!r||!r.id||r.m||typeof r.t!=='string')return;gnorm(r,i);
     var a=all[r.id];
     if(!a){all[r.id]=r;ch=1;return}
     var m=gmg(a,r);if(gsig(m)!==gsig(a)){all[r.id]=m;ch=1}
@@ -398,6 +423,45 @@ function parseGoals(text){
 }
 function gfind(id){for(var i=0;i<G.list.length;i++)if(G.list[i].id===id)return i;return-1}
 function gcur(){var c=gfind(G.cur);if(c>=0&&!G.list[c].x)return G.list[c];for(var i=0;i<G.list.length;i++)if(!G.list[i].x)return G.list[i];return null}
+/* ── этап 4: цели дня = сегодняшние миссии основного («📌 Задачи на день»); список из Lite уходит в основное операцией pt ── */
+function mon(){return!!(S.snap&&S.snap.g)}
+function gnm(t){return String(t||'').trim().toLowerCase()}
+function gsync(){
+  if(!S.snap)return;
+  var keep=G.list.filter(function(g){return!g.m});
+  if(!S.snap.g){if(keep.length!==G.list.length)G.list=keep;return}
+  var old={},pq={},pd={},seen={};
+  G.list.forEach(function(g){if(g.m)old[g.id]=g});
+  S.pend.forEach(function(o){if(o.k==='q')pq[o.q]=o.d;if(o.k==='td'&&o.ph==='set'&&o.g)pd[o.g]=(pd[o.g]||0)+1});
+  var ml=S.snap.g.map(function(m,i){
+    var id='m:'+m.i,g=old[id]||{id:id,m:1,e:0,u:0};seen[gnm(m.t)]=1;
+    g.t=m.t;g.n=m.n;g.d=m.d+(pd[id]||0);g.c={m:g.d};g.o=i-1000;
+    g.x=(pq[m.i]!==undefined?pq[m.i]:m.x)||g.d>=g.n?1:0;if(pq[m.i]===0&&!m.x&&g.d<g.n)g.x=0;
+    return g;
+  });
+  S.pend.forEach(function(o){if(o.k==='pt'&&o.day==='today'&&!o.rep)o.items.forEach(function(it,j){if(!seen[gnm(it.t)])ml.push({id:'p:'+o.id+j,m:1,t:it.t,n:it.n,d:0,x:0,c:{m:0},e:0,u:0,o:-500+j})})});
+  G.list=ml.concat(keep);gorder();
+}
+var gms='';
+function gmir(){
+  if(!S.snap)return;
+  var sg=JSON.stringify([S.snap.g,S.pend.filter(function(o){return o.k==='q'||o.k==='pt'||o.k==='td'})]);
+  if(sg===gms)return;gms=sg;
+  if(!(D.activeElement&&D.activeElement.id==='gta'))paintG();
+}
+function mext(g){
+  var t=g.t,at=null,hi=0,m;
+  if((m=t.match(/^!\s*/))){hi=1;t=t.slice(m[0].length)}
+  if((m=t.match(/(?:^|\s)(?:в|к)?\s*(\d{1,2}):(\d{2})\s*$/i))&&+m[1]<24&&+m[2]<60){at=('0'+m[1]).slice(-2)+':'+m[2];t=t.slice(0,m.index)}
+  t=t.replace(/[\s\-–—,:;]+$/,'').trim();
+  return{t:t||g.t,n:Math.min(8,g.n),at:at,hi:hi};
+}
+function mpush(r,rep){
+  var it=r.goals.filter(function(g){return!g.x}).map(mext);if(!it.length)return false;
+  var tm=S.ui.gd;emit({k:'pt',items:it,day:tm?'tomorrow':'today',rep:rep?1:0});S.ui.gd=0;jset('rsl_ui',S.ui);
+  S.msg=tm?'План на завтра отправлен в основное приложение':'Список отправлен: основное расставит подходы на трек';
+  return true;
+}
 function gadd(res,replace){
   if(replace){G.list.slice().forEach(gkill);G.cur=null}
   var o=gmaxo();
@@ -414,16 +478,18 @@ function gprev(){
   var sum=r.goals.reduce(function(a,g){return a+(g.x?0:g.n)},0);
   $('gv').innerHTML=(r.goals.length?'<div>Найдено целей: <b>'+r.goals.length+'</b>, подходов: <b>'+sum+'</b></div>':'<div>Вставьте список: по строке на цель. Число подходов — в конце строки: «Монтаж ×3», «Отчёт (2)», «Звонки 2п».</div>')+h;
   $('gadd').disabled=$('grep').disabled=!r.goals.length;
+  if(mon())$('gv').innerHTML+='<div class="sk">→ в основное приложение: подходы встанут на трек, появятся миссии'+(r.goals.some(function(g){return g.n>8})?' (больше 8 подходов на задачу основное не берёт)':'')+'</div>';
   gr=0;$('grep').textContent='Заменить список';
 }
 function gpanel(){
   var el=$('gpn');
   if(!gp){el.innerHTML='';return}
   if(el.innerHTML)return;
-  el.innerHTML='<textarea id="gta" placeholder="Например:\n- Монтаж видео ×3\n- Ответить на письма (2)\n- Тезисы к эфиру 2п\n- [ ] Купить продукты" aria-label="Список целей"></textarea><div class="gv" id="gv"></div><div class="r"><button class="tb pri" id="gadd">Добавить в конец</button><button class="tb" id="grep">Заменить список</button><button class="tb" id="gcl">Отмена</button></div>';
+  el.innerHTML='<textarea id="gta" placeholder="Например:\n- Монтаж видео ×3\n- Ответить на письма (2)\n- Тезисы к эфиру 2п\n- [ ] Купить продукты" aria-label="Список целей"></textarea>'+(mon()?'<div class="r"><button class="tb'+(S.ui.gd?'':' pri')+'" data-gd="0">На сегодня</button><button class="tb'+(S.ui.gd?' pri':'')+'" data-gd="1">На завтра</button></div>':'')+'<div class="gv" id="gv"></div><div class="r"><button class="tb pri" id="gadd">Добавить в конец</button><button class="tb" id="grep">Заменить список</button><button class="tb" id="gcl">Отмена</button></div>';
   $('gta').value=gtxt;gprev();
 }
 function paintG(){
+  gsync();
   var el=$('gl'),L=G.list,dn=L.filter(function(g){return g.x}).length,cur=gcur();
   el.className=S.ui.gc?'c':'';
   var h='<div class="gh"><button class="gt" data-g="tg" aria-expanded="'+(S.ui.gc?'false':'true')+'">🎯 Цели'+(L.length?' <span class="chip">'+dn+'/'+L.length+'</span>':'')+'<i>▾</i></button><button class="tb" data-g="paste">'+(gp?'Закрыть':'Вставить список')+'</button></div><div class="gpn" id="gpn"></div><div class="gr">';
@@ -433,23 +499,28 @@ function paintG(){
       h+='<div class="g ge" data-gi="'+g.id+'"><input class="gi" value="'+esc(g.t)+'" maxlength="120" aria-label="Название цели"><div class="r"><div class="stp"><button data-g="n-" aria-label="Меньше подходов">−</button><span><b>'+g.n+'</b> подх.</span><button data-g="n+" aria-label="Больше подходов">+</button></div><button class="tb" data-g="up"'+(i?'':' disabled')+' aria-label="Выше">▲</button><button class="tb" data-g="dn"'+(i<L.length-1?'':' disabled')+' aria-label="Ниже">▼</button></div><div class="r"><button class="tb dg" data-g="del">'+(gd===g.id?'Точно удалить?':'Удалить')+'</button><button class="tb pri" data-g="ok">Готово</button></div></div>';
     }else h+='<div class="g'+(g.x?' d':'')+(cur&&cur.id===g.id?' cur':'')+'" data-gi="'+g.id+'"><button class="ck" data-g="x" aria-label="Выполнено"><i>✓</i></button><button class="gx" data-g="cur"><span class="mn">'+esc(g.t)+'</span><span class="mm">'+(g.x?'выполнено':g.n+(g.n===1?' подход':' подхода/ов'))+'</span></button><span class="chip">'+g.d+'/'+g.n+'</span>'+(g.x?'':'<button class="rn" data-g="run" aria-label="Запустить подход">▶</button>')+'<button class="ed" data-g="ed" aria-label="Изменить">✎</button></div>';
   });
-  if(dn)h+='<div class="gf"><button class="tb" data-g="clr">Убрать выполненные ('+dn+')</button></div>';
+  var dc=L.filter(function(x){return x.x&&!x.m}).length;
+  if(dc)h+='<div class="gf"><button class="tb" data-g="clr">Убрать выполненные ('+dc+')</button></div>';
   el.innerHTML=h+'</div>';
   gpanel();paintT();
 }
 $('gl').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
-  if(b.id==='gadd'){var r=parseGoals($('gta').value);if(r.goals.length){gadd(r,0);gp=0;gtxt='';paintG()}return}
+  if(b.dataset.gd!==undefined){S.ui.gd=+b.dataset.gd;jset('rsl_ui',S.ui);$('gpn').innerHTML='';gpanel();return}
+  if(b.id==='gadd'){var r=parseGoals($('gta').value);if(r.goals.length){if(mon()){if(mpush(r,0)){gp=0;gtxt='';paintG()}}else{gadd(r,0);gp=0;gtxt='';paintG()}}return}
   if(b.id==='grep'){var r2=parseGoals($('gta').value);if(!r2.goals.length)return;
     if(G.list.length&&!gr){gr=1;b.textContent='Точно заменить ('+G.list.length+')?';return}
+    if(mon()){if(mpush(r2,1)){gp=0;gtxt='';paintG()}return}
     gadd(r2,1);gp=0;gtxt='';paintG();return}
   if(b.id==='gcl'){gp=0;paintG();return}
   var a=b.dataset.g;if(!a)return;
   var row=b.closest('[data-gi]'),i=row?gfind(row.dataset.gi):-1,g=i>=0?G.list[i]:null;
   if(a==='tg'){S.ui.gc=S.ui.gc?0:1;jset('rsl_ui',S.ui)}
   else if(a==='paste'){gp=gp?0:1;if(gp)S.ui.gc=0;jset('rsl_ui',S.ui);if(!gp)gtxt=''}
-  else if(a==='clr'){G.list.filter(function(x){return x.x}).forEach(gkill);ge=null;gsave()}
+  else if(a==='clr'){G.list.filter(function(x){return x.x&&!x.m}).forEach(gkill);ge=null;gsave()}
   else if(!g)return;
+  else if(g.m&&/^(ed|n\+|n-|up|dn|del)$/.test(a)){S.msg='Цель из основного приложения: правится там';paintT();return}
+  else if(g.m&&a==='x'){if(!/^m:/.test(g.id))return;var xd=g.x?0:1;g.x=xd;emit({k:'q',q:g.id.slice(2),d:xd})}
   else if(a==='x'){if(g.x){g.x=0;g.e++;g.c={};g.d=0}else{g.x=1;if(g.n>g.d)g.c[dev]=(g.c[dev]||0)+g.n-g.d;g.d=gsum(g.c)}g.u=now();gsave()}
   else if(a==='cur'){G.cur=g.id;S.nog=false;gsave()}
   else if(a==='run'){var vv=tview();if(vv&&!vv.T&&!g.x){S.nog=false;startSet(g)}}
@@ -466,8 +537,97 @@ $('gl').addEventListener('input',function(e){
   else if(e.target.classList.contains('gi')){var g=G.list[gfind(e.target.closest('[data-gi]').dataset.gi)];if(g){g.t=e.target.value.slice(0,120);g.u=now();gsave()}}
 });
 paintG();
+/* ── трек подходов (этап 3): план считает основное; Lite рисует его (только когда блок развёрнут) и шлёт правки pm/pl/pk/pd/px ── */
+var TK={sel:-1,selT:null,drag:null,sig:'',px:3,del:0,fresh:0,sc:0},PU=['pm','pl','pk','pd','px'];
+function tkHm(m){m=Math.round(m);return('0'+Math.floor(m/60)%24).slice(-2)+':'+('0'+m%60).slice(-2)}
+function tkM(v){var m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null}
+function pfind(v,t0){var j=-1,b=1e9;for(var i=v.d;i<v.sl.length;i++){var d=Math.abs(v.sl[i].t-t0);if(d<b){b=d;j=i}}return b<=10?j:-1}
+function pview(){
+  var p=S.snap&&S.snap.p;if(!p||!p.sl)return null;
+  var v={s:p.s,e:p.e,d:p.d|0,b:Math.max(5,p.b|0),L:p.L,of:p.of||[],ch:0,sl:p.sl.map(function(x){return{t:x.t,l:x.l,k:x.k?1:0,o:x.o?1:0,w:x.w?1:0,n:x.n||''}})};
+  S.pend.forEach(function(o){
+    if(PU.indexOf(o.k)<0)return;var j=pfind(v,o.t0);if(j<0)return;var x=v.sl[j];v.ch=1;
+    if(o.k==='pm'){x.t=Math.max(0,Math.min(1440-x.l,o.m));x.k=1}
+    else if(o.k==='pl'){x.l=o.l;x.k=1}
+    else if(o.k==='pk'){x.k=o.on?1:0}
+    else if(o.k==='pd'){x.k=1;v.sl.splice(j+1,0,{t:o.m!=null?o.m:Math.min(1440-x.l,x.t+x.l+v.b),l:x.l,k:1,o:0,w:0,n:x.n})}
+    else if(o.k==='px'){v.sl.splice(j,1)}
+    v.sl=v.sl.slice(0,v.d).concat(v.sl.slice(v.d).sort(function(a,b){return a.t-b.t}));
+  });
+  return v;
+}
+function paintTrk(){
+  var el=$('trk'),v=pview();
+  if(!v||!v.sl.length){if(el.className){el.className='';el.innerHTML='';TK.sig=''}return}
+  var open=!!S.ui.to;TK.sel=-1;
+  if(TK.selT!=null){var bd=1e9;v.sl.forEach(function(x,i){var d=Math.abs(x.t-TK.selT);if(d<bd){bd=d;TK.sel=i}});if(bd>10){TK.sel=-1;TK.selT=null}else TK.selT=v.sl[TK.sel].t}
+  var sig=(open?1:0)+'|'+TK.sel+'|'+TK.del+'|'+JSON.stringify(v);
+  if(TK.drag||sig===TK.sig)return;TK.sig=sig;
+  var old=el.querySelector('.tsc');if(old)TK.sc=old.scrollLeft;
+  var nx=v.sl[v.d],h='<button class="th" data-tk="t" aria-expanded="'+(open?'true':'false')+'"><b>🧱 Трек подходов</b><span class="mu">'+Math.min(v.d,v.sl.length)+'/'+v.sl.length+(nx?' · дальше '+tkHm(nx.t):' · план выполнен')+(v.ch?' · ⏳':'')+'</span><span class="chev">▾</span></button>';
+  if(open){
+    var lo=1440,hi=0,P=TK.px;
+    v.sl.forEach(function(x){lo=Math.min(lo,x.t);hi=Math.max(hi,x.t+x.l)});v.of.forEach(function(o){lo=Math.min(lo,o.s);hi=Math.max(hi,o.e)});
+    lo=Math.floor(Math.min(lo,v.s)/60)*60;hi=Math.min(1440,Math.ceil(Math.max(hi,v.e)/60)*60);
+    var w=(hi-lo)*P,t,nw=new Date(now()),nm=nw.getHours()*60+nw.getMinutes();
+    h+='<div class="tsc"><div class="tin" style="width:'+w+'px"><u class="tw" style="left:'+(v.s-lo)*P+'px;width:'+Math.max(0,v.e-v.s)*P+'px"></u>';
+    for(t=lo;t<=hi;t+=60)h+='<i class="tl" style="left:'+(t-lo)*P+'px"></i><i class="tt" style="left:'+(t-lo)*P+'px">'+tkHm(t).slice(0,2)+'</i>';
+    v.of.forEach(function(o){h+='<u class="tof" style="left:'+(o.s-lo)*P+'px;width:'+(o.e-o.s)*P+'px" title="'+esc(o.n)+'">'+esc((o.i||'')+((o.e-o.s)*P>=70?' '+o.n:''))+'</u>'});
+    v.sl.forEach(function(x,j){var c='ts2'+(j<v.d?' d':'')+(x.k?' k':'')+(x.o?' o':'')+(j===v.d?' n':'')+(j===TK.sel?' sel':''),wd=x.l*P;
+      h+='<button class="'+c+'" data-j="'+j+'" style="left:'+(x.t-lo)*P+'px;width:'+wd+'px" aria-label="Подход '+(j+1)+', '+tkHm(x.t)+'–'+tkHm(x.t+x.l)+(x.k?', закреплён':'')+'">'+(wd>=26?(j+1)+(x.k?'🔒':''):'')+'</button>'});
+    if(nm>=lo&&nm<=hi)h+='<i class="tn" style="left:'+(nm-lo)*P+'px"></i>';
+    h+='</div></div>';
+    if(TK.sel>=0){
+      var x=v.sl[TK.sel],j=TK.sel,dn=j<v.d;
+      h+='<div class="ted"><div class="r"><b>Подход '+(j+1)+'</b><span class="mu">'+tkHm(x.t)+'–'+tkHm(x.t+x.l)+' · '+x.l+' мин'+(x.n?' · '+esc(x.n):'')+'</span></div>';
+      if(dn)h+='<div class="r"><span class="mu">✅ Подход сделан, править его нельзя</span></div>';
+      else h+='<div class="r"><span class="mu">Начало</span><input type="time" id="tkt" step="300" value="'+tkHm(x.t)+'"><button class="tb'+(x.k?' pri':'')+'" data-tk="lk">'+(x.k?'🔒 Закреплён · снять':'🔓 Закрепить')+'</button></div>'
+        +'<div class="r"><div class="stp"><button data-tk="lm" aria-label="Короче на 5 минут">−</button><span><b>'+x.l+'</b> мин</span><button data-tk="lp" aria-label="Длиннее на 5 минут">+</button></div><button class="tb" data-tk="dup">⧉ Дубль</button><button class="tb dg" data-tk="del">'+(TK.del?'Точно удалить?':'🗑 Удалить')+'</button></div>';
+      h+='</div>';
+    }
+  }
+  el.className='on';el.innerHTML=h;
+  var sc=el.querySelector('.tsc');
+  if(sc){if(TK.fresh){TK.fresh=0;var tg=nx?nx.t:nm,l0=Math.floor(Math.min.apply(null,v.sl.map(function(x){return x.t}).concat([v.s]))/60)*60;sc.scrollLeft=Math.max(0,(tg-l0)*TK.px-sc.clientWidth/3)}else sc.scrollLeft=TK.sc}
+}
+function tkOp(op){var v=pview(),x=v&&v.sl[TK.sel];if(!x)return;op.t0=x.t;op.i=TK.sel;TK.del=0;if(op.k==='pm')TK.selT=op.m;emit(op)}
+$('trk').addEventListener('click',function(e){
+  var b=e.target.closest('[data-tk]'),sb=e.target.closest('.ts2');
+  if(sb){if(TK.skip){TK.skip=0;return}var j=+sb.dataset.j,vv=pview();TK.selT=(TK.sel===j||!vv||!vv.sl[j])?null:vv.sl[j].t;TK.del=0;TK.sig='';paintTrk();return}
+  if(!b)return;var a=b.dataset.tk,v=pview(),x=v&&v.sl[TK.sel];
+  if(a==='t'){S.ui.to=S.ui.to?0:1;jset('rsl_ui',S.ui);TK.fresh=S.ui.to?1:0;TK.sig='';paintTrk();return}
+  if(!x||TK.sel<v.d)return;
+  if(a==='lk')tkOp({k:'pk',on:x.k?0:1});
+  else if(a==='lm'&&x.l>5)tkOp({k:'pl',l:x.l-5});
+  else if(a==='lp'&&x.l<180)tkOp({k:'pl',l:x.l+5});
+  else if(a==='dup'){tkOp({k:'pd'});TK.selT=null}
+  else if(a==='del'){if(!TK.del){TK.del=1;TK.sig='';paintTrk();setTimeout(function(){if(TK.del){TK.del=0;TK.sig='';paintTrk()}},3000);return}tkOp({k:'px'});TK.selT=null}
+});
+$('trk').addEventListener('change',function(e){
+  if(e.target.id!=='tkt')return;var m=tkM(e.target.value),v=pview(),x=v&&v.sl[TK.sel];if(!x||m==null||TK.sel<v.d)return;
+  if(m!==x.t)tkOp({k:'pm',m:Math.max(0,Math.min(1440-x.l,m))});
+});
+$('trk').addEventListener('pointerdown',function(e){
+  var b=e.target.closest('.ts2');if(!b||b.classList.contains('d')||e.button>0)return;
+  var v=pview(),j=+b.dataset.j,x=v&&v.sl[j];if(!x)return;
+  TK.drag={b:b,x0:e.clientX,j:j,t0:x.t,l:x.l,dm:0,mv:0};try{b.setPointerCapture(e.pointerId)}catch(_){}
+});
+$('trk').addEventListener('pointermove',function(e){
+  var d=TK.drag;if(!d)return;var dx=e.clientX-d.x0;if(!d.mv&&Math.abs(dx)<6)return;d.mv=1;
+  d.dm=Math.round(dx/TK.px/5)*5;d.dm=Math.max(-d.t0,Math.min(1440-d.l-d.t0,d.dm));
+  d.b.classList.add('dr');d.b.style.transform='translateX('+d.dm*TK.px+'px)';d.b.dataset.tm=tkHm(d.t0+d.dm);
+});
+function tkEnd(e,cancel){
+  var d=TK.drag;if(!d)return;TK.drag=null;
+  if(d.mv){TK.skip=1;setTimeout(function(){TK.skip=0},50)}
+  if(d.mv&&!cancel&&d.dm){TK.sel=d.j;TK.selT=d.t0;tkOp({k:'pm',m:d.t0+d.dm})}
+  else{d.b.classList.remove('dr');d.b.style.transform='';d.b.removeAttribute('data-tm')}
+  if(d.mv){TK.sig='';paintTrk()}      /* простое нажатие не перерисовываем: иначе кнопка заменится и click потеряется */
+}
+$('trk').addEventListener('pointerup',function(e){tkEnd(e,0)});
+$('trk').addEventListener('pointercancel',function(e){tkEnd(e,1)});
 /* публичные точки для синхронизации (этап 5) */
-window.RSLite={S:S,G:G,gcount:gcount,gmerge:gmerge,parseGoals:parseGoals,paintG:paintG,now:now,tview:tview,tick:tick,setOff:function(ms){off=+ms||0;tick()},dev:dev,paint:paint,view:view,apply:apply,emit:emit,jset:jset,jget:jget,esc:esc,
+window.RSLite={S:S,G:G,gcount:gcount,gmerge:gmerge,parseGoals:parseGoals,paintG:paintG,now:now,tview:tview,pview:pview,tick:tick,setOff:function(ms){off=+ms||0;tick()},dev:dev,paint:paint,view:view,apply:apply,emit:emit,jset:jset,jget:jget,esc:esc,
   setSnap:function(sn){S.snap=sn;prune();var ack={};(sn.ack||[]).forEach(function(i){ack[i]=1});S.pend=S.pend.filter(function(o){return!ack[o.id]});jset('rsl_snap',sn);jset('rsl_ops',S.pend);paint()},
   setSync:function(c,t){var e=$('sy');e.className=c;e.title=t||''}};
 /* ── синхронизация (этап 5): маленький Gist «обмен с Lite»; пишем только свой файл ops, читаем snap ── */
@@ -528,7 +688,7 @@ function gq(){clearTimeout(gtm);gtm=setTimeout(pushG,900)}
 async function pushG(){
   if(!cfg)return;if(sb){gq();return}sb=1;
   try{
-    var f={};f[GF]={content:JSON.stringify({v:2,dev:dev,list:G.list.concat(G.tomb)})};
+    var f={};f[GF]={content:JSON.stringify({v:2,dev:dev,list:G.list.filter(function(g){return!g.m}).concat(G.tomb)})};
     await gh('/gists/'+cfg.g,{method:'PATCH',body:JSON.stringify({files:f})});
     L.setItem('rsl_gp','1');fails=0;
   }catch(e){fails++;lastErr=e.message;clearTimeout(gtm);gtm=setTimeout(pushG,Math.min(60000,4000*fails))}

@@ -1,6 +1,6 @@
-/* Reality Lite — service worker v5. Область: /lite/. Оболочка отдаётся из кэша мгновенно (stale-while-revalidate), свежая версия подтягивается в фоне.
+/* Reality Lite — service worker v6. Область: /lite/. Оболочка отдаётся из кэша мгновенно (stale-while-revalidate), свежая версия подтягивается в фоне.
    Запросы к GitHub API и чужие адреса не трогаем: данные идут напрямую, офлайн Lite живёт на последнем срезе из localStorage. */
-const CACHE = 'reality-lite-v5';
+const CACHE = 'reality-lite-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));

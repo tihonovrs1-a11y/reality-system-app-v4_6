@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Таймер подходов</title>
+<style>
+:root{--bg:#0b1020;--card:#141b30;--tx:#e6ebf5;--mut:#8b97b3;--ac:#06b6d4;--gold:#f5b942;--ok:#10b981;--bad:#f59e0b;--ring:#1f2a48}
+@media (prefers-color-scheme:light){:root:not([data-force]){--bg:#0b1020}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column;padding:12px 14px 14px;gap:10px;overflow:hidden;user-select:none}
+.top{display:flex;align-items:center;gap:8px}
+.top b{font-size:14px;letter-spacing:.02em}
+.sp{flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.dot.off{background:var(--bad);box-shadow:none}
+.ib{background:none;border:1px solid #2a3558;color:var(--mut);border-radius:8px;min-width:32px;height:32px;cursor:pointer;font-size:15px}
+.ib:hover{color:var(--tx);border-color:var(--ac)}
+.stale{display:none;font-size:12px;color:#1a1100;background:var(--bad);border-radius:8px;padding:6px 10px}
+.stale.on{display:block}
+.ring{--p:0;position:relative;width:min(210px,56vw);aspect-ratio:1;margin:2px auto 0;border-radius:50%;background:conic-gradient(var(--c,var(--ac)) calc(var(--p)*360deg),var(--ring) 0)}
+.ring.brk{--c:var(--ok)}.ring.pause{--c:var(--mut)}.ring.over{--c:var(--bad)}
+.ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--bg)}
+.in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.t{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ph{font-size:12px;color:var(--mut);text-transform:lowercase}
+.task{min-height:20px;text-align:center;font-size:13px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task:empty{display:none}
+.row{display:flex;gap:8px}
+.btn{flex:1;min-height:44px;border-radius:12px;border:1px solid #2a3558;background:var(--card);color:var(--tx);font:600 14px inherit;font-family:inherit;cursor:pointer;padding:0 10px}
+.btn:hover:not(:disabled){border-color:var(--ac)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:linear-gradient(135deg,#0891b2,#06b6d4);border-color:transparent;color:#00131a}
+.btn.arm{background:var(--bad);border-color:transparent;color:#1a1100}
+.up{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+.u{background:var(--card);border-radius:10px;padding:7px 10px;display:flex;gap:10px;align-items:center;min-height:42px}
+.u .k{font-size:11px;color:var(--mut);width:52px;flex:none;text-transform:uppercase;letter-spacing:.05em}
+.u .b{min-width:0;flex:1}
+.u b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u.late small{color:var(--bad)}
+.u.empty b{color:var(--mut);font-weight:500}
+body.pip .top .ib#up{display:none}
+@media (max-height:420px){.ring{width:130px}.t{font-size:26px}.up{display:none}}
+</style>
+</head>
+<body>
+<div class="top"><b>⏱ Подходы</b><span class="sp"></span><span class="dot off" id="dot" title="Связь с основным приложением"></span><button class="ib" id="up" type="button" title="К основному приложению">⤴</button></div>
+<div class="stale" id="stale">Основное приложение закрыто или не отвечает. Показано последнее известное состояние, кнопки отключены.</div>
+<div class="ring" id="ring"><div class="in"><div class="t" id="t">--:--</div><div class="ph" id="ph">ожидание</div></div></div>
+<div class="task" id="task"></div>
+<div class="row" id="rIdle"><button class="btn pri" id="bStart" type="button">▶ Подход</button><button class="btn" id="bBrk" type="button" style="flex:0 0 auto">🏃 Перерыв</button></div>
+<div class="row" id="rRun" style="display:none"><button class="btn pri" id="bPause" type="button">⏸ Пауза</button><button class="btn" id="bPlus" type="button" style="flex:0 0 auto">＋5</button><button class="btn" id="bStop" type="button" style="flex:0 0 auto">⏹ Стоп</button></div>
+<div class="up" id="upBox"></div>
+<script>
+(function(){
+'use strict';
+var KS='rs_mini_snap', KC='rs_mini_cmd', S=null, ch=null, armT=0, lastDoc='';
+var $=function(i){return document.getElementById(i)};
+if(/[?&]pip=1/.test(location.search)){document.body.classList.add('pip')}
+try{ch=new BroadcastChannel('rs_mini')}catch(e){}
+try{S=JSON.parse(localStorage.getItem(KS)||'null')}catch(e){S=null}
+function setS(s){ if(s&&s.v===1){S=s;paint(true)} }
+if(ch)ch.onmessage=function(e){var d=e.data||{};if(d.t==='snap')setS(d.s);else if(d.t==='bye'){if(S)S.at=Math.min(S.at,Date.now()-60000);paint(true)}};
+window.addEventListener('storage',function(e){if(e.key===KS&&e.newValue){try{setS(JSON.parse(e.newValue))}catch(x){}}});
+function cmd(c){
+  var m={id:Math.random().toString(36).slice(2),c:c};
+  try{if(ch)ch.postMessage({t:'cmd',id:m.id,c:c})}catch(e){}
+  try{localStorage.setItem(KC,JSON.stringify({id:m.id,c:c,at:Date.now()}))}catch(e){}
+}
+function alive(){return !!S&&Date.now()-S.at<15000}
+function mmss(ms){var t=Math.ceil(Math.max(0,ms)/1000),m=Math.floor(t/60),s=t%60;return m+':'+('0'+s).slice(-2)}
+function txt(el,v){if(el.textContent!==v)el.textContent=v}
+function hm(n){n=Math.round(n);return ('0'+Math.floor(n/60)%24).slice(-2)+':'+('0'+n%60).slice(-2)}
+function nowM(){var d=new Date();return d.getHours()*60+d.getMinutes()}
+function row(cls,k,sl,extra){
+  if(!sl)return '';
+  var b=document.createElement('div');b.className='u '+cls+(sl.task?'':' empty');
+  var kk=document.createElement('span');kk.className='k';kk.textContent=k;
+  var bb=document.createElement('span');bb.className='b';
+  var bo=document.createElement('b');bo.textContent='🎯 '+(sl.task||'задача не выбрана');
+  var sm=document.createElement('small');sm.textContent='Подход '+(sl.i+1)+' · '+hm(sl.t)+'–'+hm(sl.t+sl.len)+(extra?' · '+extra:'');
+  bb.appendChild(bo);bb.appendChild(sm);b.appendChild(kk);b.appendChild(bb);return b;
+}
+function paintUp(){
+  var box=$('upBox'),r=S&&S.run,key='';
+  if(S)key=JSON.stringify([!!r&&r.phase==='set',S.cur,S.nx,Math.floor(nowM())]);
+  if(key===lastDoc)return;lastDoc=key;box.textContent='';
+  if(!S)return;
+  var isSet=!!r&&r.phase==='set';
+  if(!isSet){
+    if(S.cur){var d=Math.round(S.cur.t-nowM()),ex=d>0?'через '+d+' мин':d<=-1?'по плану началось '+(-d)+' мин назад':'сейчас';
+      box.appendChild(row('go'+(d<=-1?' late':''),'Сейчас',S.cur,ex))}
+    else{var e=document.createElement('div');e.className='u empty';e.innerHTML='<span class="k">Сейчас</span><span class="b"><b>🏁 План на день выполнен</b></span>';box.appendChild(e)}
+  }
+  if(S.nx)box.appendChild(row('nx','Следом',S.nx,''));
+  else if(S.cur&&!isSet){var f=document.createElement('div');f.className='u empty';f.innerHTML='<span class="k">Следом</span><span class="b"><b>это последний подход плана</b></span>';box.appendChild(f)}
+}
+function paint(force){
+  var ok=alive(),r=S&&S.run;
+  $('dot').className='dot'+(ok?'':' off');
+  $('stale').classList.toggle('on',!ok&&!!S);
+  if(!S){txt($('t'),'--:--');txt($('ph'),'жду основное приложение…');$('ring').style.setProperty('--p',0);txt($('task'),'');
+    $('bStart').disabled=true;$('bBrk').disabled=true;document.title='Таймер подходов';return}
+  var rem=0,frac=0,cls='ring';
+  if(r){rem=r.paused!=null?r.paused:r.end-Date.now();frac=r.total?1-rem/r.total:0;
+    if(r.phase==='break')cls+=' brk';if(r.paused!=null)cls+=' pause';if(rem<=0&&r.paused==null)cls+=' over'}
+  var ring=$('ring');if(ring.className!==cls)ring.className=cls;
+  ring.style.setProperty('--p',Math.max(0,Math.min(1,frac)).toFixed(3));
+  txt($('t'),r?mmss(rem):mmss(S.len*60000));
+  var ph=r?(r.paused!=null?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':rem<=0?'время вышло':'подход '+(S.done+1)):'готов · сделано '+S.done+' из '+S.target;
+  txt($('ph'),ph);
+  txt($('task'),r?(r.task||''):'');
+  $('rIdle').style.display=r?'none':'';$('rRun').style.display=r?'':'none';
+  txt($('bStart'),'▶ Подход '+(S.done+1)+' · '+S.len+' мин');
+  txt($('bPause'),r&&r.paused!=null?'▶ Продолжить':'⏸ Пауза');
+  ['bStart','bBrk','bPause','bPlus','bStop'].forEach(function(i){$(i).disabled=!ok});
+  document.title=r?mmss(rem)+' · '+(r.phase==='break'?'перерыв':'подход'):'Таймер подходов';
+  paintUp();
+}
+$('bStart').onclick=function(){cmd('start')};
+$('bBrk').onclick=function(){cmd('brk')};
+$('bPause').onclick=function(){cmd('pause')};
+$('bPlus').onclick=function(){cmd('plus')};
+$('bStop').onclick=function(){
+  var b=$('bStop');
+  if(armT){clearTimeout(armT);armT=0;b.classList.remove('arm');b.textContent='⏹ Стоп';cmd('stop');return}
+  b.classList.add('arm');b.textContent='Точно?';
+  armT=setTimeout(function(){armT=0;b.classList.remove('arm');b.textContent='⏹ Стоп'},3000);
+};
+$('up').onclick=function(){try{if(window.opener&&!window.opener.closed)window.opener.focus()}catch(e){}};
+setInterval(function(){if(!document.hidden)paint()},250);
+document.addEventListener('visibilitychange',function(){paint();if(!document.hidden)hello()});
+window.addEventListener('focus',hello);
+function hello(){try{if(ch)ch.postMessage({t:'hello'})}catch(e){}try{localStorage.setItem(KC,JSON.stringify({id:'h'+Math.random().toString(36).slice(2),c:'hello',at:Date.now()}))}catch(e){}}
+hello();paint(true);
+})();
+</script>
+</body>
+</html>
