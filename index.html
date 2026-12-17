@@ -7576,7 +7576,7 @@ let touched=false;const t0=Date.now();['pointerdown','keydown','touchstart'].for
 const quiet=()=>!touched&&Date.now()-t0<8000;
 const _p=window.persist;window.persist=function(){if(!applying){const g=sig();if(g!==lastSig){lastSig=g;if(!quiet())state.updatedAt=Date.now()}}_p();if(!applying&&cfg.token&&!quiet()){clearTimeout(timer);timer=setTimeout(sync,2500)}};
 async function api(path,opt={}){const get=!opt.method||opt.method==='GET';
- const r=await fetch('https://api.github.com'+path+(get?(path.includes('?')?'&':'?')+'_='+Date.now():''),{...opt,cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
+ const r=await fetch('https://api.github.com'+path,{...opt,cache:get?'no-cache':'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}});
  if(!r.ok)throw await window.rsGhFail(r);return r.json()}
 /* GitHub 403/429: отличаем лимит от нехватки прав; при лимите все циклы синхронизации молчат до сброса */
 window.rsGhPaused=()=>Date.now()<(window.__ghPause||0);
@@ -18155,7 +18155,7 @@ function auth(){ try{ return root.rsSyncAuth?root.rsSyncAuth():null; }catch(e){ 
 function ready(){ var a=auth(); return !!(a&&a.token&&a.gist&&root.rsMQ&&root.rsMQ.syncMerge); }
 async function gh(path,opt,a){
   var get=!opt||!opt.method||opt.method==='GET';
-  var r=await root.fetch('https://api.github.com'+path+(get?'?_='+Date.now():''),Object.assign({cache:'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+  var r=await root.fetch('https://api.github.com'+path,Object.assign({cache:get?'no-cache':'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
   if(!r.ok) throw (root.rsGhFail?await root.rsGhFail(r):new Error('HTTP '+r.status));
   return r.json();
 }
