@@ -20,7 +20,7 @@ body{display:flex;flex-direction:column;padding:12px 14px 14px;gap:10px;overflow
 .stale{display:none;font-size:12px;color:#1a1100;background:var(--bad);border-radius:8px;padding:6px 10px}
 .stale.on{display:block}
 .ring{--p:0;position:relative;width:min(210px,56vw);aspect-ratio:1;margin:2px auto 0;border-radius:50%;background:conic-gradient(var(--c,var(--ac)) calc(var(--p)*360deg),var(--ring) 0)}
-.ring.brk{--c:var(--ok)}.ring.pause{--c:var(--mut)}.ring.over{--c:var(--bad)}
+.ring.sw{--c:var(--ok)}.ring.brk{--c:var(--ok)}.ring.pause{--c:var(--mut)}.ring.over{--c:var(--bad)}
 .ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--bg)}
 .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .t{font-size:40px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -33,6 +33,10 @@ body{display:flex;flex-direction:column;padding:12px 14px 14px;gap:10px;overflow
 .btn:disabled{opacity:.45;cursor:default}
 .btn.pri{background:linear-gradient(135deg,#0891b2,#06b6d4);border-color:transparent;color:#00131a}
 .btn.arm{background:var(--bad);border-color:transparent;color:#1a1100}
+.sw{display:none;flex-direction:column;gap:8px;border:1px solid #1f4d3f;background:rgba(16,185,129,.07);border-radius:12px;padding:8px}
+.sw.on{display:flex}.sw label{font-size:11px;color:var(--mut)}
+.sw select{width:100%;min-height:38px;border-radius:10px;border:1px solid #2a3558;background:var(--card);color:var(--tx);font:inherit;font-size:13px;padding:0 8px;user-select:auto}
+.btn.go{background:linear-gradient(135deg,#059669,#10b981);border-color:transparent;color:#00160e}
 .up{display:flex;flex-direction:column;gap:6px;margin-top:auto}
 .u{background:var(--card);border-radius:10px;padding:7px 10px;display:flex;gap:10px;align-items:center;min-height:42px}
 .u .k{font-size:11px;color:var(--mut);width:52px;flex:none;text-transform:uppercase;letter-spacing:.05em}
@@ -52,6 +56,7 @@ body.pip .top .ib#up{display:none}
 <div class="task" id="task"></div>
 <div class="row" id="rIdle"><button class="btn pri" id="bStart" type="button">▶ Подход</button><button class="btn" id="bBrk" type="button" style="flex:0 0 auto">🏃 Перерыв</button></div>
 <div class="row" id="rRun" style="display:none"><button class="btn pri" id="bPause" type="button">⏸ Пауза</button><button class="btn" id="bPlus" type="button" style="flex:0 0 auto">＋5</button><button class="btn" id="bStop" type="button" style="flex:0 0 auto">⏹ Стоп</button></div>
+<div class="sw" id="sw"><label for="swSel">⏱ Секундомер — считать время на задачу</label><select id="swSel"></select><div class="row"><button class="btn go" id="bSwGo" type="button">⏱ Старт секундомера</button><button class="btn go" id="bSwStop" type="button" style="display:none">⏹ Стоп и записать</button></div></div>
 <div class="up" id="upBox"></div>
 <script>
 (function(){
@@ -64,11 +69,24 @@ try{S=JSON.parse(localStorage.getItem(KS)||'null')}catch(e){S=null}
 function setS(s){ if(s&&s.v===1){S=s;paint(true)} }
 if(ch)ch.onmessage=function(e){var d=e.data||{};if(d.t==='snap')setS(d.s);else if(d.t==='bye'){if(S)S.at=Math.min(S.at,Date.now()-60000);paint(true)}};
 window.addEventListener('storage',function(e){if(e.key===KS&&e.newValue){try{setS(JSON.parse(e.newValue))}catch(x){}}});
-function cmd(c){
-  var m={id:Math.random().toString(36).slice(2),c:c};
-  try{if(ch)ch.postMessage({t:'cmd',id:m.id,c:c})}catch(e){}
-  try{localStorage.setItem(KC,JSON.stringify({id:m.id,c:c,at:Date.now()}))}catch(e){}
+function cmd(c,x){
+  var m=Object.assign({id:Math.random().toString(36).slice(2),c:c},x||{});
+  try{if(ch)ch.postMessage(Object.assign({t:'cmd'},m))}catch(e){}
+  try{localStorage.setItem(KC,JSON.stringify(Object.assign({at:Date.now()},m)))}catch(e){}
 }
+function hms(ms){var t=Math.floor(Math.max(0,ms)/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+('0'+m).slice(-2):('0'+m).slice(-2))+':'+('0'+s).slice(-2)}
+/* выбор задачи секундомера: «миссия» или «миссия › подзадача» (значение q|s); последний выбор помним */
+var swKey='',swSel=null;
+try{swSel=localStorage.getItem('rs_mini_swsel')}catch(e){}
+function swFill(){
+  var tk=(S&&S.tk)||[],sel=$('swSel'),key=JSON.stringify([tk,S&&S.sw&&S.sw.rid]);
+  if(key===swKey)return;swKey=key;sel.textContent='';
+  var o=document.createElement('option');o.value='';o.textContent='— без задачи —';sel.appendChild(o);
+  tk.forEach(function(q){var a=document.createElement('option');a.value=q.i+'|';a.textContent=q.n;sel.appendChild(a);
+    (q.s||[]).forEach(function(x){var b=document.createElement('option');b.value=q.i+'|'+x.i;b.textContent='   › '+x.t;sel.appendChild(b)})});
+  if(swSel&&Array.prototype.some.call(sel.options,function(x){return x.value===swSel}))sel.value=swSel;
+}
+function swArg(){var v=$('swSel').value.split('|');return v[0]?{q:v[0],s:v[1]||''}:{}}
 function alive(){return !!S&&Date.now()-S.at<15000}
 function mmss(ms){var t=Math.ceil(Math.max(0,ms)/1000),m=Math.floor(t/60),s=t%60;return m+':'+('0'+s).slice(-2)}
 function txt(el,v){if(el.textContent!==v)el.textContent=v}
@@ -103,22 +121,29 @@ function paint(force){
   $('stale').classList.toggle('on',!ok&&!!S);
   if(!S){txt($('t'),'--:--');txt($('ph'),'жду основное приложение…');$('ring').style.setProperty('--p',0);txt($('task'),'');
     $('bStart').disabled=true;$('bBrk').disabled=true;document.title='Таймер подходов';return}
-  var rem=0,frac=0,cls='ring';
+  var sw=S.sw,rem=0,frac=0,cls='ring';
   if(r){rem=r.paused!=null?r.paused:r.end-Date.now();frac=r.total?1-rem/r.total:0;
     if(r.phase==='break')cls+=' brk';if(r.paused!=null)cls+=' pause';if(rem<=0&&r.paused==null)cls+=' over'}
+  if(sw&&!r){cls+=' sw';frac=1}
   var ring=$('ring');if(ring.className!==cls)ring.className=cls;
   ring.style.setProperty('--p',Math.max(0,Math.min(1,frac)).toFixed(3));
-  txt($('t'),r?mmss(rem):mmss(S.len*60000));
-  var ph=r?(r.paused!=null?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':rem<=0?'время вышло':'подход '+(S.done+1)):'готов · сделано '+S.done+' из '+S.target;
+  txt($('t'),r?mmss(rem):sw?hms(Date.now()-sw.t0):mmss(S.len*60000));
+  var ph=sw&&!r?'секундомер идёт':r?(r.paused!=null?'пауза':r.phase==='break'?'перерыв':r.ret?'возврат':rem<=0?'время вышло':'подход '+(S.done+1)):'готов · сделано '+S.done+' из '+S.target;
   txt($('ph'),ph);
-  txt($('task'),r?(r.task||''):'');
-  $('rIdle').style.display=r?'none':'';$('rRun').style.display=r?'':'none';
+  txt($('task'),r?(r.task||''):sw?(sw.task?'🎯 '+sw.task:'без задачи'):'');
+  $('rIdle').style.display=r||sw?'none':'';$('rRun').style.display=r?'':'none';
+  $('sw').classList.toggle('on',!r);swFill();
+  $('bSwGo').style.display=sw?'none':'';$('bSwStop').style.display=sw?'':'none';$('bSwGo').disabled=!ok;$('bSwStop').disabled=!ok;
+  if(sw&&document.activeElement!==$('swSel')){var want=sw.q!==undefined&&sw.q!==''?sw.q+'|'+(sw.s===undefined?'':sw.s):'';if($('swSel').value!==want&&Array.prototype.some.call($('swSel').options,function(x){return x.value===want}))$('swSel').value=want}
   txt($('bStart'),'▶ Подход '+(S.done+1)+' · '+S.len+' мин');
   txt($('bPause'),r&&r.paused!=null?'▶ Продолжить':'⏸ Пауза');
   ['bStart','bBrk','bPause','bPlus','bStop'].forEach(function(i){$(i).disabled=!ok});
-  document.title=r?mmss(rem)+' · '+(r.phase==='break'?'перерыв':'подход'):'Таймер подходов';
+  document.title=r?mmss(rem)+' · '+(r.phase==='break'?'перерыв':'подход'):sw?hms(Date.now()-sw.t0)+' · секундомер':'Таймер подходов';
   paintUp();
 }
+$('bSwGo').onclick=function(){cmd('swstart',swArg())};
+$('bSwStop').onclick=function(){cmd('swstop')};
+$('swSel').onchange=function(){swSel=this.value;try{localStorage.setItem('rs_mini_swsel',swSel)}catch(e){}if(S&&S.sw)cmd('swtask',swArg())};
 $('bStart').onclick=function(){cmd('start')};
 $('bBrk').onclick=function(){cmd('brk')};
 $('bPause').onclick=function(){cmd('pause')};
