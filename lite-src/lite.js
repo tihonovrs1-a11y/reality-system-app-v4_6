@@ -23,7 +23,7 @@ function rnd(){ return Math.random().toString(36).slice(2,7); }
 async function gh(path,opt,a){
   var get=!opt||!opt.method||opt.method==='GET';
   var r=await root.fetch('https://api.github.com'+path,Object.assign({cache:get?'no-cache':'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
-  if(!r.ok) throw new Error(r.status===401?'токен недействителен (401)':r.status===404?'Gist не найден (404)':r.status===403?'нет доступа или лимит (403)':'HTTP '+r.status);
+  if(!r.ok) throw (root.rsGhFail?await root.rsGhFail(r):new Error('HTTP '+r.status));
   return r.json();
 }
 function noteSkew(t1,t2,g){
@@ -47,6 +47,31 @@ function curLen(w,done){
   if(!n||done>=n) return len;
   return Math.min(len,Math.max(5,Math.round(len*(done+1)/(n+1)/5)*5));
 }
+/* трек подходов для Lite (этап 3): план считает только основное; Lite рисует и присылает правки операциями pm/pl/pk/pd/px */
+function hm2m(x){ var m=/^(\d{1,2}):(\d{2})$/.exec(x||''); return m?(+m[1])*60+(+m[2]):0; }
+function planSnap(W,wk,done){
+  var rh=W.rh||{}, dp=[], lo; try{ dp=root.rsSets.day.dayPlan()||[]; lo=root.rsSets.slot.lenOf; }catch(e){ return null; }
+  if(!lo) return null;
+  return {s:hm2m(rh.start),e:hm2m(rh.end),d:done,b:wk.break_minutes||W.brk||5,L:W.len||15,
+    sl:dp.map(function(x,i){ var o={t:x.t,l:lo(x,i)}; if(x.pin) o.k=1; if(x.over) o.o=1; if(x.soft) o.w=1; var n=label(x.task); if(n) o.n=n.slice(0,40); return o; }),
+    of:(Array.isArray(rh.off)?rh.off:[]).filter(function(o){ return o&&o.e>o.s; }).map(function(o){ return {n:String(o.n||'').slice(0,20),i:o.ic||'',s:o.s,e:o.e}; })};
+}
+/* этап 4: цели дня для Lite = миссии плана дня: «📌 Задачи на день» (число подходов tmSets) + уже существующие миссии, на которые встали подходы плана (сделано + осталось в плане) */
+function dayIso(){ try{ return typeof iso==='function'?iso():isoOf(Date.now()); }catch(e){ return isoOf(Date.now()); } }
+function goalsSnap(W){
+  var k=dayIso(), log=(W.log&&W.log[k])||[], by={}, out=[], dp=[];
+  try{ dp=root.rsSets.day.dayPlan()||[]; }catch(e){}
+  function qd(id){ return log.filter(function(e){ var o=typeof logTask==='function'?logTask(e):e.task; return o&&String(o.q)===String(id)&&!e.ret; }).length; }
+  function ent(q){ var id=String(q.id); if(!by[id]){ by[id]={i:q.id,t:String(q.name).slice(0,120),n:0,d:qd(q.id),x:isQuestDone(q.id)?1:0,tm:0}; out.push(by[id]); } return by[id]; }
+  var pn=(W.tmPlanN&&W.tmPlanN.day===k&&W.tmPlanN.n)||{};
+  state.quests.forEach(function(q){ if(q.group==='📌 Задачи на день'&&q.tmDay===k){ var e=ent(q); e.tm=1; e.n=pn[q.id]||q.tmSets||1; } });
+  dp.slice(log.length).forEach(function(x){
+    var t=x.task; if(!t||!t.q) return;
+    var q=state.quests.find(function(z){ return String(z.id)===String(t.q); }); if(!q) return;
+    var e=ent(q); if(!e.tm) e.n=pn[q.id]||(e.n||e.d)+1;
+  });
+  return out.map(function(e){ return {i:e.i,t:e.t,n:Math.max(1,e.n),d:e.d,x:e.x}; });
+}
 function snapshot(){
   var wk={}, W={}; try{ wk=root.rsWork?root.rsWork():{}; W=root.rsPathApi?root.rsPathApi.W():{}; }catch(e){}
   var k=isoOf(Date.now()), done=wk.sets_today||0, hid=state.catHidden||{}, cats; 
@@ -62,7 +87,7 @@ function snapshot(){
     t={rid:r.rid,phase:r.phase,t0:srv(r.phase==='break'&&r.t0?r.t0:r.end-r.total*1000),end:srv(r.end),total:r.total*1000,paused:r.paused?r.paused:null,task:r.phase==='set'?label(r.task):(r.move||'')};
   }
   return {v:1,by:S.dev,day:k,xp:(function(){ try{ return getTodayXp(); }catch(e){ return 0; } })(),lvl:(function(){ try{ return getLevel(); }catch(e){ return 1; } })(),
-    q:qs,w:{target:wk.target_sets||W.target||4,done:done,min:((W.log&&W.log[k])||[]).reduce(function(a,e){ return a+(e.min|0); },0),len:curLen(W,done),brk:wk.break_minutes||W.brk||5,log:log},t:t,ack:S.acked.slice(-300)};
+    q:qs,p:planSnap(W,wk,done),g:goalsSnap(W),w:{target:wk.target_sets||W.target||4,done:done,min:((W.log&&W.log[k])||[]).reduce(function(a,e){ return a+(e.min|0); },0),len:curLen(W,done),brk:wk.break_minutes||W.brk||5,log:log},t:t,ack:S.acked.slice(-300)};
 }
 /* ── применение действий Lite ── */
 function ackOp(id){ if(S.acked.indexOf(id)<0) S.acked.push(id); if(S.acked.length>400) S.acked=S.acked.slice(-400); delete S.tries[id]; }
@@ -74,10 +99,44 @@ function applyTd(o){
   var t=loc(o.t), min=o.min|0, W=root.rsPathApi.W(), L=(W.log&&W.log[isoOf(t)])||[];
   if(L.some(function(e){ return e.min===min&&e.t>=t-60000&&e.t<=t+660000; })) return true;   /* уже засчитан основным */
   if(r) return false;                                             /* занято: попробуем позже */
-  state.workRun={phase:'set',end:Date.now()-1000,total:min*60,micro:'',quest:o.task||'',task:o.task?{q:'',qn:o.task}:null,ret:false,box:true,late:true,rid:o.rid};
+  state.workRun={phase:'set',end:Date.now()-1000,total:min*60,micro:'',quest:o.task||'',task:o.task?{q:tq(o),qn:o.task}:null,ret:false,box:true,late:true,rid:o.rid};
   try{ persist(); }catch(e){} render();                           /* дальше награду начислит штатный complete() по тику */
   return true;
 }
+/* правка трека из Lite: слот ищем по времени t0 из среза (±10 мин); если план уже изменился, правку молча отбрасываем: Lite увидит актуальный план в следующем срезе */
+function applyPlan(o){
+  var Sl=root.rsSets&&root.rsSets.slot; if(!Sl) return true;
+  var dp=root.rsSets.day.dayPlan(), done=((root.rsPathApi.W().log||{})[isoOf(Date.now())]||[]).length, j=-1, best=1e9, t0=o.t0|0;
+  for(var x=done;x<dp.length;x++){ var d=Math.abs(dp[x].t-t0); if(d<best){ best=d; j=x; } }
+  if(j<0||best>10) return true;
+  if(o.k==='pm') Sl.place(j,o.m|0,false);
+  else if(o.k==='pl') Sl.len(j,o.l|0);
+  else if(o.k==='pk') Sl.lock(j,!!o.on);
+  else if(o.k==='pd') Sl.dup(j,o.m!=null?(o.m|0):undefined);
+  else if(o.k==='px') Sl.del(j);
+  return true;
+}
+/* этап 4: список целей из Lite → то же, что окно «📅 План на сегодня/завтра» в основном (расстановка на трек + миссии). Без rep новые задачи дописываются к имеющимся (одинаковые названия складываются) */
+function p2(n){ return ('0'+n).slice(-2); }
+function applyPt(o){
+  var R=root.rsTomorrow; if(!R||!R.setTasks||!Array.isArray(o.items)) return true;
+  var today=o.day!=='tomorrow', list=[], idx={};
+  function add(name,n,at,hi){
+    name=String(name||'').trim().slice(0,120); if(!name) return;
+    var key=name.toLowerCase(); n=Math.max(1,Math.min(8,n|0||1));
+    if(idx[key]!==undefined){ var x=list[idx[key]]; x.sets=Math.min(8,x.sets+n); if(at&&!x.at) x.at=at; if(hi) x.important=1; return; }
+    idx[key]=list.length; list.push({name:name,sets:n,at:at||null,important:hi?1:0});
+  }
+  if(!o.rep){
+    if(today){ goalsSnap(root.rsPathApi.W()).forEach(function(g){ if(!g.x&&g.n>g.d) add(g.t,g.n-g.d,null,0); }); }
+    else{ var t=R.get&&R.get(1); ((t&&t.tasks)||[]).forEach(function(a){ add(a.name,a.n,a.at!=null?p2(Math.floor(a.at/60))+':'+p2(a.at%60):null,a.hi); }); }
+  }
+  o.items.slice(0,100).forEach(function(it){ add(it.t,it.n,/^\d{1,2}:\d{2}$/.test(it.at||'')?it.at:null,it.hi); });
+  if(!list.length) return true;
+  try{ R.setTasks(list,{today:today}); }catch(e){ console.warn('rsLite: список не применён',e); }
+  return true;
+}
+function tq(o){ var m=/^m:(.+)$/.exec(o.g||''); return m?m[1]:''; }          /* цель Lite из основного: id вида m:<id миссии> → подход засчитается миссии */
 function applyOp(o){
   var at=loc(o.at||Date.now()), r, q, st, want;
   if(o.k==='q'){ q=state.quests.find(function(x){ return String(x.id)===String(o.q); }); if(q&&isQuestDone(q.id)!==!!o.d) toggleQuest(q.id); return true; }
@@ -94,7 +153,7 @@ function applyOp(o){
       if(r&&r.phase==='break'){ r.rid=o.id; if(!r.ends){ r.total=len*60; r.end=at+len*60000; } }   /* цепочку шагов «движения» не трогаем */
     }else{
       if(r) return true;
-      root.rsSets.begin(o.task?{task:{q:'',qn:String(o.task).slice(0,80)}}:{}); r=state.workRun;
+      root.rsSets.begin(o.task?{task:{q:tq(o),qn:String(o.task).slice(0,80)}}:{}); r=state.workRun;
       if(r&&r.phase==='set'){ r.rid=o.id; r.end=at+len*60000; r.total=len*60; }
     }
     try{ persist(); }catch(e){} render(); return true;
@@ -110,7 +169,13 @@ function applyOp(o){
     if(r.paused) r.paused=Math.max(0,r.paused+ms); else r.end+=ms;
     if(r.ends&&r.ends.length) r.ends[r.ends.length-1]+=ms; r.total+=(o.sec|0);
     try{ persist(); }catch(e){} render(); return true; }
+  if(o.k==='sw'){                                                /* секундомер Lite: записать время как подход (идемпотентно по rid, делится по полуночи) */
+    if(!root.rsSets||!root.rsSets.free) return false;
+    var tk=o.task?{q:tq(o),qn:String(o.task).slice(0,80)}:null;
+    root.rsSets.free({t0:loc(o.t0),t1:loc(o.t1),rid:'L'+(o.rid||o.id),task:tk}); return true; }
   if(o.k==='td') return applyTd(o);
+  if(o.k==='pt') return applyPt(o);
+  if(o.k==='pm'||o.k==='pl'||o.k==='pk'||o.k==='pd'||o.k==='px') return applyPlan(o);
   return true;
 }
 function applyOps(list){
@@ -127,6 +192,7 @@ function applyOps(list){
 /* ── обмен ── */
 async function run(src){
   if(!ready()) return false;
+  if(root.rsGhPaused&&root.rsGhPaused()&&src!=='manual') return false;   /* лимит GitHub: ждём сброса */
   if(busy){ again=true; return false; }
   busy=true; lastRun=Date.now();
   var a=auth(), n=0;
@@ -158,23 +224,31 @@ function enable(on){
 }
 function link(){
   var a=auth(); if(!a||!a.token||!S.gist) return '';
+  var base=''; try{ base=String(root.localStorage.getItem('rs_lite_base')||'').trim(); }catch(e){}
+  /* Lite внутри папки основного приложения браузер считает «уже установленным» (область действия основного охватывает /lite/); отдельный адрес Lite снимает эту проблему */
+  if(/^https?:\/\//i.test(base)) return base.replace(/[#?].*$/,'').replace(/\/?(index\.html)?$/,'/')+'#lite='+root.btoa(JSON.stringify({t:a.token,g:S.gist}));
   return root.location.href.split('#')[0].replace(/[^\/]*$/,'')+'lite/#lite='+root.btoa(JSON.stringify({t:a.token,g:S.gist}));
 }
 /* ── окно «Синхронизация»: блок моста ── */
 function ago(t){ if(!t) return 'ещё не было'; var s=Math.round((Date.now()-t)/1000); return s<60?s+' с назад':Math.round(s/60)+' мин назад'; }
 function paintBox(){
   var b=root.document.getElementById('rsLiteBox'); if(!b) return; var i=info();
+  if(root.document.activeElement&&root.document.activeElement.id==='rsLiteBase') return;   /* не перерисовываем, пока вписывают адрес */
   b.innerHTML='<div style="font-size:13px;font-weight:800;margin-bottom:6px">📱 Reality Lite (лёгкая версия)</div>'
    +'<label style="display:flex;gap:8px;align-items:center;font-size:12px;color:#cbd5e1"><input type="checkbox" id="rsLiteOn"'+(i.on?' checked':'')+'> Мост включён на этом устройстве (принимает действия из Lite и публикует срез дня)</label>'
    +'<div style="font-size:11px;color:#94a3b8;margin:6px 0">Включайте ровно на одном устройстве — том, где приложение открыто чаще всего. '
    +(i.on?(i.ok?'✓ на связи · обновлено '+ago(i.last)+(i.applied?' · применено действий: '+i.applied:''):'⚠ '+(i.err||'нет связи')):'выключен')+'</div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold" id="rsLiteLink"'+(i.gist?'':' disabled')+'>🔗 Ссылка для Lite</button><button class="btn" id="rsLiteNow">🔄 Сейчас</button></div>';
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold" id="rsLiteLink"'+(i.gist?'':' disabled')+'>🔗 Ссылка для Lite</button><button class="btn" id="rsLiteNow">🔄 Сейчас</button></div>'
+   +'<div style="font-size:11px;color:#94a3b8;margin:8px 0 4px">Если Lite не устанавливается («приложение уже есть»), выложите его отдельным сайтом и впишите его адрес:</div>'
+   +'<input id="rsLiteBase" type="url" inputmode="url" placeholder="https://…/reality-lite/  (необязательно)" value="'+String(lsBase()).replace(/"/g,'&quot;')+'" style="width:100%;box-sizing:border-box;min-height:40px;border-radius:10px;border:1px solid #1e2942;background:#0b1017;color:#e2e8f0;padding:0 10px;font:inherit;font-size:13px">';
 }
+function lsBase(){ try{ return root.localStorage.getItem('rs_lite_base')||''; }catch(e){ return ''; } }
 function mountBox(){
   var d=root.document, st=d.getElementById('syStat'); if(!st) return;
   var b=d.getElementById('rsLiteBox');
   if(!b){ b=d.createElement('div'); b.id='rsLiteBox'; b.style.cssText='border:1px solid #1e2942;border-radius:12px;padding:10px 12px;margin:10px 0';
-    b.addEventListener('change',function(e){ if(e.target.id==='rsLiteOn'){ if(!enable(e.target.checked)) e.target.checked=false; paintBox(); } });
+    b.addEventListener('change',function(e){ if(e.target.id==='rsLiteBase'){ try{ var v=e.target.value.trim(); if(v) root.localStorage.setItem('rs_lite_base',v); else root.localStorage.removeItem('rs_lite_base'); }catch(x){} }
+      if(e.target.id==='rsLiteOn'){ if(!enable(e.target.checked)) e.target.checked=false; paintBox(); } });
     b.addEventListener('click',function(e){ var t=e.target.closest('button'); if(!t) return;
       if(t.id==='rsLiteNow') run('manual');
       if(t.id==='rsLiteLink'){ var u=link(); if(!u) return;

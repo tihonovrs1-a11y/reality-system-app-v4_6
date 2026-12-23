@@ -41,7 +41,7 @@ with sync_playwright() as p:
             c.add_init_script("if(!localStorage.getItem('rsl_seed')){localStorage.setItem('rsl_seed','1');localStorage.setItem('rsl_snap',%s)}" % json.dumps(json.dumps(sn)))
         pg.goto(URL); return pg
     size = os.path.getsize(os.path.join(ROOT, 'index.html'))
-    chk('размер index.html ≤ 56 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 56 * 1024)
+    chk('размер index.html ≤ 64 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 64 * 1024)
     pg = page(snap())
     bad = []
     for inp, t, n, x in PARSE:

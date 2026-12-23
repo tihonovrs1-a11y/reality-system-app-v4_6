@@ -21,8 +21,8 @@ function auth(){ try{ return root.rsSyncAuth?root.rsSyncAuth():null; }catch(e){ 
 function ready(){ var a=auth(); return !!(a&&a.token&&a.gist&&root.rsMQ&&root.rsMQ.syncMerge); }
 async function gh(path,opt,a){
   var get=!opt||!opt.method||opt.method==='GET';
-  var r=await root.fetch('https://api.github.com'+path+(get?'?_='+Date.now():''),Object.assign({cache:'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
-  if(!r.ok) throw new Error(r.status===401?'токен недействителен (401)':r.status===404?'Gist не найден (404)':r.status===403?'нет доступа или лимит (403)':'HTTP '+r.status);
+  var r=await root.fetch('https://api.github.com'+path,Object.assign({cache:get?'no-cache':'no-store'},opt||{},{headers:{Authorization:'Bearer '+a.token,Accept:'application/vnd.github+json','Content-Type':'application/json'}}));
+  if(!r.ok) throw (root.rsGhFail?await root.rsGhFail(r):new Error('HTTP '+r.status));
   return r.json();
 }
 function noteSkew(t1,t2,g){
@@ -34,6 +34,7 @@ function noteSkew(t1,t2,g){
 }
 async function run(src){
   if(!ready()) return false;
+  if(root.rsGhPaused&&root.rsGhPaused()&&src!=='manual') return false;
   if(busy){ again=true; return false; }
   busy=true;
   var a=auth();

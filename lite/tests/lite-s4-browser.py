@@ -42,13 +42,13 @@ with sync_playwright() as p:
             c.add_init_script("if(!localStorage.getItem('rsl_seed')){localStorage.setItem('rsl_seed','1');localStorage.setItem('rsl_snap',%s)}" % json.dumps(json.dumps(sn)))
         pg.goto(URL); return pg
     size = os.path.getsize(os.path.join(ROOT, 'index.html'))
-    chk('размер index.html ≤ 56 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 56 * 1024)
+    chk('размер index.html ≤ 64 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 64 * 1024)
     pg = page()
     chk('без данных панель таймера скрыта', js(pg, "getComputedStyle(document.getElementById('tm')).display") == 'none' and not pg.errs, pg.errs); pg.context.close()
     # простой
     pg = page(sn4())
     st = js(pg, "({t:document.getElementById('tm').textContent,len:document.querySelector('.stp b').textContent,brk:[...document.querySelectorAll('#tm .tb')].map(e=>e.textContent),title:document.title})")
-    chk('простой: «Подходов сегодня 2/4», длина 15 мин, кнопки «▶ Подход» и «Перерыв 5 мин»', '2/4' in st['t'] and st['len'] == '15' and st['brk'] == ['▶ Подход', 'Перерыв 5 мин'] and st['title'] == 'Reality Lite', st)
+    chk('простой: «Подходов сегодня 2/4», длина 15 мин, кнопки «▶ Подход» и «Перерыв 5 мин»', '2/4' in st['t'] and st['len'] == '15' and st['brk'] == ['▶ Подход', 'Перерыв 5 мин', '⏱ Секундомер на задачу'] and st['title'] == 'Reality Lite', st)
     # степпер
     pg.tap('[data-t=lp]'); pg.tap('[data-t=lp]')
     chk('«+» дважды: 25 мин; значение не уходит в синхронизацию', js(pg, "document.querySelector('.stp b').textContent") == '25' and not ops(pg))

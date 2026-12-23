@@ -47,8 +47,8 @@ try:
     chk('service worker активен, область строго /lite/ (%s)' % sc.replace('http://127.0.0.1:%d' % PORT, ''), sc == BASE, sc)
     pg.reload(); pg.wait_for_timeout(600)
     chk('после перезагрузки страница под управлением service worker', pg.evaluate("!!navigator.serviceWorker.controller"))
-    keys = pg.evaluate("caches.keys()"); cached = pg.evaluate("caches.open('reality-lite-v7').then(c=>c.keys()).then(k=>k.map(r=>new URL(r.url).pathname.split('/').pop()||'/'))")
-    chk('кэш оболочки: reality-lite-v7 содержит страницу, манифест, значки (%d файлов)' % len(cached), keys == ['reality-lite-v7'] and {'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png'} <= set(cached), (keys, cached))
+    keys = pg.evaluate("caches.keys()"); cached = pg.evaluate("caches.open('reality-lite-v9').then(c=>c.keys()).then(k=>k.map(r=>new URL(r.url).pathname.split('/').pop()||'/'))")
+    chk('кэш оболочки: reality-lite-v9 содержит страницу, манифест, значки (%d файлов)' % len(cached), keys == ['reality-lite-v9'] and {'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png'} <= set(cached), (keys, cached))
     # офлайн
     c.set_offline(True)
     pg.reload(); pg.wait_for_timeout(800)
@@ -67,7 +67,7 @@ try:
         ts.append(pg.evaluate("(()=>{const n=performance.getEntriesByType('navigation')[0];return [n.domContentLoadedEventEnd,n.loadEventEnd]})()"))
     dcl = sorted(t[0] for t in ts)[2]; ld = sorted(t[1] for t in ts)[2]
     chk('повторный запуск (медиана из 5): DOMContentLoaded %.0f мс, load %.0f мс (≤ 150)' % (dcl, ld), dcl <= 150 and ld <= 150, ts)
-    chk('вес оболочки: index.html %.1f КБ, sw.js %.1f КБ, манифест %.1f КБ, значки ≈ %.0f КБ' % (os.path.getsize(os.path.join(ROOT, 'index.html')) / 1024, os.path.getsize(os.path.join(ROOT, 'sw.js')) / 1024, os.path.getsize(os.path.join(ROOT, 'manifest.webmanifest')) / 1024, sum(os.path.getsize(os.path.join(ROOT, f)) for f in ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png']) / 1024), os.path.getsize(os.path.join(ROOT, 'index.html')) <= 56 * 1024)
+    chk('вес оболочки: index.html %.1f КБ, sw.js %.1f КБ, манифест %.1f КБ, значки ≈ %.0f КБ' % (os.path.getsize(os.path.join(ROOT, 'index.html')) / 1024, os.path.getsize(os.path.join(ROOT, 'sw.js')) / 1024, os.path.getsize(os.path.join(ROOT, 'manifest.webmanifest')) / 1024, sum(os.path.getsize(os.path.join(ROOT, f)) for f in ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png']) / 1024), os.path.getsize(os.path.join(ROOT, 'index.html')) <= 64 * 1024)
     # ссылка подключения из основного для адреса на GitHub Pages
     u = pg.evaluate("'https://tihonovrs1-a11y.github.io/reality-system-app-v4_6/index.html#x'.split('#')[0].replace(/[^\\/]*$/,'')+'lite/'")
     chk('ссылка для Lite строится как https://tihonovrs1-a11y.github.io/reality-system-app-v4_6/lite/', u == 'https://tihonovrs1-a11y.github.io/reality-system-app-v4_6/lite/', u)

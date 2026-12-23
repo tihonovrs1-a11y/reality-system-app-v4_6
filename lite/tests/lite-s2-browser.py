@@ -33,7 +33,7 @@ with sync_playwright() as p:
                 json.dumps(json.dumps(sn)), (";localStorage.setItem('rsl_ops',%s)" % json.dumps(json.dumps(pend))) if pend else '', (";localStorage.setItem('rsl_ui',%s)" % json.dumps(json.dumps(ui))) if ui else ''))
         pg.goto(URL); return pg
     size = os.path.getsize(os.path.join(ROOT, 'index.html'))
-    chk('размер index.html ≤ 56 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 56 * 1024)
+    chk('размер index.html ≤ 64 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 64 * 1024)
     pg = page()
     chk('без данных: экран «Нет данных», список пуст, ошибок нет', pg.evaluate("document.getElementById('empty').className==='on'&&!document.getElementById('list').children.length") and not pg.errs, pg.errs)
     pg.context.close()

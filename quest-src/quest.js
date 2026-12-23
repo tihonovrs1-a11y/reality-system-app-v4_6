@@ -2,8 +2,8 @@
    Правила:
    • В `hour`:00 (по умолчанию 9:00) нового календарного дня квест появляется сам — «Завершить день» нажимать не нужно.
    • Если приложение открыто позже 9:00, квест появляется при первом открытии (день определяется по локальной дате).
-   • (v9.9.38) Непройденный квест НЕ сгорает: он остаётся обязательным в любое время суток (в т.ч. до 9:00 нового дня), новый поверх него не
-     создаётся. Если непройденный квест прошлого дня пройден уже после наступления часа нового дня, он засчитывается и за новый день (`cov`).
+   • (v9.9.52) Квест ТОЛЬКО за сегодня, без «задним числом»: непройденный квест прошлого дня сгорает (долга и переноса нет), в нужный час
+     создаётся новый на сегодня. Пройти вчерашний квест сегодня и засчитать его нельзя; поле `cov` больше не используется.
    • (v9.9.38) rsMQ.why() объясняет, почему квест сейчас есть/нет; проверка идёт и в скрытой вкладке (тик Web Worker `rsPulse`).
    • Квест — список пунктов; пункт засчитывается ТОЛЬКО когда его таймер (min минут) дошёл до конца.
    • Пункты идут строго по очереди: следующий можно запустить после окончания предыдущего; одновременно идёт один.
@@ -12,7 +12,7 @@
    • Пункты редактируемые, у каждого профиля свои (ключи localStorage получают префикс профиля из profile-src/loader.js).
      Профиль «main» получает набор по умолчанию (3 × 15 мин); у остальных профилей список пуст — квест выключен, пока человек
      сам не добавит пункты.
-   Хранение: rs_mq_cfg = {v,on,hour,items:[{id,title,min}],u,ut}; rs_mq_day = {iso,items:[{id,title,min,st,t0,t1,rem,u}],doneAt,cov,ut}
+   Хранение: rs_mq_cfg = {v,on,hour,items:[{id,title,min}],u,ut}; rs_mq_day = {iso,items:[{id,title,min,st,t0,t1,rem,u}],doneAt,ut}
    (v9.9.38, этап 5) u — метка последней правки пункта (мс), ut — метка последней правки настроек/состава пунктов дня; по ним устройства
    сливают данные (syncMerge): done необратим, иначе побеждает более поздняя правка, одновременно идёт один пункт (остаётся запущенный раньше).
    st: 'idle' | 'run' | 'pause' | 'done'. Публичный API: window.rsMQ (см. внизу). События: window 'rsmq' (detail:{type}). */
@@ -82,10 +82,7 @@ function ensure(now){
   now=now==null?Date.now():now;
   var c=cfg(), iso=isoOf(new Date(now)), d=day();
   if(d&&d.iso===iso) return d;
-  /* непройденный квест прошлых дней остаётся обязательным; новый поверх него не добавляется */
-  if(d&&d.items.length&&!d.doneAt&&c.on) return d;
-  /* квест прошлого дня пройден уже после наступления часа нового дня — он засчитан и за сегодня */
-  if(d&&d.doneAt&&d.cov===iso) return d;
+  /* запись прошлого дня не продлевается и не засчитывается: квест живёт только в свою дату */
   if(!c.on||!c.items.length||!reached(now)) return null;
   d={iso:iso,doneAt:0,ut:0,items:c.items.map(function(x){return {id:x.id,title:x.title,min:x.min,st:'idle',t0:0,t1:0,u:0};})};
   saveDay(d); emit('new'); return d;
@@ -110,7 +107,6 @@ function tick(now){
   d.items.forEach(function(x){ if(x.st==='run'&&now>=x.t1){ x.st='done'; x.u=now; ch=true; fin=true; } });
   if(d.items.length&&!d.doneAt&&d.items.every(function(x){return x.st==='done';})){
     d.doneAt=now; ch=true;
-    var nowIso=isoOf(new Date(now)); if(d.iso!==nowIso&&reached(now)) d.cov=nowIso;
   }
   if(ch){ saveDay(d); emit(d.doneAt?'complete':'item'); }
   return d;
@@ -163,7 +159,7 @@ function status(now){
   var c=cfg(), d=tick(now);
   var st={enabled:c.on&&c.items.length>0,hour:c.hour,has:!!d,required:false,complete:false,idx:-1,next:-1,left:0,paused:false,done:0,total:0,items:[],late:false,iso:''};
   if(!d) return st;
-  st.iso=d.iso; st.late=!d.doneAt&&d.iso!==isoOf(new Date(now));
+  st.iso=d.iso; st.late=false;
   st.total=d.items.length;
   st.items=d.items.map(function(x){
     var left=x.st==='run'?Math.max(0,x.t1-now):(x.st==='pause'?(x.rem||0):(x.st==='idle'?x.min*60000:0));
@@ -180,8 +176,8 @@ function why(now){
   var c=cfg(), d=tick(now), iso=isoOf(new Date(now)), h=p2(c.hour)+':00';
   if(!c.on) return {code:'off',text:'Квест выключен: снята галочка «Квест включён».'};
   if(!c.items.length) return {code:'noitems',text:'В списке нет пунктов — квесту нечего показывать.'};
-  if(d&&d.items.length&&!d.doneAt) return d.iso===iso?{code:'active',text:'Квест на сегодня создан и ещё не пройден.'}:{code:'debt',text:'Не пройден квест за '+d.iso+': он остаётся обязательным, новый поверх него не добавляется.'};
-  if(d&&d.doneAt&&(d.iso===iso||d.cov===iso)) return {code:'done',text:'Квест на сегодня пройден.'};
+  if(d&&d.iso===iso&&d.items.length&&!d.doneAt) return {code:'active',text:'Квест на сегодня создан и ещё не пройден.'};
+  if(d&&d.doneAt&&d.iso===iso) return {code:'done',text:'Квест на сегодня пройден.'};
   if(!reached(now)) return {code:'before',text:'Сейчас раньше '+h+': новый квест появится в '+h+' сам, закрывать день не нужно.'};
   return {code:'none',text:'Квест должен был создаться ('+h+' уже наступило), но записи нет — открой приложение заново.'};
 }
@@ -201,7 +197,7 @@ if(typeof root.setTimeout==='function') loop();
 /* ================= синхронизация между устройствами (этап 5) =================
    Склейка двух состояний квеста (локального и облачного). Правила (одинаковы на обеих сторонах, поэтому устройства сходятся):
    • настройки (вкл/час/пункты): побеждает более поздняя правка (ut); ни разу не сохранённые (ut=0) не затирают сохранённые;
-   • день: разные даты — побеждает более новая, КРОМЕ случая «старый квест не пройден, а новый ещё не тронут» — тогда остаётся долг;
+   • день: разные даты — всегда побеждает более новая (долга за прошлые дни нет);
      одна дата — слияние по пунктам: done необратим; иначе побеждает более поздняя правка пункта (u); равенство — более «продвинутый» статус;
    • состав пунктов дня: если одно устройство правило список позже (ut) — его набор пунктов главный (но пункты в работе не теряются);
    • одновременно идёт один пункт: при конфликте остаётся запущенный раньше, второй возвращается в «ожидает». */
@@ -214,7 +210,7 @@ function canonItem(x){
 function canonDay(d){
   if(!d||!d.iso||!Array.isArray(d.items)) return null;
   var items=[], seen={}; d.items.forEach(function(x){ var c=canonItem(x); if(c&&!seen[c.id]){ seen[c.id]=1; items.push(c); } });
-  return {iso:String(d.iso),doneAt:+d.doneAt||0,cov:d.cov?String(d.cov):'',ut:+d.ut||0,items:items};
+  return {iso:String(d.iso),doneAt:+d.doneAt||0,ut:+d.ut||0,items:items};
 }
 function canonCfg(c){
   if(!c||typeof c!=='object') return null; var h=Math.round(+c.hour); if(!(h>=0&&h<=23)) h=9;
@@ -241,9 +237,7 @@ function resetItem(x,now){ x.st='idle'; x.t0=0; x.t1=0; x.rem=0; x.u=now; }
 function mergeDay(a,b,now){
   if(!a) return b; if(!b) return a;
   if(a.iso!==b.iso){
-    var nw=a.iso>b.iso?a:b, od=nw===a?b:a;
-    var untouched=nw.items.every(function(i){ return i.st==='idle'&&!i.u; });
-    if(!od.doneAt&&od.items.length&&untouched&&!nw.doneAt) return od;
+    var nw=a.iso>b.iso?a:b;
     return nw;
   }
   var ma={}, mb={}; a.items.forEach(function(x){ma[x.id]=x;}); b.items.forEach(function(x){mb[x.id]=x;});
@@ -260,7 +254,7 @@ function mergeDay(a,b,now){
   }
   var all=items.length>0&&items.every(function(x){return x.st==='done';}), doneAt=0;
   if(all){ var ds=[a.doneAt,b.doneAt].filter(Boolean); doneAt=ds.length?Math.min.apply(null,ds):items.reduce(function(m,x){return Math.max(m,x.t1);},0)||now; }
-  return {iso:a.iso,doneAt:doneAt,cov:a.cov>b.cov?a.cov:b.cov,ut:Math.max(a.ut,b.ut),items:items};
+  return {iso:a.iso,doneAt:doneAt,ut:Math.max(a.ut,b.ut),items:items};
 }
 function revOf(c,d){
   var r=c?c.ut:0; if(d){ r=Math.max(r,d.ut||0,d.doneAt||0); d.items.forEach(function(x){ if(x.u>r) r=x.u; }); } return r;

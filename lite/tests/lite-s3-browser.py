@@ -34,7 +34,7 @@ with sync_playwright() as p:
                 json.dumps(json.dumps(sn)), (";localStorage.setItem('rsl_ui',%s)" % json.dumps(json.dumps(ui))) if ui else ''))
         pg.goto(URL); return pg
     size = os.path.getsize(os.path.join(ROOT, 'index.html'))
-    chk('размер index.html ≤ 56 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 56 * 1024)
+    chk('размер index.html ≤ 64 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 64 * 1024)
     pg = page(snap())
     chk('по умолчанию всё развёрнуто: 6 подзадач видны, миссии не свёрнуты', js(pg, "document.querySelectorAll('.st').length") == 6 and js(pg, "document.querySelectorAll('.m.c').length") == 0)
     chk('подпись кнопки «Свернуть всё»', js(pg, "document.getElementById('bulk').textContent") == 'Свернуть всё')

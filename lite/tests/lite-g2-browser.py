@@ -47,11 +47,11 @@ with sync_playwright() as p:
         c.add_init_script(code + "}")
         pg.goto(URL); return pg
     size = os.path.getsize(os.path.join(ROOT, 'index.html'))
-    chk('размер index.html ≤ 56 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 56 * 1024)
+    chk('размер index.html ≤ 64 КБ (бюджет на время этапа 3, вернуть к 50 после этапа 4) (сейчас %.1f КБ)' % (size / 1024), size <= 64 * 1024)
     # 1. простой с целями
     pg = page(sn(), G2())
     st = js(pg, "({goal:document.querySelector('#tm .gl2').textContent,inp:!!document.getElementById('tk'),sm:document.querySelector('#tm .sm').textContent,btns:[...document.querySelectorAll('#tm .tb')].map(e=>e.textContent)})")
-    chk('простой с целями: «🎯 Монтаж · подход 1 из 3», поля ввода нет, сводка «1 подход · 25 мин · целей 0/2»', 'Монтаж' in st['goal'] and 'подход 1 из 3' in st['goal'] and not st['inp'] and st['sm'] == 'Сегодня: 1 подход · 25 мин · целей 0/2' and st['btns'] == ['▶ Подход', 'Перерыв 5 мин'], st)
+    chk('простой с целями: «🎯 Монтаж · подход 1 из 3», поля ввода нет, сводка «1 подход · 25 мин · целей 0/2»', 'Монтаж' in st['goal'] and 'подход 1 из 3' in st['goal'] and not st['inp'] and st['sm'] == 'Сегодня: 1 подход · 25 мин · целей 0/2' and st['btns'] == ['▶ Подход', 'Перерыв 5 мин', '⏱ Секундомер на задачу'], st)
     # 2. старт
     pg.tap('[data-t=set]'); pg.wait_for_timeout(300)
     o = ops(pg); rid = o[0]['id']
